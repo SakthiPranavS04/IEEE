@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import API from '../services/api';
 import { Users, Phone, User, Award, Shield, BookOpen, Layers, X, Mail } from 'lucide-react';
 
 const Linkedin = ({ size = 16, ...props }) => (
@@ -21,6 +20,20 @@ const Linkedin = ({ size = 16, ...props }) => (
     <circle cx="4" cy="4" r="2" />
   </svg>
 );
+
+const resolveAsset = (path) => {
+  if (!path) return '';
+  if (typeof path !== 'string') return '';
+  if (path.startsWith('data:') || path.startsWith('http://') || path.startsWith('https://') || path.startsWith('blob:')) {
+    return path;
+  }
+  let clean = path.replace(/^\/admin\//, '').replace(/^\//, '');
+  if (!clean.startsWith('assets/') && !clean.includes('/') && (clean.endsWith('.png') || clean.endsWith('.jpg') || clean.endsWith('.jpeg') || clean.endsWith('.svg') || clean.endsWith('.webp'))) {
+    clean = 'assets/' + clean;
+  }
+  const base = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) || '/';
+  return base.endsWith('/') ? `${base}${clean}` : `${base}/${clean}`;
+};
 
 // ─── Page Header ──────────────────────────────────────────────────────────────
 const PageHeader = ({ title, subtitle }) => (
@@ -158,8 +171,12 @@ const FacultyCard = ({ name, position, phone, email, linkedin, image, societyNam
       {/* Rectangular Image Banner */}
       {image ? (
         <img 
-          src={image} 
-          alt={name} 
+          src={resolveAsset(image)} 
+          alt="" 
+          onError={(e) => {
+            e.target.style.display = 'none';
+            if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex';
+          }}
           style={{
             width: '100%', 
             height: '280px', 
@@ -168,23 +185,22 @@ const FacultyCard = ({ name, position, phone, email, linkedin, image, societyNam
             backgroundColor: '#f1f5f9'
           }} 
         />
-      ) : (
-        <div 
-          style={{
-            width: '100%', 
-            height: '280px', 
-            background: 'var(--gradient-cyber)',
-            color: '#ffffff',
-            fontSize: '40px', 
-            fontWeight: '800',
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center'
-          }}
-        >
-          {initials}
-        </div>
-      )}
+      ) : null}
+      <div 
+        style={{
+          width: '100%', 
+          height: '280px', 
+          background: 'var(--gradient-cyber)',
+          color: '#ffffff',
+          fontSize: '40px', 
+          fontWeight: '800',
+          display: image ? 'none' : 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'center'
+        }}
+      >
+        {initials}
+      </div>
 
       {/* Details Container */}
       <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '4px', flexGrow: 1 }}>
@@ -321,8 +337,12 @@ const StudentCard = ({ student, onClick }) => {
     >
       {student.image ? (
         <img 
-          src={student.image} 
-          alt={student.name} 
+          src={resolveAsset(student.image)} 
+          alt="" 
+          onError={(e) => {
+            e.target.style.display = 'none';
+            if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex';
+          }}
           style={{
             width: '100%', 
             height: '260px', 
@@ -331,23 +351,22 @@ const StudentCard = ({ student, onClick }) => {
             backgroundColor: '#f1f5f9'
           }} 
         />
-      ) : (
-        <div 
-          style={{
-            width: '100%', 
-            height: '260px', 
-            background: 'var(--gradient-colorful)',
-            color: '#ffffff',
-            fontSize: '40px', 
-            fontWeight: '800',
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center'
-          }}
-        >
-          {initials}
-        </div>
-      )}
+      ) : null}
+      <div 
+        style={{
+          width: '100%', 
+          height: '260px', 
+          background: 'var(--gradient-colorful)',
+          color: '#ffffff',
+          fontSize: '40px', 
+          fontWeight: '800',
+          display: student.image ? 'none' : 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'center'
+        }}
+      >
+        {initials}
+      </div>
       <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '4px', flexGrow: 1 }}>
         <h3 style={{ fontSize: '16px', color: 'var(--primary)', margin: '0', fontWeight: '800', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {student.name}
@@ -651,344 +670,577 @@ const MemberModal = ({ member, onClose }) => {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const Execomm = () => {
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const getTabFromPath = (path) => {
+    if (path.includes('/students')) {
+      return 'students';
+    }
+    return 'faculties';
+  };
+
+  const [activeTab, setActiveTab] = useState(() => getTabFromPath(location.pathname));
+
+  useEffect(() => {
+    setActiveTab(getTabFromPath(location.pathname));
+  }, [location.pathname]);
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    if (tab === 'students') {
+      navigate('/execomm/students');
+    } else {
+      navigate('/execomm/faculties');
+    }
+  };
+
   const [societies, setSocieties] = useState([]);
   const [students, setStudents] = useState([]);
-  const [faculties, setFaculties] = useState([]);
   const [selectedMember, setSelectedMember] = useState(null);
 
   useEffect(() => {
-    const fetchTeam = async () => {
-      try {
-        const res = await fetch(`${API}/team`);
-        if (res.ok) {
-          const data = await res.json();
-          
-          // Process Students
-          const studentsData = data.filter(m => m.type === 'Student').map(m => ({
-            id: m._id,
-            name: m.name,
-            position: m.role || 'Member',
-            society: m.category || 'IEEE KEC SB',
-            image: m.image,
-            linkedin: m.linkedin,
-            department: m.department || '',
-            yearOfStudy: m.year || '',
-            ieeeNumber: m.ieeeNumber || '',
-            phone: m.phone || '',
-            email: m.email || ''
-          }));
-          setStudents(studentsData);
-
-          // Process Faculties
-          const facultiesData = data.filter(m => m.type === 'Faculty').map(m => ({
-            id: m._id,
-            name: m.name,
-            position: m.role,
-            society: m.category,
-            phone: m.phone,
-            email: m.email,
-            linkedin: m.linkedin,
-            image: m.image,
-            order: m.order || 0
-          }));
-          setFaculties(facultiesData);
-
-          // Group Faculties by Society
-          const societiesMap = {};
-          facultiesData.forEach(fac => {
-            if (!societiesMap[fac.society]) {
-              societiesMap[fac.society] = {
-                id: fac.society,
-                name: fac.society,
-                faculties: []
-              };
-            }
-            societiesMap[fac.society].faculties.push(fac);
-          });
-          
-          const loadedSocieties = Object.values(societiesMap).map((soc, idx) => {
-            soc.faculties.sort((a, b) => a.order - b.order);
-            return {
-              id: idx + 1,
-              name: soc.name,
-              faculties: soc.faculties
-            };
-          });
-          
-          setSocieties(loadedSocieties);
-        }
-      } catch(err) {
-        console.error("Failed to fetch team data", err);
+    // 1. Fallback / Default Societies
+    const defaultSocieties = [
+      {
+        id: 1,
+        name: "Computer Society (CS Society)",
+        faculty1: { name: "Dr. S. Varadhaganapathy", position: "Society Chairman", phone: "+91 98427 21111", image: "/assets/faculty_male_1.png" },
+        faculty2: { name: "Dr. P. Natesan", position: "Society Vice Chairman", phone: "+91 98427 22222", image: "/assets/faculty_male_2.png" }
+      },
+      {
+        id: 2,
+        name: "Robotics and Automation Society (RAS)",
+        faculty1: { name: "Dr. R. Murugesan", position: "Society Chairman", phone: "+91 98427 23333", image: "/assets/faculty_male_3.png" },
+        faculty2: { name: "Mr. S. Albert Alexander", position: "Society Vice Chairman", phone: "+91 98427 24444", image: "/assets/faculty_male_4.png" }
+      },
+      {
+        id: 3,
+        name: "Women in Engineering (WIE)",
+        faculty1: { name: "Dr. J. Premalatha", position: "Society Chairman", phone: "+91 98427 25555", image: "/assets/faculty_female_1.png" },
+        faculty2: { name: "Dr. S. Kalaiselvi", position: "Society Vice Chairman", phone: "+91 98427 26666", image: "/assets/faculty_female_2.png" }
+      },
+      {
+        id: 4,
+        name: "Power & Energy Society (PES)",
+        faculty1: { name: "Dr. N. Nithyadevi", position: "Society Chairman", phone: "+91 98427 27777", image: "/assets/faculty_female_3.png" },
+        faculty2: { name: "Dr. A. Sheela", position: "Society Vice Chairman", phone: "+91 98427 28888", image: "/assets/faculty_female_4.png" }
+      },
+      {
+        id: 5,
+        name: "Communications Society (ComSoc)",
+        faculty1: { name: "Dr. K. Senthil Kumar", position: "Society Chairman", phone: "+91 98427 29999", image: "/assets/faculty_male.png" },
+        faculty2: { name: "Dr. G. Murugesan", position: "Society Vice Chairman", phone: "+91 98427 20000", image: "/assets/faculty_male_1.png" }
+      },
+      {
+        id: 6,
+        name: "AP-S (Antennas and Propagation Society)",
+        faculty1: { name: "Dr. T. Meeradevi", position: "Society Chairman", phone: "+91 98427 21122", image: "/assets/faculty_female.png" },
+        faculty2: { name: "Dr. K. Albert", position: "Society Vice Chairman", phone: "+91 98427 33344", image: "/assets/faculty_male_2.png" }
       }
-    };
-    
-    fetchTeam();
+    ];
+
+    // 2. Fallback / Default Students
+    const defaultStudents = [
+      {
+        id: 1,
+        name: "Abhishek M.",
+        department: "Computer Science and Engineering",
+        yearOfStudy: "IV",
+        ieeeNumber: "92837482",
+        position: "Chairman",
+        society: "IEEE KEC SB",
+        image: "/assets/student_male.png"
+      },
+      {
+        id: 2,
+        name: "Sneha R.",
+        department: "Electronics and Communication Engineering",
+        yearOfStudy: "IV",
+        ieeeNumber: "92837483",
+        position: "Vice Chairman",
+        society: "IEEE KEC SB",
+        image: "/assets/student_female.png"
+      },
+      {
+        id: 3,
+        name: "Rajesh Kumar K.",
+        department: "Computer Science and Engineering",
+        yearOfStudy: "IV",
+        ieeeNumber: "92837494",
+        position: "Student Branch Chair",
+        society: "IEEE KEC SB",
+        image: "/assets/student_male_1.png"
+      },
+      {
+        id: 4,
+        name: "Karthik Raja V.",
+        department: "Electrical and Electronics Engineering",
+        yearOfStudy: "IV",
+        ieeeNumber: "92837484",
+        position: "Society Chairman",
+        society: "Computer Society (CS Society)",
+        image: "/assets/student_male_1.png"
+      },
+      {
+        id: 5,
+        name: "Priyanka S.",
+        department: "Information Technology",
+        yearOfStudy: "IV",
+        ieeeNumber: "92837485",
+        position: "Society Vice Chairman",
+        society: "Women in Engineering (WIE)",
+        image: "/assets/faculty_female_4.png"
+      },
+      {
+        id: 6,
+        name: "Manoj Prabhakar S.",
+        department: "Mechanical Engineering",
+        yearOfStudy: "IV",
+        ieeeNumber: "92837495",
+        position: "Society Chairman",
+        society: "Robotics and Automation Society (RAS)",
+        image: "/assets/student_male_2.png"
+      },
+      {
+        id: 7,
+        name: "Harish K.",
+        department: "Electronics and Instrumentation Engineering",
+        yearOfStudy: "III",
+        ieeeNumber: "92837486",
+        position: "Additional Secretary",
+        society: "IEEE KEC SB",
+        image: "/assets/student_male_2.png"
+      },
+      {
+        id: 8,
+        name: "Deepa N.",
+        department: "Electronics and Communication Engineering",
+        yearOfStudy: "III",
+        ieeeNumber: "92837496",
+        position: "Additional Secretary",
+        society: "IEEE KEC SB",
+        image: "/assets/student_female.png"
+      },
+      {
+        id: 9,
+        name: "Vijay Anand R.",
+        department: "Information Technology",
+        yearOfStudy: "III",
+        ieeeNumber: "92837497",
+        position: "Additional Secretary",
+        society: "IEEE KEC SB",
+        image: "/assets/student_male_3.png"
+      },
+      {
+        id: 10,
+        name: "Naveen S.",
+        department: "Mechanical Engineering",
+        yearOfStudy: "III",
+        ieeeNumber: "92837487",
+        position: "Joint Secretary",
+        society: "IEEE KEC SB",
+        image: "/assets/student_male_3.png"
+      },
+      {
+        id: 11,
+        name: "Keerthana M.",
+        department: "Electrical and Electronics Engineering",
+        yearOfStudy: "III",
+        ieeeNumber: "92837498",
+        position: "Joint Secretary",
+        society: "IEEE KEC SB",
+        image: "/assets/student_female.png"
+      },
+      {
+        id: 12,
+        name: "Rahul E.",
+        department: "Electronics and Instrumentation Engineering",
+        yearOfStudy: "III",
+        ieeeNumber: "92837499",
+        position: "Joint Secretary",
+        society: "IEEE KEC SB",
+        image: "/assets/student_male_4.png"
+      },
+      {
+        id: 13,
+        name: "Dharini P.",
+        department: "Computer Science and Engineering",
+        yearOfStudy: "III",
+        ieeeNumber: "92837488",
+        position: "Web Team Chairman",
+        society: "IEEE KEC SB",
+        image: "/assets/faculty_female_3.png"
+      },
+      {
+        id: 14,
+        name: "Arun Kumar S.",
+        department: "Chemical Engineering",
+        yearOfStudy: "III",
+        ieeeNumber: "92837489",
+        position: "Event Team Chairman",
+        society: "IEEE KEC SB",
+        image: "/assets/student_male_4.png"
+      },
+      {
+        id: 15,
+        name: "Sanjay B.",
+        department: "Information Technology",
+        yearOfStudy: "III",
+        ieeeNumber: "92837500",
+        position: "Media Team Chairman",
+        society: "IEEE KEC SB",
+        image: "/assets/student_male_1.png"
+      },
+      {
+        id: 16,
+        name: "Divya K.",
+        department: "Food Technology",
+        yearOfStudy: "II",
+        ieeeNumber: "92837490",
+        position: "Office Bearer",
+        society: "Women in Engineering (WIE)",
+        image: "/assets/faculty_female_2.png"
+      },
+      {
+        id: 17,
+        name: "Vignesh S.",
+        department: "Electrical and Electronics Engineering",
+        yearOfStudy: "II",
+        ieeeNumber: "92837501",
+        position: "Executive Member",
+        society: "Power & Energy Society (PES)",
+        image: "/assets/student_male.png"
+      },
+      {
+        id: 18,
+        name: "Sandhya R.",
+        department: "Electronics and Communication Engineering",
+        yearOfStudy: "II",
+        ieeeNumber: "92837502",
+        position: "Executive Member",
+        society: "Communications Society (ComSoc)",
+        image: "/assets/student_female.png"
+      },
+      {
+        id: 19,
+        name: "Kavya R.",
+        department: "Electronics and Communication Engineering",
+        yearOfStudy: "II",
+        ieeeNumber: "92837491",
+        position: "Member",
+        society: "Robotics and Automation Society (RAS)",
+        image: "/assets/faculty_female_1.png"
+      },
+      {
+        id: 20,
+        name: "Surya K.",
+        department: "Electronics and Communication Engineering",
+        yearOfStudy: "II",
+        ieeeNumber: "92837503",
+        position: "Student Member",
+        society: "AP-S (Antennas and Propagation Society)",
+        image: "/assets/student_male.png"
+      },
+      {
+        id: 21,
+        name: "Shalini D.",
+        department: "Computer Science and Engineering",
+        yearOfStudy: "II",
+        ieeeNumber: "92837504",
+        position: "Student Member",
+        society: "Computer Society (CS Society)",
+        image: "/assets/student_female.png"
+      }
+    ];
+
+    // Load from localStorage, version 3 keys
+    const storedSocieties = localStorage.getItem('ieee_execomm_societies_v3');
+    if (storedSocieties) {
+      setSocieties(JSON.parse(storedSocieties));
+    } else {
+      localStorage.setItem('ieee_execomm_societies_v3', JSON.stringify(defaultSocieties));
+      setSocieties(defaultSocieties);
+    }
+
+    const storedStudents = localStorage.getItem('ieee_execomm_students_v3');
+    if (storedStudents) {
+      setStudents(JSON.parse(storedStudents));
+    } else {
+      localStorage.setItem('ieee_execomm_students_v3', JSON.stringify(defaultStudents));
+      setStudents(defaultStudents);
+    }
   }, []);
+
+  // Sort societies according to requested order
+  const societyOrderMap = {
+    "computer society (cs society)": 1,
+    "robotics and automation society (ras)": 2,
+    "women in engineering (wie)": 3,
+    "power & energy society (pes)": 4,
+    "communications society (comsoc)": 5,
+    "antennas and propagation society (ap-s)": 6,
+    "ap-s (antennas and propagation society)": 6
+  };
+
+  const getSocietySortOrder = (name) => {
+    const norm = (name || '').toLowerCase().trim();
+    return societyOrderMap[norm] || 99; // append unknown to the end
+  };
+
+  const sortedSocieties = [...societies].sort((a, b) => {
+    return getSocietySortOrder(a.name) - getSocietySortOrder(b.name);
+  });
 
   // Sort students according to KEC SB hierarchy
   const sortedStudents = [...students].sort((a, b) => {
     const diff = getHierarchyLevel(a.position) - getHierarchyLevel(b.position);
     if (diff !== 0) return diff;
+    // Alphabetical secondary sort
     return (a.name || '').localeCompare(b.name || '');
-  });
-
-  // Categorize students
-  // 1. SB Leadership (Chairman, Vice Chair, Secretaries)
-  const sbStudents = sortedStudents.filter(stud => {
-    const pos = (stud.position || '').toLowerCase();
-    const isOp = pos.includes('team') || pos.includes('committee') || pos.includes('media') || pos.includes('event') || pos.includes('web');
-    return (stud.society === 'IEEE KEC SB' || stud.society === 'KEC IEEE SB') && !isOp;
-  });
-
-  // 2. Societies Leadership (APS, CS, WIE, RAS, PES, ComSoc)
-  const societiesStudents = sortedStudents.filter(stud => {
-    const soc = (stud.society || '').toLowerCase();
-    const isGeneralSb = soc === 'ieee kec sb' || soc === 'kec ieee sb';
-    return !isGeneralSb;
-  });
-
-  // 3. Operational Communities (Web, Event, Media/PR, Design)
-  const operationalStudents = sortedStudents.filter(stud => {
-    const pos = (stud.position || '').toLowerCase();
-    return pos.includes('team') || pos.includes('committee') || pos.includes('media') || pos.includes('event') || pos.includes('web');
   });
 
   return (
     <div className="animate-fade-in" style={{ backgroundColor: 'var(--bg-light)', paddingBottom: '90px' }}>
       <PageHeader
         title="Executive Committee"
-        subtitle="Meet the advisory board, student branch office bearers, and technical society leaders of KEC IEEE SB"
+        subtitle="Meet the professional advisors and student leaders steering the IEEE KEC Student Branch"
       />
 
-      {/* Quick Jump Navigation Bar */}
+      {/* ExeComm Tabs Navigation */}
       <div className="container" style={{ marginBottom: '40px' }}>
         <div style={{
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '10px'
         }}>
-          {[
-            { label: '🎓 Faculty Advisory Board', href: '#faculty-section' },
-            { label: '👑 SB Core Leadership', href: '#sb-section' },
-            { label: '🏛️ Societies Leadership', href: '#societies-section' },
-            { label: '⚙️ Operational Communities', href: '#operational-section' },
-          ].map(({ label, href }) => (
-            <a
-              key={href}
-              href={href}
+          <div style={{
+            display: 'inline-flex',
+            backgroundColor: 'rgba(var(--secondary-rgb), 0.05)',
+            border: '1px solid rgba(var(--secondary-rgb), 0.15)',
+            borderRadius: '30px',
+            padding: '6px',
+            boxShadow: 'var(--shadow-sm)',
+            backdropFilter: 'blur(10px)',
+          }}>
+            <button
+              onClick={() => handleTabChange('faculties')}
+              className={`execomm-tab-button ${activeTab === 'faculties' ? 'active' : ''}`}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                padding: '9px 20px',
+                gap: '8px',
+                padding: '10px 24px',
                 borderRadius: '24px',
-                fontSize: '13px',
-                fontWeight: '750',
-                textDecoration: 'none',
-                backgroundColor: '#ffffff',
-                color: 'var(--primary)',
-                border: '1px solid var(--border-subtle)',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                transition: 'all 0.25s ease'
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '700',
+                outline: 'none',
+                backgroundColor: 'transparent',
+                color: 'var(--text-muted)',
               }}
-              className="execomm-tab-button"
             >
-              {label}
-            </a>
-          ))}
+              <Award size={16} /> Faculty Coordinators
+            </button>
+            <button
+              onClick={() => handleTabChange('students')}
+              className={`execomm-tab-button ${activeTab === 'students' ? 'active' : ''}`}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '10px 24px',
+                borderRadius: '24px',
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: '14px',
+                fontWeight: '700',
+                outline: 'none',
+                backgroundColor: 'transparent',
+                color: 'var(--text-muted)',
+              }}
+            >
+              <Shield size={16} /> Student Office Bearers
+            </button>
+          </div>
         </div>
       </div>
 
       {/* ExeComm Content Container */}
-      <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: '60px' }}>
-        
-        {/* =========================================================================
-            SECTION 1: FACULTY ADVISORY BOARD
-        ========================================================================= */}
-        <section id="faculty-section" style={{
-          border: '1px solid #e2e8f0',
-          borderRadius: '20px',
-          padding: '36px',
-          backgroundColor: '#ffffff',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.04)'
-        }}>
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <SectionLabel text="Advisory Board" />
-            <h2 className="font-serif" style={{ fontSize: '28px', color: 'var(--primary)', fontWeight: '800', marginTop: '8px' }}>
-              Faculty Coordinators & Chapter Advisors
-            </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '650px', margin: '6px auto 0' }}>
-              Experienced faculty advisors providing research direction, technical guidance, and administrative oversight across all societies.
-            </p>
-          </div>
+      <div className="container">
+        <div key={activeTab} className="animate-fade-in">
+          {activeTab === 'faculties' && (
+            <div>
+              <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+                <SectionLabel text="Advisory Board" />
+                <h2 className="font-serif" style={{ fontSize: '28px', color: 'var(--primary)', fontWeight: '800', marginTop: '8px' }}>
+                  Faculty Coordinators
+                </h2>
+                <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '600px', margin: '0 auto' }}>
+                  Experienced advisors providing leadership, technical guidance, and administrative support across core IEEE societies.
+                </p>
+              </div>
 
-          <div className="execomm-students-grid" style={{ display: 'grid', gap: '24px' }}>
-            {faculties.map((fac) => {
-              const contact = getContactInfo(fac.name, fac.phone, fac.email, fac.linkedin);
-              return (
-                <FacultyCard
-                  key={fac.id}
-                  name={fac.name}
-                  position={fac.position}
-                  phone={fac.phone}
-                  email={contact.email}
-                  linkedin={contact.linkedin}
-                  image={fac.image}
-                  societyName={fac.society}
-                  onClick={() => setSelectedMember({
-                    name: fac.name,
-                    position: fac.position,
-                    phone: contact.phone,
-                    email: contact.email,
-                    linkedin: contact.linkedin,
-                    image: fac.image,
-                    branch: fac.society,
-                    type: 'Faculty'
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '48px' }}>
+                {sortedSocieties.map((soc) => {
+                  const fac1Level = getHierarchyLevel(soc.faculty1?.position);
+                  const fac2Level = getHierarchyLevel(soc.faculty2?.position);
+                  
+                  const showFac1First = fac1Level <= fac2Level;
+                  const coordList = showFac1First
+                    ? [soc.faculty1, soc.faculty2]
+                    : [soc.faculty2, soc.faculty1];
+
+                  return (
+                    <div key={soc.id} style={{
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '16px',
+                      padding: '32px',
+                      backgroundColor: '#ffffff',
+                      boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
+                    }}>
+                      <h3 style={{
+                        fontSize: '20px',
+                        color: 'var(--primary)',
+                        fontWeight: '800',
+                        marginBottom: '24px',
+                        textAlign: 'left',
+                        borderBottom: '2px solid var(--border-subtle)',
+                        paddingBottom: '12px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '10px'
+                      }}>
+                        <span style={{ fontSize: '24px' }}>🏫</span> {soc.name}
+                      </h3>
+                      
+                      <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                        gap: '24px'
+                      }}>
+                        {coordList.map((fac, fIdx) => {
+                          if (!fac || !fac.name) return null;
+                          const contact = getContactInfo(fac.name, fac.phone, fac.email, fac.linkedin);
+                          return (
+                            <FacultyCard
+                              key={fIdx}
+                              name={fac.name}
+                              position={fac.position}
+                              phone={fac.phone}
+                              email={contact.email}
+                              linkedin={contact.linkedin}
+                              image={fac.image}
+                              societyName={soc.name}
+                              onClick={() => setSelectedMember({
+                                name: fac.name,
+                                position: fac.position,
+                                phone: contact.phone,
+                                email: contact.email,
+                                linkedin: contact.linkedin,
+                                image: fac.image,
+                                branch: soc.name,
+                                type: 'Faculty'
+                              })}
+                            />
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'students' && (() => {
+            const HIERARCHY_LEVEL_LABELS = {
+              1: "Student Branch Chairpersons",
+              2: "Society Chairpersons",
+              3: "Additional Secretaries",
+              4: "Joint Secretaries",
+              5: "Committee Heads",
+              6: "Executive Members",
+              7: "Student Members"
+            };
+            const levels = [1, 2, 3, 4, 5, 6, 7];
+            
+            return (
+              <div>
+                <div style={{ textAlign: 'center', marginBottom: '40px' }}>
+                  <SectionLabel text="Student Leadership" />
+                  <h2 className="font-serif" style={{ fontSize: '28px', color: 'var(--primary)', fontWeight: '800', marginTop: '8px' }}>
+                    Student Office Bearers
+                  </h2>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '600px', margin: '0 auto' }}>
+                    Active student coordinators managing chapter operations, workshops, project expos, and community outreach.
+                  </p>
+                </div>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '48px' }}>
+                  {levels.map(level => {
+                    const levelStudents = sortedStudents.filter(stud => getHierarchyLevel(stud.position) === level);
+                    if (levelStudents.length === 0) return null;
+
+                    return (
+                      <div key={level} style={{
+                        border: '1px solid #e2e8f0',
+                        borderRadius: '16px',
+                        padding: '32px',
+                        backgroundColor: '#ffffff',
+                        boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
+                      }}>
+                        <h3 style={{
+                          fontSize: '20px',
+                          color: 'var(--primary)',
+                          fontWeight: '800',
+                          marginBottom: '24px',
+                          textAlign: 'left',
+                          borderBottom: '2px solid var(--border-subtle)',
+                          paddingBottom: '12px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px'
+                        }}>
+                          <span style={{ fontSize: '24px' }}>🛡️</span> {HIERARCHY_LEVEL_LABELS[level]}
+                        </h3>
+                        
+                        <div className="execomm-students-grid" style={{
+                          display: 'grid',
+                          gap: '24px'
+                        }}>
+                           {levelStudents.map((stud) => {
+                            const contact = getContactInfo(stud.name, stud.phone, stud.email, stud.linkedin);
+                            return (
+                              <StudentCard 
+                                key={stud.id} 
+                                student={stud} 
+                                onClick={() => setSelectedMember({
+                                  name: stud.name,
+                                  position: stud.position,
+                                  branch: stud.society || 'IEEE KEC SB',
+                                  department: stud.department,
+                                  ieeeNumber: stud.ieeeNumber,
+                                  year: stud.yearOfStudy,
+                                  image: stud.image,
+                                  phone: contact.phone,
+                                  email: contact.email,
+                                  linkedin: contact.linkedin,
+                                  type: 'Student'
+                                })}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
                   })}
-                />
-              );
-            })}
-          </div>
-        </section>
-
-        {/* =========================================================================
-            SECTION 2: STUDENT BRANCH (SB) EXECUTIVE LEADERSHIP
-        ========================================================================= */}
-        <section id="sb-section" style={{
-          border: '1px solid #e2e8f0',
-          borderRadius: '20px',
-          padding: '36px',
-          backgroundColor: '#ffffff',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.04)'
-        }}>
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <SectionLabel text="Branch Leadership" />
-            <h2 className="font-serif" style={{ fontSize: '28px', color: 'var(--primary)', fontWeight: '800', marginTop: '8px' }}>
-              KEC IEEE Student Branch (SB) Core Leadership
-            </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '650px', margin: '6px auto 0' }}>
-              Chairman, Vice-Chairman, and Executive Secretaries leading branch operations, university events, and regional section activities.
-            </p>
-          </div>
-
-          <div className="execomm-students-grid" style={{ display: 'grid', gap: '24px' }}>
-            {sbStudents.map((stud) => {
-              const contact = getContactInfo(stud.name, stud.phone, stud.email, stud.linkedin);
-              return (
-                <StudentCard 
-                  key={stud.id} 
-                  student={stud} 
-                  onClick={() => setSelectedMember({
-                    name: stud.name,
-                    position: stud.position,
-                    branch: stud.society || 'IEEE KEC SB',
-                    department: stud.department,
-                    ieeeNumber: stud.ieeeNumber,
-                    year: stud.yearOfStudy,
-                    image: stud.image,
-                    phone: contact.phone,
-                    email: contact.email,
-                    linkedin: contact.linkedin,
-                    type: 'Student'
-                  })}
-                />
-              );
-            })}
-          </div>
-        </section>
-
-        {/* =========================================================================
-            SECTION 3: TECHNICAL SOCIETIES LEADERSHIP
-        ========================================================================= */}
-        <section id="societies-section" style={{
-          border: '1px solid #e2e8f0',
-          borderRadius: '20px',
-          padding: '36px',
-          backgroundColor: '#ffffff',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.04)'
-        }}>
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <SectionLabel text="Domain Chapters" />
-            <h2 className="font-serif" style={{ fontSize: '28px', color: 'var(--primary)', fontWeight: '800', marginTop: '8px' }}>
-              Societies Leadership & Office Bearers
-            </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '650px', margin: '6px auto 0' }}>
-              Society Chairpersons and student coordinators driving specialized workshops across APS, CS, WIE, RAS, PES, and ComSoc.
-            </p>
-          </div>
-
-          <div className="execomm-students-grid" style={{ display: 'grid', gap: '24px' }}>
-            {societiesStudents.map((stud) => {
-              const contact = getContactInfo(stud.name, stud.phone, stud.email, stud.linkedin);
-              return (
-                <StudentCard 
-                  key={stud.id} 
-                  student={stud} 
-                  onClick={() => setSelectedMember({
-                    name: stud.name,
-                    position: stud.position,
-                    branch: stud.society || 'IEEE Society Chapter',
-                    department: stud.department,
-                    ieeeNumber: stud.ieeeNumber,
-                    year: stud.yearOfStudy,
-                    image: stud.image,
-                    phone: contact.phone,
-                    email: contact.email,
-                    linkedin: contact.linkedin,
-                    type: 'Student'
-                  })}
-                />
-              );
-            })}
-          </div>
-        </section>
-
-        {/* =========================================================================
-            SECTION 4: OPERATIONAL COMMUNITIES
-        ========================================================================= */}
-        <section id="operational-section" style={{
-          border: '1px solid #e2e8f0',
-          borderRadius: '20px',
-          padding: '36px',
-          backgroundColor: '#ffffff',
-          boxShadow: '0 4px 20px rgba(0,0,0,0.04)'
-        }}>
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
-            <SectionLabel text="Committees & Wings" />
-            <h2 className="font-serif" style={{ fontSize: '28px', color: 'var(--primary)', fontWeight: '800', marginTop: '8px' }}>
-              Operational Communities & Teams
-            </h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '650px', margin: '6px auto 0' }}>
-              Student leaders managing Web Development, Event Management, Media & Public Relations, and Creative Design.
-            </p>
-          </div>
-
-          <div className="execomm-students-grid" style={{ display: 'grid', gap: '24px' }}>
-            {operationalStudents.map((stud) => {
-              const contact = getContactInfo(stud.name, stud.phone, stud.email, stud.linkedin);
-              return (
-                <StudentCard 
-                  key={stud.id} 
-                  student={stud} 
-                  onClick={() => setSelectedMember({
-                    name: stud.name,
-                    position: stud.position,
-                    branch: stud.society || 'Operational Community',
-                    department: stud.department,
-                    ieeeNumber: stud.ieeeNumber,
-                    year: stud.yearOfStudy,
-                    image: stud.image,
-                    phone: contact.phone,
-                    email: contact.email,
-                    linkedin: contact.linkedin,
-                    type: 'Student'
-                  })}
-                />
-              );
-            })}
-          </div>
-        </section>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
 
         {/* Modal Portal/Conditional rendering */}
         {selectedMember && (

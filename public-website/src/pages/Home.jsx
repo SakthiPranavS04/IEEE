@@ -96,6 +96,28 @@ const Home = () => {
   }, []);
 
   useEffect(() => {
+    // Check localStorage first for instant client synchronization with Admin Panel
+    const localMember = localStorage.getItem('ieee_member_count');
+    if (localMember) setMemberCount(localMember);
+    const localEvents = localStorage.getItem('ieee_events_count');
+    if (localEvents) setEventsCount(localEvents);
+    const localAwards = localStorage.getItem('ieee_awards_count');
+    if (localAwards) setAwardsCount(localAwards);
+    const localPapers = localStorage.getItem('ieee_papers_count');
+    if (localPapers) setPapersCount(localPapers);
+    const localMission = localStorage.getItem('ieee_mission') || localStorage.getItem('ieee_mission_statement');
+    if (localMission) setMission(localMission);
+    const localVision = localStorage.getItem('ieee_vision') || localStorage.getItem('ieee_vision_statement');
+    if (localVision) setVision(localVision);
+    const localHero = localStorage.getItem('ieee_hero_images');
+    if (localHero) {
+      try { setHeroImages(typeof localHero === 'string' ? JSON.parse(localHero) : localHero); } catch(e){}
+    }
+    const localNotices = localStorage.getItem('ieee_ticker_notices');
+    if (localNotices) {
+      try { setTickerNotices(typeof localNotices === 'string' ? JSON.parse(localNotices) : localNotices); } catch(e){}
+    }
+
     const fetchStats = async () => {
       try {
         const response = await fetch(`${API}/settings`);
@@ -155,6 +177,31 @@ const Home = () => {
       }
     };
     fetchStats();
+
+    const handleStorageChange = () => {
+      const lm = localStorage.getItem('ieee_member_count');
+      if (lm) setMemberCount(lm);
+      const le = localStorage.getItem('ieee_events_count');
+      if (le) setEventsCount(le);
+      const la = localStorage.getItem('ieee_awards_count');
+      if (la) setAwardsCount(la);
+      const lp = localStorage.getItem('ieee_papers_count');
+      if (lp) setPapersCount(lp);
+      const lmis = localStorage.getItem('ieee_mission') || localStorage.getItem('ieee_mission_statement');
+      if (lmis) setMission(lmis);
+      const lvis = localStorage.getItem('ieee_vision') || localStorage.getItem('ieee_vision_statement');
+      if (lvis) setVision(lvis);
+      const lhero = localStorage.getItem('ieee_hero_images');
+      if (lhero) {
+        try { setHeroImages(typeof lhero === 'string' ? JSON.parse(lhero) : lhero); } catch(e){}
+      }
+      const lnotices = localStorage.getItem('ieee_ticker_notices');
+      if (lnotices) {
+        try { setTickerNotices(typeof lnotices === 'string' ? JSON.parse(lnotices) : lnotices); } catch(e){}
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+    return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
   useEffect(() => {

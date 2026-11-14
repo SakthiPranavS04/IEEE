@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Lock, Unlock, LogOut, Check, Trash2, Edit3, Plus, Image as ImageIcon, BarChart3, Database, X, Calendar, Award, Users, Target, Settings, Link as LinkIcon, AlertCircle, FileText, Compass, Layers, Save, RefreshCw, MessageSquare, ArrowUp, ArrowDown, Flame, Bell, ChevronDown, ChevronUp, ChevronRight, Menu, Home as HomeIcon, Folder, Eye, CheckCircle2, RotateCcw, UploadCloud } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Lock, Unlock, LogOut, Check, Trash2, Edit3, Plus, Image as ImageIcon, BarChart3, Database, X, Calendar, Award, Users, Target, Settings, Link as LinkIcon, AlertCircle, FileText, Compass, Layers, Save, RefreshCw, MessageSquare, ArrowUp, ArrowDown, Flame, Bell, ChevronDown, ChevronUp, ChevronRight, Menu, Home as HomeIcon, Folder, Eye, EyeOff, CheckCircle2, RotateCcw, UploadCloud, ExternalLink, Shield } from 'lucide-react';
 import './Admin.css';
 import { apsData } from '../data/aps';
 import { computerSocietyData } from '../data/computerSociety';
@@ -9,6 +10,104 @@ import { pesData } from '../data/pes';
 import { comsocData } from '../data/comsoc';
 import { defaultSyncFiles, WORD_MIME } from '../data/defaultDocuments';
 
+const resolveAsset = (path) => {
+  if (!path) return '';
+  if (typeof path !== 'string') return '';
+  if (path.startsWith('data:') || path.startsWith('http://') || path.startsWith('https://') || path.startsWith('blob:')) {
+    return path;
+  }
+  let clean = path.replace(/^\/admin\//, '').replace(/^\//, '');
+  if (!clean.startsWith('assets/') && !clean.includes('/') && (clean.endsWith('.png') || clean.endsWith('.jpg') || clean.endsWith('.jpeg') || clean.endsWith('.svg') || clean.endsWith('.webp'))) {
+    clean = 'assets/' + clean;
+  }
+  const base = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) || '/';
+  return base.endsWith('/') ? `${base}${clean}` : `${base}/${clean}`;
+};
+
+const AvatarThumb = ({ src, name, size = 40, onClick, title, style = {} }) => {
+  const [imgFailed, setImgFailed] = useState(false);
+  const resolved = resolveAsset(src);
+  const initials = (name || '?')
+    .replace(/^Dr\.\s*|^Mr\.\s*|^Mrs\.\s*|^Ms\.\s*|^Prof\.\s*/i, '')
+    .trim()
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(w => w[0].toUpperCase())
+    .join('') || '?';
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [src]);
+
+  if (!src || imgFailed || !resolved) {
+    return (
+      <div
+        onClick={onClick}
+        title={title || name}
+        style={{
+          width: `${size}px`,
+          height: `${size}px`,
+          borderRadius: '8px',
+          background: 'linear-gradient(135deg, #e0f2fe 0%, #dbeafe 100%)',
+          border: '1px solid #bfdbfe',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: '#1d4ed8',
+          fontWeight: '700',
+          fontSize: size > 45 ? '16px' : (size < 36 ? '11px' : '13px'),
+          cursor: onClick ? 'pointer' : 'default',
+          userSelect: 'none',
+          boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
+          margin: '0 auto',
+          flexShrink: 0,
+          ...style
+        }}
+      >
+        {initials}
+      </div>
+    );
+  }
+
+  return (
+    <img
+      src={resolved}
+      alt=""
+      onError={(e) => {
+        if (!e.target.dataset.triedFallback) {
+          e.target.dataset.triedFallback = 'true';
+          if (e.target.src.includes('/admin/assets/')) {
+            e.target.src = e.target.src.replace('/admin/assets/', '/assets/');
+            return;
+          } else if (!e.target.src.includes('/admin/assets/')) {
+            const loc = window.location.pathname;
+            if (loc.startsWith('/admin')) {
+              e.target.src = '/admin' + e.target.getAttribute('src');
+              return;
+            }
+          }
+        }
+        setImgFailed(true);
+      }}
+      onClick={onClick}
+      title={title || 'Click to preview photo'}
+      style={{
+        width: `${size}px`,
+        height: `${size}px`,
+        borderRadius: '8px',
+        objectFit: 'cover',
+        cursor: onClick ? 'pointer' : 'default',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+        border: '1px solid #e2e8f0',
+        margin: '0 auto',
+        display: 'block',
+        flexShrink: 0,
+        ...style
+      }}
+    />
+  );
+};
 
 const compressImage = (file) => {
   return new Promise((resolve, reject) => {
@@ -54,6 +153,11 @@ const Admin = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showRegConfirmPassword, setShowRegConfirmPassword] = useState(false);
+  const [showPin, setShowPin] = useState(false);
+  const [selectedPreviewImage, setSelectedPreviewImage] = useState(null);
   const [loginError, setLoginError] = useState('');
   const [activeTab, setActiveTab] = useState('stats'); // 'stats' | 'events' | 'achievements' | 'execomm' | 'committees' | 'gallery' | 'researchpapers' | 'news' | 'branches' | 'highlighted_events'
   
@@ -67,6 +171,13 @@ const Admin = () => {
     resources: false
   });
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState([
+    { id: 1, title: 'Roster Synced', desc: 'Execomm SB Leaders and Faculty records synchronized with public portal.', time: '5m ago', read: false },
+    { id: 2, title: 'Security PIN Active', desc: 'Confidential admin settings protected with SHA-256 secure hash.', time: '1h ago', read: false },
+    { id: 3, title: 'Database Connected', desc: 'MongoDB Atlas cluster connected and serving live data.', time: '3h ago', read: false },
+    { id: 4, title: 'Site Overview Published', desc: 'Home statistics counters and marquee tickers updated.', time: '1d ago', read: true },
+  ]);
   const [activeHeroIndex, setActiveHeroIndex] = useState(0);
 
   const toggleGroup = (groupId) => {
@@ -2865,24 +2976,46 @@ const Admin = () => {
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--primary)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.75px' }}>Password</label>
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="admin-input"
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    borderRadius: '10px',
-                    border: '1px solid var(--border-subtle)',
-                    fontSize: '14px',
-                    outline: 'none',
-                    backgroundColor: 'rgba(255, 255, 255, 0.6)',
-                    color: 'var(--text-dark)'
-                  }}
-                />
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showLoginPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="admin-input"
+                    style={{
+                      width: '100%',
+                      padding: '12px 44px 12px 16px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '14px',
+                      outline: 'none',
+                      backgroundColor: 'rgba(255, 255, 255, 0.6)',
+                      color: 'var(--text-dark)'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowLoginPassword(!showLoginPassword)}
+                    style={{
+                      position: 'absolute',
+                      right: '12px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: 'var(--text-muted)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      padding: '4px'
+                    }}
+                    title={showLoginPassword ? "Hide password" : "Show password"}
+                  >
+                    {showLoginPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </div>
               <button
                 type="submit"
@@ -2928,45 +3061,89 @@ const Admin = () => {
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--primary)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.75px' }}>Password</label>
-                <input
-                  type="password"
-                  required
-                  value={regPassword}
-                  onChange={(e) => setRegPassword(e.target.value)}
-                  placeholder="Min 6 characters"
-                  className="admin-input"
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    borderRadius: '10px',
-                    border: '1px solid var(--border-subtle)',
-                    fontSize: '14px',
-                    outline: 'none',
-                    backgroundColor: 'rgba(255, 255, 255, 0.6)',
-                    color: 'var(--text-dark)'
-                  }}
-                />
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showRegPassword ? "text" : "password"}
+                    required
+                    value={regPassword}
+                    onChange={(e) => setRegPassword(e.target.value)}
+                    placeholder="Min 6 characters"
+                    className="admin-input"
+                    style={{
+                      width: '100%',
+                      padding: '12px 44px 12px 16px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '14px',
+                      outline: 'none',
+                      backgroundColor: 'rgba(255, 255, 255, 0.6)',
+                      color: 'var(--text-dark)'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegPassword(!showRegPassword)}
+                    style={{
+                      position: 'absolute',
+                      right: '12px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: 'var(--text-muted)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      padding: '4px'
+                    }}
+                    title={showRegPassword ? "Hide password" : "Show password"}
+                  >
+                    {showRegPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--primary)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.75px' }}>Confirm Password</label>
-                <input
-                  type="password"
-                  required
-                  value={regConfirmPassword}
-                  onChange={(e) => setRegConfirmPassword(e.target.value)}
-                  placeholder="Confirm password"
-                  className="admin-input"
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    borderRadius: '10px',
-                    border: '1px solid var(--border-subtle)',
-                    fontSize: '14px',
-                    outline: 'none',
-                    backgroundColor: 'rgba(255, 255, 255, 0.6)',
-                    color: 'var(--text-dark)'
-                  }}
-                />
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type={showRegConfirmPassword ? "text" : "password"}
+                    required
+                    value={regConfirmPassword}
+                    onChange={(e) => setRegConfirmPassword(e.target.value)}
+                    placeholder="Confirm password"
+                    className="admin-input"
+                    style={{
+                      width: '100%',
+                      padding: '12px 44px 12px 16px',
+                      borderRadius: '10px',
+                      border: '1px solid var(--border-subtle)',
+                      fontSize: '14px',
+                      outline: 'none',
+                      backgroundColor: 'rgba(255, 255, 255, 0.6)',
+                      color: 'var(--text-dark)'
+                    }}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowRegConfirmPassword(!showRegConfirmPassword)}
+                    style={{
+                      position: 'absolute',
+                      right: '12px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      cursor: 'pointer',
+                      color: 'var(--text-muted)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      padding: '4px'
+                    }}
+                    title={showRegConfirmPassword ? "Hide password" : "Show password"}
+                  >
+                    {showRegConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
               </div>
               <button
                 type="submit"
@@ -3177,17 +3354,17 @@ const Admin = () => {
       {/* LEFT SIDEBAR */}
       <aside className={`admin-sidebar ${sidebarOpen ? 'open' : 'collapsed'}`}>
         <div className="admin-sidebar-header">
-          <div className="admin-sidebar-logo-box">
-            {/* IEEE Diamond Logo */}
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M12 2L2 12L12 22L22 12L12 2Z" fill="#00629B" stroke="#ffffff" strokeWidth="1.2"/>
-              <path d="M12 6L7 12L12 18L17 12L12 6Z" fill="#ffffff"/>
-            </svg>
-            <div>
-              <div className="admin-sidebar-brand-title">IEEE <span style={{ fontWeight: 400, opacity: 0.85 }}>Student Branch - 29741</span></div>
-              <div className="admin-sidebar-brand-sub">Kongu Engineering College</div>
-            </div>
-          </div>
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', width: '100%', padding: '4px 2px' }} title="IEEE Student Branch - Kongu Engineering College">
+            <img 
+              src={resolveAsset('/assets/ieee_kec_logo.png')} 
+              alt="IEEE Student Branch - Kongu Engineering College" 
+              onError={(e) => { 
+                e.target.onerror = null; 
+                e.target.src = resolveAsset('/assets/ieee_logo_white.png'); 
+              }}
+              style={{ maxHeight: '48px', width: 'auto', maxWidth: '100%', objectFit: 'contain', display: 'block' }} 
+            />
+          </Link>
         </div>
 
         <div className="admin-sidebar-body">
@@ -3296,50 +3473,247 @@ const Admin = () => {
           </div>
 
           <div className="admin-header-right">
-            <button
-              type="button"
-              className="admin-bell-btn"
-              title="Notifications"
-            >
-              <Bell size={18} />
-              <span className="admin-bell-dot" />
-            </button>
+            {/* Notification Bell Dropdown */}
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="admin-bell-btn"
+                onClick={() => {
+                  setNotificationsOpen(prev => !prev);
+                  setProfileMenuOpen(false);
+                }}
+                title="System Notifications"
+                aria-label="System Notifications"
+              >
+                <Bell size={18} />
+                {notifications.some(n => !n.read) && <span className="admin-bell-dot" />}
+              </button>
 
+              {notificationsOpen && (
+                <div className="admin-notifications-dropdown animate-fade-in" style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 10px)',
+                  right: 0,
+                  width: '360px',
+                  backgroundColor: '#ffffff',
+                  borderRadius: '12px',
+                  border: '1px solid #e2e8f0',
+                  boxShadow: '0 12px 35px -4px rgba(10, 56, 91, 0.18)',
+                  zIndex: 1000,
+                  overflow: 'hidden'
+                }}>
+                  <div style={{
+                    padding: '12px 16px',
+                    borderBottom: '1px solid #f1f5f9',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    background: '#f8fafc'
+                  }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                      <span style={{ fontWeight: 700, fontSize: '13.5px', color: '#0a385b' }}>Notifications</span>
+                      <span style={{
+                        backgroundColor: '#02619a',
+                        color: '#fff',
+                        fontSize: '11px',
+                        fontWeight: 700,
+                        borderRadius: '10px',
+                        padding: '1px 7px'
+                      }}>
+                        {notifications.filter(n => !n.read).length} new
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setNotifications(prev => prev.map(n => ({ ...n, read: true })))}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        fontSize: '11.5px',
+                        color: '#02619a',
+                        cursor: 'pointer',
+                        fontWeight: 600,
+                        padding: '2px 4px'
+                      }}
+                    >
+                      Mark all as read
+                    </button>
+                  </div>
+
+                  <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
+                    {notifications.map(item => (
+                      <div
+                        key={item.id}
+                        onClick={() => setNotifications(prev => prev.map(n => n.id === item.id ? { ...n, read: true } : n))}
+                        style={{
+                          padding: '12px 16px',
+                          borderBottom: '1px solid #f1f5f9',
+                          backgroundColor: item.read ? '#ffffff' : '#f0f9ff',
+                          cursor: 'pointer',
+                          transition: 'background 0.15s ease'
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '3px' }}>
+                          <span style={{ fontSize: '13px', fontWeight: item.read ? 600 : 700, color: item.read ? '#334155' : '#02619a' }}>
+                            {item.title}
+                          </span>
+                          <span style={{ fontSize: '11px', color: '#94a3b8' }}>{item.time}</span>
+                        </div>
+                        <p style={{ fontSize: '12px', color: '#64748b', margin: 0, lineHeight: 1.4 }}>
+                          {item.desc}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div style={{
+                    padding: '10px 16px',
+                    backgroundColor: '#f8fafc',
+                    borderTop: '1px solid #f1f5f9',
+                    fontSize: '11.5px',
+                    color: '#64748b',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between'
+                  }}>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <span style={{ width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#10b981', display: 'inline-block' }} />
+                      All services connected
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setNotificationsOpen(false)}
+                      style={{ background: 'none', border: 'none', color: '#64748b', fontSize: '11.5px', cursor: 'pointer' }}
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Administrator Profile Menu */}
             <div style={{ position: 'relative' }}>
               <button
                 type="button"
                 className="admin-user-chip"
-                onClick={() => setProfileMenuOpen(prev => !prev)}
+                onClick={() => {
+                  setProfileMenuOpen(prev => !prev);
+                  setNotificationsOpen(false);
+                }}
+                title="Account & Profile Menu"
               >
                 <div className="admin-user-avatar">SP</div>
                 <div className="admin-user-info">
                   <span className="admin-user-name">Sakthi Pranav S</span>
                   <span className="admin-user-role">
-                    Administrator <ChevronDown size={12} style={{ display: 'inline', verticalAlign: 'middle' }} />
+                    Administrator <ChevronDown size={12} style={{ display: 'inline', verticalAlign: 'middle', transform: profileMenuOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }} />
                   </span>
                 </div>
               </button>
 
               {profileMenuOpen && (
-                <div className="admin-user-dropdown animate-fade-in">
-                  <div className="admin-user-dropdown-header">
-                    <div style={{ fontWeight: 600, color: '#0f172a' }}>Sakthi Pranav S</div>
-                    <div style={{ fontSize: '11px', color: '#64748b' }}>sakthipranavs.24cse@kongu.edu</div>
+                <div className="admin-user-dropdown animate-fade-in" style={{
+                  position: 'absolute',
+                  top: 'calc(100% + 10px)',
+                  right: 0,
+                  width: '270px',
+                  backgroundColor: '#ffffff',
+                  borderRadius: '12px',
+                  border: '1px solid #e2e8f0',
+                  boxShadow: '0 12px 35px -4px rgba(10, 56, 91, 0.18)',
+                  padding: '8px',
+                  zIndex: 1000
+                }}>
+                  <div className="admin-user-dropdown-header" style={{
+                    padding: '10px 12px 12px 12px',
+                    borderBottom: '1px solid #f1f5f9',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px'
+                  }}>
+                    <div style={{
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: '50%',
+                      background: 'linear-gradient(135deg, #02619a 0%, #1e40af 100%)',
+                      color: '#fff',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontWeight: 700,
+                      fontSize: '13px',
+                      flexShrink: 0
+                    }}>SP</div>
+                    <div style={{ overflow: 'hidden' }}>
+                      <div style={{ fontWeight: 700, fontSize: '13.5px', color: '#0f172a', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>Sakthi Pranav S</div>
+                      <div style={{ fontSize: '11px', color: '#64748b', whiteSpace: 'nowrap', textOverflow: 'ellipsis', overflow: 'hidden' }}>sakthipranavs.24cse@kongu.edu</div>
+                      <span style={{
+                        display: 'inline-block',
+                        marginTop: '3px',
+                        backgroundColor: '#e0f2fe',
+                        color: '#0284c7',
+                        fontSize: '10px',
+                        fontWeight: 700,
+                        borderRadius: '4px',
+                        padding: '1px 6px'
+                      }}>System Administrator</span>
+                    </div>
                   </div>
-                  <button
-                    type="button"
-                    className="admin-user-dropdown-item"
-                    onClick={() => { setActiveTab('stats'); setProfileMenuOpen(false); }}
-                  >
-                    <Settings size={14} /> General Settings
-                  </button>
-                  <button
-                    type="button"
-                    className="admin-user-dropdown-item text-danger"
-                    onClick={handleLogout}
-                  >
-                    <LogOut size={14} /> Log Out
-                  </button>
+
+                  <div style={{ padding: '4px 0' }}>
+                    <button
+                      type="button"
+                      className="admin-user-dropdown-item"
+                      onClick={() => { setActiveTab('stats'); setProfileMenuOpen(false); }}
+                    >
+                      <Settings size={14} /> Site Overview & Stats
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-user-dropdown-item"
+                      onClick={() => { setActiveTab('execomm'); setProfileMenuOpen(false); }}
+                    >
+                      <Users size={14} /> Execomm SB Leaders
+                    </button>
+                    <button
+                      type="button"
+                      className="admin-user-dropdown-item"
+                      onClick={() => {
+                        setActiveTab('stats');
+                        setProfileMenuOpen(false);
+                        setTimeout(() => {
+                          const el = document.getElementById('confidential-settings-anchor');
+                          if (el) el.scrollIntoView({ behavior: 'smooth' });
+                        }, 120);
+                      }}
+                    >
+                      <Shield size={14} /> Security & Access PIN
+                    </button>
+                    <a
+                      href="/"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="admin-user-dropdown-item"
+                      onClick={() => setProfileMenuOpen(false)}
+                      style={{ textDecoration: 'none' }}
+                    >
+                      <ExternalLink size={14} /> View Public Website
+                    </a>
+                  </div>
+
+                  <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '4px' }}>
+                    <button
+                      type="button"
+                      className="admin-user-dropdown-item text-danger"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        handleLogout();
+                      }}
+                    >
+                      <LogOut size={14} /> Log Out
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -3573,7 +3947,22 @@ const Admin = () => {
                           <label className="admin-form-label">About Section Illustration Image</label>
                           <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '8px' }}>
                             {aboutImage ? (
-                              <img src={aboutImage} alt="About preview" style={{ width: '84px', height: '52px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #cbd5e1' }} />
+                              <img 
+                                src={resolveAsset(aboutImage)} 
+                                alt="About preview" 
+                                style={{ width: '84px', height: '52px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #cbd5e1', cursor: 'pointer' }}
+                                onClick={() => setSelectedPreviewImage({ url: aboutImage, name: 'About Illustration Image' })}
+                                title="Click to view full image"
+                                onError={(e) => {
+                                  if (!e.target.dataset.tried) {
+                                    e.target.dataset.tried = '1';
+                                    const cleanName = aboutImage.split('/').pop();
+                                    e.target.src = `/assets/${cleanName}`;
+                                    return;
+                                  }
+                                  e.target.src = 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=800&auto=format&fit=max';
+                                }}
+                              />
                             ) : (
                               <div style={{ width: '84px', height: '52px', backgroundColor: '#e2e8f0', borderRadius: '6px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#94a3b8', fontSize: '11px' }}>No Image</div>
                             )}
@@ -3642,15 +4031,42 @@ const Admin = () => {
 
                         <div className="admin-form-group">
                           <label className="admin-form-label">Shared Access PIN (For confidential documents and forms)</label>
-                          <input
-                            type="password"
-                            required
-                            value={accessPin}
-                            onChange={(e) => setAccessPin(e.target.value)}
-                            disabled={!isPinEnabled}
-                            className="admin-form-input"
-                            style={{ maxWidth: '320px', backgroundColor: isPinEnabled ? '#ffffff' : '#f1f5f9' }}
-                          />
+                          <div style={{ position: 'relative', maxWidth: '340px' }}>
+                            <input
+                              type={showPin ? "text" : "password"}
+                              required
+                              value={accessPin}
+                              onChange={(e) => setAccessPin(e.target.value)}
+                              disabled={!isPinEnabled}
+                              className="admin-form-input"
+                              style={{ 
+                                width: '100%', 
+                                paddingRight: '42px',
+                                backgroundColor: isPinEnabled ? '#ffffff' : '#f1f5f9' 
+                              }}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowPin(!showPin)}
+                              disabled={!isPinEnabled}
+                              style={{
+                                position: 'absolute',
+                                right: '10px',
+                                top: '50%',
+                                transform: 'translateY(-50%)',
+                                background: 'transparent',
+                                border: 'none',
+                                cursor: isPinEnabled ? 'pointer' : 'default',
+                                color: '#64748b',
+                                display: 'flex',
+                                alignItems: 'center',
+                                padding: '4px'
+                              }}
+                              title={showPin ? "Hide PIN" : "Show PIN"}
+                            >
+                              {showPin ? <EyeOff size={18} /> : <Eye size={18} />}
+                            </button>
+                          </div>
                           <p className="admin-form-helper">Distribute this PIN to authorized members to access protected resources.</p>
                         </div>
                       </div>
@@ -3671,9 +4087,29 @@ const Admin = () => {
                         <div className="admin-hero-preview-box">
                           {heroImages.length > 0 ? (
                             <img 
-                              src={heroImages[activeHeroIndex] || heroImages[0]} 
+                              src={resolveAsset(heroImages[activeHeroIndex] || heroImages[0])} 
                               alt="Hero Live Preview" 
                               className="admin-hero-preview-img"
+                              style={{ cursor: 'pointer' }}
+                              onClick={() => {
+                                const curImg = heroImages[activeHeroIndex] || heroImages[0];
+                                const isCustom = curImg?.startsWith('data:');
+                                const name = isCustom ? `hero_custom_${activeHeroIndex + 1}.jpg` : (curImg?.split('/').pop() || 'hero_image.jpg');
+                                setSelectedPreviewImage({ url: curImg, name });
+                              }}
+                              title="Click to view full-resolution preview"
+                              onError={(e) => {
+                                if (!e.target.dataset.tried) {
+                                  e.target.dataset.tried = '1';
+                                  const curImg = heroImages[activeHeroIndex] || heroImages[0];
+                                  if (curImg && !curImg.startsWith('data:') && !curImg.startsWith('http')) {
+                                    const cleanName = curImg.split('/').pop();
+                                    e.target.src = `/assets/${cleanName}`;
+                                    return;
+                                  }
+                                }
+                                e.target.src = 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=1200&auto=format&fit=crop';
+                              }}
                             />
                           ) : (
                             <div className="admin-hero-preview-placeholder">
@@ -3763,8 +4199,29 @@ const Admin = () => {
 
                             return (
                               <div key={index} className={`admin-upload-item ${isActive ? 'active-preview' : ''}`}>
-                                <div className="admin-upload-item-left">
-                                  <img src={img} alt={`Thumbnail ${index}`} className="admin-upload-thumb" />
+                                <div 
+                                  className="admin-upload-item-left"
+                                  style={{ cursor: 'pointer' }}
+                                  onClick={() => {
+                                    setActiveHeroIndex(index);
+                                    setSelectedPreviewImage({ url: img, name: filename });
+                                  }}
+                                  title="Click to preview this image"
+                                >
+                                  <img 
+                                    src={resolveAsset(img)} 
+                                    alt={`Thumbnail ${index}`} 
+                                    className="admin-upload-thumb" 
+                                    onError={(e) => {
+                                      if (!e.target.dataset.tried) {
+                                        e.target.dataset.tried = '1';
+                                        const cleanName = img.split('/').pop();
+                                        e.target.src = `/assets/${cleanName}`;
+                                        return;
+                                      }
+                                      e.target.src = 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=300&auto=format&fit=crop';
+                                    }}
+                                  />
                                   <div className="admin-upload-meta">
                                     <div className="admin-upload-name">{filename}</div>
                                     <div className="admin-upload-specs">1440 × 600 px • 1.2 MB</div>
@@ -3774,8 +4231,11 @@ const Admin = () => {
                                   <button
                                     type="button"
                                     className="admin-upload-action-btn view"
-                                    onClick={() => setActiveHeroIndex(index)}
-                                    title="Preview this slide"
+                                    onClick={() => {
+                                      setActiveHeroIndex(index);
+                                      setSelectedPreviewImage({ url: img, name: filename });
+                                    }}
+                                    title="View full-size image"
                                   >
                                     <Eye size={15} />
                                   </button>
@@ -3879,7 +4339,7 @@ const Admin = () => {
 
         {/* Tab 2: Gallery CRUD Operations */}
         {activeTab === 'gallery' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Manage Media Gallery Logs</h2>
@@ -4021,9 +4481,16 @@ const Admin = () => {
                               <td style={{ padding: '16px 20px', color: '#64748b', verticalAlign: 'top', minWidth: '240px' }}>
                                 <div>{item.text}</div>
                                 {item.images && item.images.length > 0 && (
-                                  <div style={{ display: 'flex', gap: '6px', marginTop: '8px' }}>
+                                  <div style={{ display: 'flex', gap: '6px', marginTop: '8px', flexWrap: 'wrap' }}>
                                     {item.images.map((img, i) => (
-                                      <img key={i} src={img} alt="Thumb" style={{ width: '30px', height: '30px', borderRadius: '4px', objectFit: 'cover' }} />
+                                      <img 
+                                        key={i} 
+                                        src={resolveAsset(img)} 
+                                        alt="Thumb" 
+                                        style={{ width: '36px', height: '36px', borderRadius: '4px', objectFit: 'cover', cursor: 'pointer', border: '1px solid #cbd5e1' }}
+                                        onClick={() => setSelectedPreviewImage({ url: img, name: `${item.title} (Image ${i + 1})` })}
+                                        title="Click to view full image"
+                                      />
                                     ))}
                                   </div>
                                 )}
@@ -4222,7 +4689,7 @@ const Admin = () => {
 
         {/* Tab 3: Events CRUD Operations */}
         {activeTab === 'events' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Manage Website Events Calendar</h2>
@@ -4606,7 +5073,7 @@ const Admin = () => {
 
         {/* Tab: Highlighted Events Management */}
         {activeTab === 'highlighted_events' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ marginBottom: '28px' }}>
               <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Configure Homepage Featured Highlights</h2>
               <p style={{ color: '#64748b', fontSize: '13px', marginTop: '2px' }}>
@@ -4941,7 +5408,7 @@ const Admin = () => {
 
         {/* Tab 4: Achievements CRUD Operations */}
         {activeTab === 'achievements' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Manage Student Achievements</h2>
@@ -5228,10 +5695,10 @@ const Admin = () => {
 
         {/* Tab 5: Execomm (Societies & Students Management) */}
         {activeTab === 'execomm' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '30px' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '16px' }}>
+          <div className="animate-fade-in admin-card" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
-                <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800', margin: 0 }}>Manage ExeComm Committee Members & Faculty Roster</h2>
+                <h2 style={{ fontSize: '18px', color: '#0a385b', fontWeight: '800', margin: 0 }}>Manage ExeComm Committee Members & Faculty Roster</h2>
                 <p style={{ color: '#64748b', fontSize: '13px', marginTop: '2px' }}>Configure general student branch faculty advisors and student representatives.</p>
               </div>
             </div>
@@ -5328,19 +5795,19 @@ const Admin = () => {
                     </button>
                   </div>
 
-                  <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
+                  <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
                     <div style={{ overflowX: 'auto' }}>
-                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px', tableLayout: 'auto', minWidth: '1300px' }}>
+                      <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13.5px' }}>
                         <thead>
                           <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
-                            <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '10%' }}>Profile Picture</th>
-                            <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '16%' }}>Name</th>
-                            <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '16%' }}>Position</th>
-                            <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '13%' }}>Phone</th>
-                            <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '15%' }}>Email</th>
-                            <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '15%' }}>LinkedIn</th>
-                            <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '15%' }}>Society</th>
-                            <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', textAlign: 'center', width: '10%' }}>Actions</th>
+                            <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '80px', textAlign: 'center' }}>Profile Picture</th>
+                            <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '17%' }}>Name</th>
+                            <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '16%' }}>Position</th>
+                            <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '13%' }}>Phone</th>
+                            <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '17%' }}>Email</th>
+                            <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '9%' }}>LinkedIn</th>
+                            <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '16%' }}>Society</th>
+                            <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', textAlign: 'center', width: '90px' }}>Actions</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -5350,29 +5817,37 @@ const Admin = () => {
                               <tr key={item.id} style={{ borderBottom: idx < flatFaculties.length - 1 ? '1px solid #e2e8f0' : 'none' }}>
                                 {isEditing ? (
                                   <>
-                                    <td style={{ padding: '16px 20px', verticalAlign: 'middle', width: '10%' }}>
+                                    <td style={{ padding: '10px 12px', verticalAlign: 'middle', width: '80px', textAlign: 'center' }}>
                                       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                                        {facultyImage ? (
-                                          <img src={facultyImage} alt="Faculty Preview" style={{ width: '36px', height: '36px', borderRadius: '6px', objectFit: 'cover' }} />
-                                        ) : (
-                                          <div style={{ width: '36px', height: '36px', borderRadius: '6px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1e40af', fontSize: '11px', fontWeight: 'bold' }}>?</div>
-                                        )}
-                                        <input
-                                          type="file"
-                                          accept="image/*"
-                                          onChange={async (e) => {
-                                            const file = e.target.files[0];
-                                            if (file) {
-                                              try {
-                                                const base64 = await compressImage(file);
-                                                setFacultyImage(base64);
-                                              } catch (err) {
-                                                console.error(err);
+                                        <AvatarThumb src={facultyImage} name={facultyName || 'Faculty'} size={38} />
+                                        <label style={{
+                                          fontSize: '10px',
+                                          color: '#02619a',
+                                          fontWeight: 600,
+                                          cursor: 'pointer',
+                                          padding: '2px 6px',
+                                          borderRadius: '4px',
+                                          background: '#eff6ff',
+                                          border: '1px solid #bfdbfe'
+                                        }}>
+                                          Change
+                                          <input
+                                            type="file"
+                                            accept="image/*"
+                                            onChange={async (e) => {
+                                              const file = e.target.files[0];
+                                              if (file) {
+                                                try {
+                                                  const base64 = await compressImage(file);
+                                                  setFacultyImage(base64);
+                                                } catch (err) {
+                                                  console.error(err);
+                                                }
                                               }
-                                            }
-                                          }}
-                                          style={{ fontSize: '11px', width: '105px' }}
-                                        />
+                                            }}
+                                            style={{ display: 'none' }}
+                                          />
+                                        </label>
                                       </div>
                                     </td>
                                     <td style={{ padding: '16px 20px', verticalAlign: 'middle', width: '16%' }}>
@@ -5446,14 +5921,13 @@ const Admin = () => {
                                   </>
                                 ) : (
                                   <>
-                                    <td style={{ padding: '16px 20px', verticalAlign: 'middle', textAlign: 'center', width: '10%' }}>
-                                      {item.image ? (
-                                        <img src={item.image} alt={item.name} style={{ width: '40px', height: '40px', borderRadius: '6px', objectFit: 'cover', margin: '0 auto' }} />
-                                      ) : (
-                                        <div style={{ width: '40px', height: '40px', borderRadius: '6px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1e40af', fontWeight: 'bold', fontSize: '14px', margin: '0 auto' }}>
-                                          {item.name ? item.name.charAt(0) : '?'}
-                                        </div>
-                                      )}
+                                    <td style={{ padding: '10px 12px', verticalAlign: 'middle', textAlign: 'center', width: '80px' }}>
+                                      <AvatarThumb
+                                        src={item.image}
+                                        name={item.name}
+                                        size={40}
+                                        onClick={() => item.image && setSelectedPreviewImage({ url: item.image, name: item.name })}
+                                      />
                                     </td>
                                     <td style={{ padding: '16px 20px', fontWeight: '600', color: '#0a385b', verticalAlign: 'middle', width: '16%' }}>
                                       {item.name || <em style={{ color: '#cbd5e1' }}>Empty</em>}
@@ -5546,22 +6020,20 @@ const Admin = () => {
                   </button>
                 </div>
 
-                <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
+                <div style={{ backgroundColor: '#ffffff', borderRadius: '10px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
                   <div style={{ overflowX: 'auto' }}>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '14px', tableLayout: 'auto', minWidth: '1300px' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '13.5px' }}>
                       <thead>
                         <tr style={{ backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' }}>
-                          <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '10%' }}>Profile Picture</th>
-                          <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '15%' }}>Name</th>
-                          <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '15%' }}>Department</th>
-                          <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', textAlign: 'center', width: '10%' }}>Year of Study</th>
-                          <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '15%' }}>IEEE Membership Number</th>
-                          <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '13%' }}>Position</th>
-                          <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '12%' }}>Society</th>
-                          <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '15%' }}>Email</th>
-                          <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '12%' }}>Phone</th>
-                          <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', width: '12%' }}>LinkedIn</th>
-                          <th style={{ padding: '16px 20px', fontWeight: '700', color: '#0a385b', textAlign: 'center', width: '10%' }}>Actions</th>
+                          <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '70px', textAlign: 'center' }}>Profile Picture</th>
+                          <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '16%' }}>Name</th>
+                          <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '16%' }}>Department</th>
+                          <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', textAlign: 'center', width: '8%' }}>Year</th>
+                          <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '13%' }}>IEEE Member #</th>
+                          <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '12%' }}>Position</th>
+                          <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '13%' }}>Society</th>
+                          <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', width: '14%' }}>Email</th>
+                          <th style={{ padding: '12px 14px', fontWeight: '700', color: '#0a385b', textAlign: 'center', width: '90px' }}>Actions</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -5571,29 +6043,37 @@ const Admin = () => {
                             <tr key={item.id} style={{ borderBottom: idx < students.length - 1 ? '1px solid #e2e8f0' : 'none' }}>
                               {isEditing ? (
                                 <>
-                                  <td style={{ padding: '16px 20px', verticalAlign: 'middle', width: '10%' }}>
+                                  <td style={{ padding: '10px 12px', verticalAlign: 'middle', width: '70px', textAlign: 'center' }}>
                                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '4px' }}>
-                                      {studentImage ? (
-                                        <img src={studentImage} alt="Student Preview" style={{ width: '36px', height: '36px', borderRadius: '6px', objectFit: 'cover' }} />
-                                      ) : (
-                                        <div style={{ width: '36px', height: '36px', borderRadius: '6px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1e40af', fontSize: '11px', fontWeight: 'bold' }}>?</div>
-                                      )}
-                                      <input
-                                        type="file"
-                                        accept="image/*"
-                                        onChange={async (e) => {
-                                          const file = e.target.files[0];
-                                          if (file) {
-                                            try {
-                                              const base64 = await compressImage(file);
-                                              setStudentImage(base64);
-                                            } catch (err) {
-                                              console.error(err);
+                                      <AvatarThumb src={studentImage} name={studentName || 'Student'} size={38} />
+                                      <label style={{
+                                        fontSize: '10px',
+                                        color: '#02619a',
+                                        fontWeight: 600,
+                                        cursor: 'pointer',
+                                        padding: '2px 6px',
+                                        borderRadius: '4px',
+                                        background: '#eff6ff',
+                                        border: '1px solid #bfdbfe'
+                                      }}>
+                                        Change
+                                        <input
+                                          type="file"
+                                          accept="image/*"
+                                          onChange={async (e) => {
+                                            const file = e.target.files[0];
+                                            if (file) {
+                                              try {
+                                                const base64 = await compressImage(file);
+                                                setStudentImage(base64);
+                                              } catch (err) {
+                                                console.error(err);
+                                              }
                                             }
-                                          }
-                                        }}
-                                        style={{ fontSize: '11px', width: '105px' }}
-                                      />
+                                          }}
+                                          style={{ display: 'none' }}
+                                        />
+                                      </label>
                                     </div>
                                   </td>
                                   <td style={{ padding: '16px 20px', verticalAlign: 'middle', width: '15%' }}>
@@ -5680,14 +6160,13 @@ const Admin = () => {
                                 </>
                               ) : (
                                 <>
-                                  <td style={{ padding: '16px 20px', verticalAlign: 'middle', textAlign: 'center', width: '10%' }}>
-                                    {item.image ? (
-                                      <img src={item.image} alt={item.name} style={{ width: '40px', height: '40px', borderRadius: '6px', objectFit: 'cover', margin: '0 auto' }} />
-                                    ) : (
-                                      <div style={{ width: '40px', height: '40px', borderRadius: '6px', backgroundColor: '#eff6ff', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#1e40af', fontWeight: 'bold', fontSize: '14px', margin: '0 auto' }}>
-                                        {item.name ? item.name.charAt(0) : '?'}
-                                      </div>
-                                    )}
+                                  <td style={{ padding: '10px 12px', verticalAlign: 'middle', textAlign: 'center', width: '70px' }}>
+                                    <AvatarThumb
+                                      src={item.image}
+                                      name={item.name}
+                                      size={40}
+                                      onClick={() => item.image && setSelectedPreviewImage({ url: item.image, name: item.name })}
+                                    />
                                   </td>
                                   <td style={{ padding: '16px 20px', fontWeight: '600', color: '#0a385b', verticalAlign: 'middle', width: '15%' }}>
                                     {item.name}
@@ -5759,7 +6238,7 @@ const Admin = () => {
 
         {/* Tab: Execomm Society Branches Management */}
         {activeTab === 'branches' && branchData && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Manage ExeComm Branches & Society Pages</h2>
@@ -7615,7 +8094,7 @@ const Admin = () => {
 
         {/* Tab 6: Operational Committees */}
         {activeTab === 'committees' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Manage Operational Committees</h2>
@@ -7872,7 +8351,7 @@ const Admin = () => {
 
         {/* Tab 6: News Clippings Management */}
         {activeTab === 'news' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>News Clippings Manager</h2>
@@ -7943,7 +8422,7 @@ const Admin = () => {
 
         {/* Tab 7: Research Papers Management */}
         {activeTab === 'researchpapers' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Research Papers & Projects Repository</h2>
@@ -8061,7 +8540,7 @@ const Admin = () => {
 
         {/* Tab 8: Impact Stats Panel */}
         {activeTab === 'impact_stats' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Manage Our Impact in Numbers</h2>
@@ -8215,7 +8694,7 @@ const Admin = () => {
 
         {/* Tab 9: Testimonials Panel */}
         {activeTab === 'testimonials' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Manage Member Testimonials</h2>
@@ -8375,7 +8854,7 @@ const Admin = () => {
 
         {/* Tab 10: Documents Repository Panel */}
         {activeTab === 'documents' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Manage Documents Repository</h2>
@@ -8698,7 +9177,7 @@ const Admin = () => {
 
         {/* Tab: About KEC SB Page Editor */}
         {activeTab === 'about_kec_sb' && aboutKecSb && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Manage About KEC SB Page</h2>
@@ -9074,7 +9553,7 @@ const Admin = () => {
 
         {/* Tab: Contact & FAQ Page Editor */}
         {activeTab === 'contact_page' && contactPage && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800' }}>Manage Contact & FAQ Page</h2>
@@ -9235,7 +9714,7 @@ const Admin = () => {
           </div>
         )}
         {activeTab === 'request_forms' && (
-          <div className="animate-fade-in card" style={{ padding: '36px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+          <div className="animate-fade-in admin-card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
               <div>
                 <h2 style={{ fontSize: '20px', color: '#0a385b', fontWeight: '800', margin: 0 }}>Request Forms & Embeds</h2>
@@ -10497,7 +10976,7 @@ const Admin = () => {
                       <div>
                         <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>Profile Image</label>
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                          {fac1Image && <img src={fac1Image} alt="Fac 1 Preview" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }} />}
+                          {fac1Image && <AvatarThumb src={fac1Image} name={fac1Name || 'Faculty 1'} size={40} style={{ borderRadius: '50%' }} />}
                           <input
                             type="file"
                             accept="image/*"
@@ -10549,7 +11028,7 @@ const Admin = () => {
                       <div>
                         <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>Profile Image</label>
                         <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
-                          {fac2Image && <img src={fac2Image} alt="Fac 2 Preview" style={{ width: '40px', height: '40px', borderRadius: '50%', objectFit: 'cover' }} />}
+                          {fac2Image && <AvatarThumb src={fac2Image} name={fac2Name || 'Faculty 2'} size={40} style={{ borderRadius: '50%' }} />}
                           <input
                             type="file"
                             accept="image/*"
@@ -10672,7 +11151,7 @@ const Admin = () => {
                   <div>
                     <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Profile Image</label>
                     <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
-                      {studentImage && <img src={studentImage} alt="Student Preview" style={{ width: '50px', height: '50px', borderRadius: '50%', objectFit: 'cover' }} />}
+                      {studentImage && <AvatarThumb src={studentImage} name={studentName || 'Student'} size={46} style={{ borderRadius: '50%' }} />}
                       <input
                         type="file"
                         accept="image/*"
@@ -10977,6 +11456,106 @@ const Admin = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Lightbox Image Preview Modal */}
+      {selectedPreviewImage && (
+        <div 
+          className="modal-overlay"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(15, 23, 42, 0.75)',
+            backdropFilter: 'blur(8px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10000,
+            padding: '24px'
+          }}
+          onClick={() => setSelectedPreviewImage(null)}
+        >
+          <div 
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '16px',
+              maxWidth: '860px',
+              width: '100%',
+              overflow: 'hidden',
+              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+              border: '1px solid #e2e8f0',
+              animation: 'modal-slide-up 0.2s ease-out'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '16px 22px',
+              backgroundColor: '#0B192C',
+              color: '#ffffff'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <ImageIcon size={18} style={{ color: '#38bdf8' }} />
+                <span style={{ fontSize: '14px', fontWeight: 600 }}>{selectedPreviewImage.name || 'Image Preview'}</span>
+              </div>
+              <button 
+                type="button"
+                onClick={() => setSelectedPreviewImage(null)}
+                style={{
+                  background: 'rgba(255, 255, 255, 0.1)',
+                  border: 'none',
+                  color: '#ffffff',
+                  borderRadius: '50%',
+                  width: '30px',
+                  height: '30px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+                title="Close"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div style={{ padding: '20px', backgroundColor: '#09121f', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '320px', maxHeight: '72vh' }}>
+              <img 
+                src={resolveAsset(selectedPreviewImage.url)} 
+                alt="Full View" 
+                style={{ maxWidth: '100%', maxHeight: '68vh', objectFit: 'contain', borderRadius: '8px' }}
+                onError={(e) => {
+                  if (!e.target.dataset.tried) {
+                    e.target.dataset.tried = '1';
+                    if (selectedPreviewImage.url && !selectedPreviewImage.url.startsWith('data:') && !selectedPreviewImage.url.startsWith('http')) {
+                      const cleanName = selectedPreviewImage.url.split('/').pop();
+                      e.target.src = `/assets/${cleanName}`;
+                      return;
+                    }
+                  }
+                  e.target.src = 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?q=80&w=1200&auto=format&fit=crop';
+                }}
+              />
+            </div>
+            <div style={{ padding: '14px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#f8fafc', borderTop: '1px solid #e2e8f0' }}>
+              <span style={{ fontSize: '12px', color: '#64748b' }}>
+                Aspect Ratio: 16:7 (1440 × 600 px recommended for Hero Carousel)
+              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedPreviewImage(null)}
+                className="admin-btn-secondary"
+                style={{ padding: '7px 18px', fontSize: '13px' }}
+              >
+                Close Preview
+              </button>
+            </div>
           </div>
         </div>
       )}

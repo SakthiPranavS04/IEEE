@@ -21,6 +21,20 @@ const Linkedin = ({ size = 16, ...props }) => (
   </svg>
 );
 
+const resolveAsset = (path) => {
+  if (!path) return '';
+  if (typeof path !== 'string') return '';
+  if (path.startsWith('data:') || path.startsWith('http://') || path.startsWith('https://') || path.startsWith('blob:')) {
+    return path;
+  }
+  let clean = path.replace(/^\/admin\//, '').replace(/^\//, '');
+  if (!clean.startsWith('assets/') && !clean.includes('/') && (clean.endsWith('.png') || clean.endsWith('.jpg') || clean.endsWith('.jpeg') || clean.endsWith('.svg') || clean.endsWith('.webp'))) {
+    clean = 'assets/' + clean;
+  }
+  const base = (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.BASE_URL) || '/';
+  return base.endsWith('/') ? `${base}${clean}` : `${base}/${clean}`;
+};
+
 // ─── Page Header ──────────────────────────────────────────────────────────────
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
@@ -157,8 +171,12 @@ const FacultyCard = ({ name, position, phone, email, linkedin, image, societyNam
       {/* Rectangular Image Banner */}
       {image ? (
         <img 
-          src={image} 
-          alt={name} 
+          src={resolveAsset(image)} 
+          alt="" 
+          onError={(e) => {
+            e.target.style.display = 'none';
+            if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex';
+          }}
           style={{
             width: '100%', 
             height: '280px', 
@@ -167,23 +185,22 @@ const FacultyCard = ({ name, position, phone, email, linkedin, image, societyNam
             backgroundColor: '#f1f5f9'
           }} 
         />
-      ) : (
-        <div 
-          style={{
-            width: '100%', 
-            height: '280px', 
-            background: 'var(--gradient-cyber)',
-            color: '#ffffff',
-            fontSize: '40px', 
-            fontWeight: '800',
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center'
-          }}
-        >
-          {initials}
-        </div>
-      )}
+      ) : null}
+      <div 
+        style={{
+          width: '100%', 
+          height: '280px', 
+          background: 'var(--gradient-cyber)',
+          color: '#ffffff',
+          fontSize: '40px', 
+          fontWeight: '800',
+          display: image ? 'none' : 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'center'
+        }}
+      >
+        {initials}
+      </div>
 
       {/* Details Container */}
       <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: '4px', flexGrow: 1 }}>
@@ -320,8 +337,12 @@ const StudentCard = ({ student, onClick }) => {
     >
       {student.image ? (
         <img 
-          src={student.image} 
-          alt={student.name} 
+          src={resolveAsset(student.image)} 
+          alt="" 
+          onError={(e) => {
+            e.target.style.display = 'none';
+            if (e.target.nextSibling) e.target.nextSibling.style.display = 'flex';
+          }}
           style={{
             width: '100%', 
             height: '260px', 
@@ -330,23 +351,22 @@ const StudentCard = ({ student, onClick }) => {
             backgroundColor: '#f1f5f9'
           }} 
         />
-      ) : (
-        <div 
-          style={{
-            width: '100%', 
-            height: '260px', 
-            background: 'var(--gradient-colorful)',
-            color: '#ffffff',
-            fontSize: '40px', 
-            fontWeight: '800',
-            display: 'flex', 
-            alignItems: 'center', 
-            justifyContent: 'center'
-          }}
-        >
-          {initials}
-        </div>
-      )}
+      ) : null}
+      <div 
+        style={{
+          width: '100%', 
+          height: '260px', 
+          background: 'var(--gradient-colorful)',
+          color: '#ffffff',
+          fontSize: '40px', 
+          fontWeight: '800',
+          display: student.image ? 'none' : 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'center'
+        }}
+      >
+        {initials}
+      </div>
       <div style={{ padding: '16px 20px', display: 'flex', flexDirection: 'column', gap: '4px', flexGrow: 1 }}>
         <h3 style={{ fontSize: '16px', color: 'var(--primary)', margin: '0', fontWeight: '800', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {student.name}

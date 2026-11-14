@@ -391,6 +391,10 @@ const Media = () => {
 
   const handleDownloadNewsletter = (newsletter, e) => {
     e.stopPropagation();
+    if (newsletter.fileUrl && (newsletter.fileUrl.startsWith('http') || newsletter.fileUrl.endsWith('.pdf'))) {
+      window.open(newsletter.fileUrl, '_blank');
+      return;
+    }
     let content = `========================================================================\n`;
     content += `         KONGU ENGINEERING COLLEGE IEEE STUDENT BRANCH (KEC IEEE SB)   \n`;
     content += `                         BRANCH CODE: 30041                             \n`;
@@ -405,7 +409,7 @@ const Media = () => {
     content += `Editorial Summary:\n`;
     content += `${newsletter.editorial}\n\n`;
     content += `Key Featured Articles & Highlights:\n`;
-    newsletter.highlights.forEach((h, i) => {
+    (newsletter.highlights || []).forEach((h, i) => {
       content += `  ${i + 1}. ${h}\n`;
     });
     content += `\n------------------------------------------------------------------------\n`;
@@ -468,6 +472,29 @@ const Media = () => {
   };
 
   useEffect(() => {
+    // Check localStorage first for instant client synchronization with Admin Panel
+    const localNews = localStorage.getItem('ieee_newsletters_v1');
+    if (localNews) {
+      try {
+        const parsed = JSON.parse(localNews);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          setNewsletters(parsed);
+        }
+      } catch (e) {}
+    }
+
+    const handleStorageChange = (e) => {
+      if (e.key === 'ieee_newsletters_v1' && e.newValue) {
+        try {
+          const parsed = JSON.parse(e.newValue);
+          if (Array.isArray(parsed)) {
+            setNewsletters(parsed);
+          }
+        } catch (err) {}
+      }
+    };
+    window.addEventListener('storage', handleStorageChange);
+
     const fetchMediaData = async () => {
       try {
         const [galleryRes, newslettersRes] = await Promise.all([
@@ -509,15 +536,31 @@ const Media = () => {
               fileUrl: n.fileUrl || ''
             }));
             setNewsletters(mappedNews);
+            localStorage.setItem('ieee_newsletters_v1', JSON.stringify(mappedNews));
+          } else {
+            const cached = localStorage.getItem('ieee_newsletters_v1');
+            if (cached) {
+              try { setNewsletters(JSON.parse(cached)); } catch(e) { setNewsletters(defaultNewsletters); }
+            } else {
+              setNewsletters(defaultNewsletters);
+            }
+          }
+        } else {
+          const cached = localStorage.getItem('ieee_newsletters_v1');
+          if (cached) {
+            try { setNewsletters(JSON.parse(cached)); } catch(e) { setNewsletters(defaultNewsletters); }
           } else {
             setNewsletters(defaultNewsletters);
           }
-        } else {
-          setNewsletters(defaultNewsletters);
         }
       } catch (err) {
         setGalleryItems(defaultGallery);
-        setNewsletters(defaultNewsletters);
+        const cached = localStorage.getItem('ieee_newsletters_v1');
+        if (cached) {
+          try { setNewsletters(JSON.parse(cached)); } catch(e) { setNewsletters(defaultNewsletters); }
+        } else {
+          setNewsletters(defaultNewsletters);
+        }
       }
     };
     
@@ -555,7 +598,10 @@ const Media = () => {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('storage', handleStorageChange);
+    };
   }, []);
 
   // Filter gallery items by selected society

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Unlock, LogOut, Check, Trash2, Edit3, Plus, Image as ImageIcon, BarChart3, Database, X, Calendar, Award, Users, Target, Settings, Link as LinkIcon, AlertCircle, FileText, Compass, Layers, Save, RefreshCw, MessageSquare, ArrowUp, ArrowDown, Flame, Bell, ChevronDown, ChevronUp, ChevronRight, Menu, Home as HomeIcon, Folder, Eye, EyeOff, CheckCircle2, RotateCcw, UploadCloud, ExternalLink, Shield } from 'lucide-react';
+import { Lock, Unlock, LogOut, Check, Trash2, Edit3, Plus, Image as ImageIcon, BarChart3, Database, X, Calendar, Award, Users, Target, Settings, Link as LinkIcon, AlertCircle, FileText, Compass, Layers, Save, RefreshCw, MessageSquare, ArrowUp, ArrowDown, Flame, Bell, ChevronDown, ChevronUp, ChevronRight, Menu, Home as HomeIcon, Folder, Eye, EyeOff, CheckCircle2, RotateCcw, UploadCloud, ExternalLink, Shield, BookOpen, Download } from 'lucide-react';
+import API from '../services/api';
 import './Admin.css';
 import { apsData } from '../data/aps';
 import { computerSocietyData } from '../data/computerSociety';
@@ -416,6 +417,21 @@ const Admin = () => {
 
   // News CRUD State
   const [newsItems, setNewsItems] = useState([]);
+
+  // Newsletters CRUD State
+  const [newslettersList, setNewslettersList] = useState([]);
+  const [newsletterTitle, setNewsletterTitle] = useState('');
+  const [newsletterSociety, setNewsletterSociety] = useState('KEC IEEE SB');
+  const [newsletterVolume, setNewsletterVolume] = useState('Volume 1 • Issue 1');
+  const [newsletterDate, setNewsletterDate] = useState('');
+  const [newsletterCover, setNewsletterCover] = useState('');
+  const [newsletterEditorial, setNewsletterEditorial] = useState('');
+  const [newsletterHighlights, setNewsletterHighlights] = useState('');
+  const [newsletterPages, setNewsletterPages] = useState(20);
+  const [newsletterEditor, setNewsletterEditor] = useState('Student Branch Editorial Board');
+  const [newsletterFileUrl, setNewsletterFileUrl] = useState('');
+  const [newsletterFilter, setNewsletterFilter] = useState('All');
+  const [newsletterSearch, setNewsletterSearch] = useState('');
 
   // Predefined defaults
   const defaultAdmins = [
@@ -974,6 +990,117 @@ const Admin = () => {
     }
   ];
 
+  const defaultNewsletters = [
+    {
+      id: 1,
+      title: "KEC IEEE SB Horizon - Annual Newsletter",
+      society: "KEC IEEE SB",
+      volume: "Volume 8 • Issue 1",
+      date: "January 2026",
+      cover: "https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=max",
+      editorial: "A Year of Breakthroughs, Section Awards, and 40+ Flagship Technical Initiatives across Kongu Engineering College.",
+      highlights: [
+        "IEEE Madras Section Outstanding Branch Recognition",
+        "Student Branch Executive Committee 2025-26 Inductions",
+        "Decade Gala & Technical Outreach across rural schools",
+        "Over 12 student research papers published in IEEE Xplore"
+      ],
+      pages: 28,
+      editor: "Student Branch Editorial Board",
+      fileUrl: ""
+    },
+    {
+      id: 2,
+      title: "ByteWave - Computer Society Newsletter",
+      society: "IEEE Computer Society(CS)",
+      volume: "Quarterly Bulletin • Issue 4",
+      date: "October 2025",
+      cover: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=800&auto=format&fit=max",
+      editorial: "Exploring Artificial Intelligence, Open-Source Contributions, and Cloud-Native Innovations.",
+      highlights: [
+        "HackOverflow 2025 Grand Finale Winning Innovations",
+        "Roadmap: Mastering Fullstack Web Development in 2026",
+        "Interview with KEC Alumni working at Tier-1 Tech Giants",
+        "Hands-on Guide: Docker, Kubernetes & CI/CD Pipelines"
+      ],
+      pages: 18,
+      editor: "CS Society Web & Content Team",
+      fileUrl: ""
+    },
+    {
+      id: 3,
+      title: "Empower - WIE Affinity Group Newsletter",
+      society: "IEEE Women in Engineering",
+      volume: "Annual Edition • Vol. 5",
+      date: "December 2025",
+      cover: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?q=80&w=800&auto=format&fit=max",
+      editorial: "Fostering Women in Science, Technology, and Leadership through Mentorship and Peer Support.",
+      highlights: [
+        "Keynote Reflections: Women Tech Leaders in Semiconductor Design",
+        "EmpowerHER Hackathon Winners and Prototype Demos",
+        "Mentorship Circles for Junior Year Engineering Women",
+        "Community Outreach: Digital Literacy in Rural Perundurai"
+      ],
+      pages: 22,
+      editor: "WIE Student Coordinators",
+      fileUrl: ""
+    },
+    {
+      id: 4,
+      title: "Spark & Waves - APS Chapter Technical Digest",
+      society: "IEEE Antennas & Propagation Society",
+      volume: "Technical Monograph • Issue 2",
+      date: "November 2025",
+      cover: "https://images.unsplash.com/photo-1581092160607-ee22621dd758?q=80&w=800&auto=format&fit=max",
+      editorial: "Frontiers in Microstrip Antennas, Microwave Circuit Design, and High-Frequency RF Simulation.",
+      highlights: [
+        "Sub-6 GHz 5G Dual-Band Patch Antenna Design Study",
+        "Laboratory Testing on Vector Network Analyzer (VNA)",
+        "Student Delegation at IEEE MAPCON Conference",
+        "Upcoming RF Hardware Design Competition Announcement"
+      ],
+      pages: 16,
+      editor: "APS Editorial Team",
+      fileUrl: ""
+    },
+    {
+      id: 5,
+      title: "RoboPulse - RAS & PES Joint Engineering Bulletin",
+      society: "IEEE Robotics & Automation Society",
+      volume: "Hardware Special • Issue 3",
+      date: "August 2025",
+      cover: "https://images.unsplash.com/photo-1485827404703-89b55fcc595e?q=80&w=800&auto=format&fit=max",
+      editorial: "Robotics, Embedded Systems, and Clean Energy Storage Innovations by KEC Student Innovators.",
+      highlights: [
+        "ROS2 Autonomous Mobile Robot Navigation Case Study",
+        "Solar Energy Maximum Power Point Tracking (MPPT) Systems",
+        "RoboClash Battlebot Tournament Championship Highlights",
+        "EV Battery Thermal Management Hardware Prototype"
+      ],
+      pages: 20,
+      editor: "RAS & PES Technical Committee",
+      fileUrl: ""
+    },
+    {
+      id: 6,
+      title: "SignalLine - ComSoc Student Chapter Edition",
+      society: "IEEE Communications Society",
+      volume: "Telecom Review • Issue 1",
+      date: "September 2025",
+      cover: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=800&auto=format&fit=max",
+      editorial: "Broadband, Optical Fiber Communication, and Software Defined Radio Protocols.",
+      highlights: [
+        "Satellite Telemetry & Ground Station Tracking in KEC",
+        "Introduction to GNU Radio and Software Defined Receivers",
+        "Optical Time-Domain Reflectometer (OTDR) Workshop",
+        "Next Frontiers in 6G and Terahertz Communications"
+      ],
+      pages: 14,
+      editor: "ComSoc Publication Desk",
+      fileUrl: ""
+    }
+  ];
+
   const defaultMission = "To cultivate a culture of innovation, foster teamwork, and enhance student capability in research and design through seminars, hands-on workshops, student-led projects, and professional networking.";
   const defaultVision = "To build a world-class center of technical learning and professional excellence that empowers young minds to create engineering solutions for a sustainable and technologically advanced society.";
   const defaultTicker = [
@@ -1110,6 +1237,46 @@ const Admin = () => {
       parsedNews = defaultNews;
     }
     setNewsItems(parsedNews);
+
+    // Load Newsletters
+    const storedNewsletters = localStorage.getItem('ieee_newsletters_v1');
+    let parsedNewsletters = storedNewsletters ? JSON.parse(storedNewsletters) : null;
+    if (!parsedNewsletters || parsedNewsletters.length === 0) {
+      localStorage.setItem('ieee_newsletters_v1', JSON.stringify(defaultNewsletters));
+      parsedNewsletters = defaultNewsletters;
+    }
+    setNewslettersList(parsedNewsletters);
+
+    // Also fetch remote backend if available
+    const fetchRemoteNewsletters = async () => {
+      try {
+        const res = await fetch(`${API}/newsletters`);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.length > 0) {
+            const mapped = data.filter(n => n.isActive !== false).map(n => ({
+              id: n._id || n.id,
+              title: n.title,
+              society: n.society || 'KEC IEEE SB',
+              volume: n.volume || 'Volume 1 • Issue 1',
+              date: n.date || '2026',
+              cover: n.cover || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=max',
+              editorial: n.editorial || '',
+              highlights: n.highlights && n.highlights.length > 0 ? n.highlights : [
+                "Technical contributions under IEEE Madras Section",
+                "Full project and research write-up inside"
+              ],
+              pages: n.pages || 20,
+              editor: n.editor || 'Student Branch Editorial Board',
+              fileUrl: n.fileUrl || ''
+            }));
+            setNewslettersList(mapped);
+            localStorage.setItem('ieee_newsletters_v1', JSON.stringify(mapped));
+          }
+        }
+      } catch (e) {}
+    };
+    fetchRemoteNewsletters();
 
     // Load dynamic media content
     setAboutImage(localStorage.getItem('ieee_about_image') || '/assets/kec_itpark.jpg');
@@ -1692,6 +1859,53 @@ const Admin = () => {
     }
   };
 
+  const handleNewsletterCoverUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const compressed = await compressImage(file);
+      setNewsletterCover(compressed);
+    } catch (err) {
+      console.error("Error compressing newsletter cover:", err);
+    }
+  };
+
+  const handleDownloadAdminNewsletter = (newsletter, e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
+    let content = `========================================================================\n`;
+    content += `         KONGU ENGINEERING COLLEGE IEEE STUDENT BRANCH (KEC IEEE SB)   \n`;
+    content += `                         BRANCH CODE: 30041                             \n`;
+    content += `                    OFFICIAL STUDENT NEWSLETTER                         \n`;
+    content += `========================================================================\n\n`;
+    content += `Title:        ${newsletter.title}\n`;
+    content += `Society:      ${newsletter.society}\n`;
+    content += `Volume/Issue: ${newsletter.volume}\n`;
+    content += `Date:         ${newsletter.date}\n`;
+    content += `Editor:       ${newsletter.editor}\n`;
+    content += `Pages:        ${newsletter.pages} Pages\n\n`;
+    content += `Editorial Summary:\n`;
+    content += `${newsletter.editorial}\n\n`;
+    content += `Key Featured Articles & Highlights:\n`;
+    (newsletter.highlights || []).forEach((h, i) => {
+      content += `  ${i + 1}. ${h}\n`;
+    });
+    content += `\n------------------------------------------------------------------------\n`;
+    content += `Verified Publication Record | KEC IEEE SB Media & Publication Committee\n`;
+    content += `Website: https://ieee-kec.org | Branch Code: 30041\n`;
+    content += `========================================================================\n`;
+
+    const blob = new Blob([content], { type: 'text/plain' });
+    const blobUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = blobUrl;
+    const filename = `${newsletter.title.toLowerCase().replace(/[^a-z0-9]+/g, '_')}_edition.txt`;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(blobUrl);
+  };
+
   // Generic Open Add Modals
   const openAddModal = (type) => {
     setModalType(type);
@@ -1765,6 +1979,17 @@ const Admin = () => {
       setNewsColor('#f59e0b');
       setNewsImage(null);
       setNewsCoverType('color');
+    } else if (type === 'newsletter') {
+      setNewsletterTitle('');
+      setNewsletterSociety('KEC IEEE SB');
+      setNewsletterVolume('Volume 1 • Issue 1');
+      setNewsletterDate(new Date().toLocaleDateString('en-US', { month: 'long', year: 'numeric' }));
+      setNewsletterCover('https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=max');
+      setNewsletterEditorial('');
+      setNewsletterHighlights('');
+      setNewsletterPages(20);
+      setNewsletterEditor('Student Branch Editorial Board');
+      setNewsletterFileUrl('');
     }
     setIsModalOpen(true);
   };
@@ -1840,6 +2065,17 @@ const Admin = () => {
       setNewsColor(item.color);
       setNewsImage(item.image || null);
       setNewsCoverType(item.image ? 'image' : 'color');
+    } else if (type === 'newsletter') {
+      setNewsletterTitle(item.title || '');
+      setNewsletterSociety(item.society || 'KEC IEEE SB');
+      setNewsletterVolume(item.volume || '');
+      setNewsletterDate(item.date || '');
+      setNewsletterCover(item.cover || '');
+      setNewsletterEditorial(item.editorial || '');
+      setNewsletterHighlights(Array.isArray(item.highlights) ? item.highlights.join('\n') : (item.highlights || ''));
+      setNewsletterPages(item.pages || 20);
+      setNewsletterEditor(item.editor || 'Student Branch Editorial Board');
+      setNewsletterFileUrl(item.fileUrl || '');
     }
     setIsModalOpen(true);
   };
@@ -1889,6 +2125,13 @@ const Admin = () => {
       const updated = newsItems.filter(item => item.id !== id);
       setNewsItems(updated);
       localStorage.setItem('ieee_news_items', JSON.stringify(updated));
+    } else if (type === 'newsletter') {
+      const updated = newslettersList.filter(item => item.id !== id && item._id !== id);
+      setNewslettersList(updated);
+      localStorage.setItem('ieee_newsletters_v1', JSON.stringify(updated));
+      try {
+        fetch(`${API}/newsletters/${id}`, { method: 'DELETE' }).catch(() => {});
+      } catch (e) {}
     }
   };
 
@@ -2144,6 +2387,69 @@ const Admin = () => {
       }
       setNewsItems(updated);
       localStorage.setItem('ieee_news_items', JSON.stringify(updated));
+    } else if (modalType === 'newsletter') {
+      if (!newsletterTitle.trim()) {
+        alert('Please enter a newsletter title');
+        return;
+      }
+      const rawHighlights = newsletterHighlights
+        .split('\n')
+        .map(h => h.trim())
+        .filter(Boolean);
+      
+      const payload = {
+        title: newsletterTitle.trim(),
+        society: newsletterSociety || 'KEC IEEE SB',
+        volume: newsletterVolume.trim() || 'Volume 1 • Issue 1',
+        date: newsletterDate.trim() || new Date().getFullYear().toString(),
+        cover: newsletterCover.trim() || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=max',
+        editorial: newsletterEditorial.trim(),
+        highlights: rawHighlights.length > 0 ? rawHighlights : ['Technical contributions under IEEE Madras Section'],
+        pages: parseInt(newsletterPages) || 20,
+        editor: newsletterEditor.trim() || 'Student Branch Editorial Board',
+        fileUrl: newsletterFileUrl.trim(),
+        isActive: true
+      };
+
+      let updated = [];
+      if (modalMode === 'add') {
+        const newItem = {
+          id: Date.now(),
+          ...payload
+        };
+        updated = [newItem, ...newslettersList];
+        setNewslettersList(updated);
+        localStorage.setItem('ieee_newsletters_v1', JSON.stringify(updated));
+
+        try {
+          fetch(`${API}/newsletters`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }).then(res => res.json()).then(saved => {
+            if (saved && (saved._id || saved.id)) {
+              setNewslettersList(prev => prev.map(item => item.id === newItem.id ? { ...item, ...saved, id: saved._id || saved.id } : item));
+            }
+          }).catch(() => {});
+        } catch (e) {}
+      } else {
+        updated = newslettersList.map(item => {
+          if (item.id === currentItemId || item._id === currentItemId) {
+            return { ...item, ...payload };
+          }
+          return item;
+        });
+        setNewslettersList(updated);
+        localStorage.setItem('ieee_newsletters_v1', JSON.stringify(updated));
+
+        try {
+          fetch(`${API}/newsletters/${currentItemId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }).catch(() => {});
+        } catch (e) {}
+      }
     }
 
     setIsModalOpen(false);
@@ -3321,7 +3627,8 @@ const Admin = () => {
         { id: 'events', label: 'Events List', icon: <Calendar size={14} /> },
         { id: 'highlighted_events', label: 'Highlighted Events', icon: <Flame size={14} /> },
         { id: 'gallery', label: 'Photo Gallery', icon: <ImageIcon size={14} /> },
-        { id: 'achievements', label: 'Achievements', icon: <Award size={14} /> }
+        { id: 'achievements', label: 'Achievements', icon: <Award size={14} /> },
+        { id: 'newsletters', label: 'Newsletters & Bulletins', icon: <BookOpen size={14} /> }
       ]
     },
     {
@@ -5689,6 +5996,360 @@ const Admin = () => {
                   </tbody>
                 </table>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab: Newsletters & Bulletins Management */}
+        {activeTab === 'newsletters' && (
+          <div className="animate-fade-in admin-card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '18px', flexWrap: 'wrap', gap: '16px' }}>
+              <div>
+                <h2 style={{ fontSize: '18px', color: '#0a385b', fontWeight: '800' }}>Newsletters & Bulletins Manager</h2>
+                <p style={{ color: '#64748b', fontSize: '13px', marginTop: '2px' }}>
+                  Manage, publish, edit, and delete official student branch newsletters and society bulletins (Total: {newslettersList.length})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => openAddModal('newsletter')}
+                style={{
+                  backgroundColor: '#02619a',
+                  color: '#ffffff',
+                  border: 'none',
+                  borderRadius: '30px',
+                  padding: '9px 20px',
+                  fontSize: '13px',
+                  fontWeight: '700',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  boxShadow: '0 4px 12px rgba(2,97,154,0.2)'
+                }}
+                className="admin-add-btn"
+              >
+                <Plus size={16} /> Add Newsletter
+              </button>
+            </div>
+
+            {/* Filter and Search Bar */}
+            <div style={{
+              display: 'flex',
+              gap: '12px',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              padding: '12px 14px',
+              backgroundColor: '#f8fafc',
+              borderRadius: '10px',
+              border: '1px solid #e2e8f0',
+              marginBottom: '18px'
+            }}>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: '1 1 280px', minWidth: '220px' }}>
+                <input
+                  type="text"
+                  placeholder="Search by title, volume, editor, or highlights..."
+                  value={newsletterSearch}
+                  onChange={(e) => setNewsletterSearch(e.target.value)}
+                  style={{
+                    width: '100%',
+                    padding: '8px 12px',
+                    borderRadius: '6px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '13px',
+                    outline: 'none',
+                    backgroundColor: '#ffffff'
+                  }}
+                />
+                {newsletterSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setNewsletterSearch('')}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#64748b',
+                      cursor: 'pointer',
+                      fontSize: '12px',
+                      padding: '4px 8px',
+                      fontWeight: 600
+                    }}
+                  >
+                    Clear
+                  </button>
+                )}
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '12px', fontWeight: '700', color: '#475569' }}>Filter Society:</span>
+                <select
+                  value={newsletterFilter}
+                  onChange={(e) => setNewsletterFilter(e.target.value)}
+                  style={{
+                    padding: '8px 12px',
+                    borderRadius: '6px',
+                    border: '1px solid #cbd5e1',
+                    fontSize: '12.5px',
+                    outline: 'none',
+                    backgroundColor: '#ffffff',
+                    fontWeight: 600,
+                    color: '#0a385b'
+                  }}
+                >
+                  <option value="All">All Societies ({newslettersList.length})</option>
+                  <option value="KEC IEEE SB">KEC IEEE SB</option>
+                  <option value="Computer Society">Computer Society (CS)</option>
+                  <option value="Antennas">APS Chapter</option>
+                  <option value="Women in Engineering">WIE Affinity</option>
+                  <option value="Robotics">RAS Society</option>
+                  <option value="Power">PES Society</option>
+                  <option value="Communications">ComSoc</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Newsletter Table */}
+            <div style={{ overflowX: 'auto', width: '100%' }}>
+              {(() => {
+                const filtered = newslettersList.filter(item => {
+                  const s = (item.society || '').toLowerCase();
+                  const matchesFilter = newsletterFilter === 'All' || s.includes(newsletterFilter.toLowerCase());
+                  const q = newsletterSearch.trim().toLowerCase();
+                  const matchesSearch = !q ||
+                    (item.title && item.title.toLowerCase().includes(q)) ||
+                    (item.volume && item.volume.toLowerCase().includes(q)) ||
+                    (item.editorial && item.editorial.toLowerCase().includes(q)) ||
+                    (item.editor && item.editor.toLowerCase().includes(q));
+                  return matchesFilter && matchesSearch;
+                });
+
+                if (filtered.length === 0) {
+                  return (
+                    <div style={{ textAlign: 'center', padding: '48px 20px', color: '#64748b' }}>
+                      <BookOpen size={42} style={{ opacity: 0.35, marginBottom: '12px' }} />
+                      <p style={{ fontSize: '15px', fontWeight: '700', color: '#0f172a' }}>No newsletters found</p>
+                      <p style={{ fontSize: '13px', marginTop: '4px' }}>
+                        {newsletterSearch || newsletterFilter !== 'All' 
+                          ? 'Try clearing your search query or society filter.' 
+                          : 'Click "Add Newsletter" to publish a new edition.'}
+                      </p>
+                      {(newsletterSearch || newsletterFilter !== 'All') && (
+                        <button
+                          type="button"
+                          onClick={() => { setNewsletterSearch(''); setNewsletterFilter('All'); }}
+                          style={{
+                            marginTop: '12px',
+                            backgroundColor: '#e0f2fe',
+                            color: '#0284c7',
+                            border: 'none',
+                            borderRadius: '20px',
+                            padding: '6px 16px',
+                            fontSize: '12px',
+                            fontWeight: '700',
+                            cursor: 'pointer'
+                          }}
+                        >
+                          Reset Filters
+                        </button>
+                      )}
+                    </div>
+                  );
+                }
+
+                return (
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', textAlign: 'left' }}>
+                    <thead>
+                      <tr style={{ borderBottom: '2px solid #e2e8f0', color: '#64748b', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.6px' }}>
+                        <th style={{ padding: '12px 14px', width: '70px', textAlign: 'center' }}>Cover</th>
+                        <th style={{ padding: '12px 14px' }}>Publication & Volume</th>
+                        <th style={{ padding: '12px 14px' }}>Society / Chapter</th>
+                        <th style={{ padding: '12px 14px' }}>Editor & Pages</th>
+                        <th style={{ padding: '12px 14px' }}>Editorial & Highlights</th>
+                        <th style={{ padding: '12px 14px', textAlign: 'right', width: '140px' }}>Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.map((item, idx) => {
+                        const sBadge = (() => {
+                          const s = (item.society || '').toLowerCase();
+                          if (s.includes('computer') || s.includes('cs')) return { bg: '#ffedd5', color: '#ea580c', short: 'CS Society' };
+                          if (s.includes('antenna') || s.includes('aps')) return { bg: '#dbeafe', color: '#1e3a8a', short: 'APS Chapter' };
+                          if (s.includes('women') || s.includes('wie')) return { bg: '#f3e8ff', color: '#9333ea', short: 'WIE Group' };
+                          if (s.includes('robot') || s.includes('ras')) return { bg: '#fee2e2', color: '#dc2626', short: 'RAS Society' };
+                          if (s.includes('power') || s.includes('energy') || s.includes('pes')) return { bg: '#dcfce7', color: '#16a34a', short: 'PES Society' };
+                          if (s.includes('comsoc') || s.includes('comm')) return { bg: '#e0f2fe', color: '#0284c7', short: 'ComSoc' };
+                          return { bg: '#ccfbf1', color: '#0f766e', short: 'KEC IEEE SB' };
+                        })();
+
+                        const coverSrc = item.cover || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=max';
+
+                        return (
+                          <tr key={item.id || item._id || idx} style={{ borderBottom: '1px solid #f1f5f9', transition: 'background-color 0.15s ease' }}>
+                            <td style={{ padding: '12px 14px', textAlign: 'center' }}>
+                              <div
+                                onClick={() => setSelectedPreviewImage(coverSrc)}
+                                title="Click to preview cover"
+                                style={{
+                                  width: '46px',
+                                  height: '60px',
+                                  borderRadius: '6px',
+                                  overflow: 'hidden',
+                                  border: '1px solid #cbd5e1',
+                                  boxShadow: '0 2px 5px rgba(0,0,0,0.08)',
+                                  cursor: 'pointer',
+                                  margin: '0 auto',
+                                  backgroundColor: '#f1f5f9'
+                                }}
+                              >
+                                <img
+                                  src={coverSrc}
+                                  alt={item.title}
+                                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                                  onError={(e) => {
+                                    e.target.onerror = null;
+                                    e.target.src = 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=max';
+                                  }}
+                                />
+                              </div>
+                            </td>
+                            <td style={{ padding: '12px 14px' }}>
+                              <div style={{ fontWeight: '700', color: '#0a385b', fontSize: '13.5px', marginBottom: '4px' }}>
+                                {item.title}
+                              </div>
+                              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                                <span style={{
+                                  fontSize: '11px',
+                                  fontWeight: '700',
+                                  color: '#0284c7',
+                                  backgroundColor: '#e0f2fe',
+                                  padding: '2px 8px',
+                                  borderRadius: '12px'
+                                }}>
+                                  {item.volume || 'Volume 1 • Issue 1'}
+                                </span>
+                                <span style={{ fontSize: '11.5px', color: '#64748b' }}>
+                                  📅 {item.date || '2026'}
+                                </span>
+                              </div>
+                            </td>
+                            <td style={{ padding: '12px 14px' }}>
+                              <span style={{
+                                display: 'inline-block',
+                                padding: '4px 10px',
+                                borderRadius: '14px',
+                                fontSize: '11.5px',
+                                fontWeight: '700',
+                                backgroundColor: sBadge.bg,
+                                color: sBadge.color
+                              }}>
+                                {item.society || 'KEC IEEE SB'}
+                              </span>
+                            </td>
+                            <td style={{ padding: '12px 14px' }}>
+                              <div style={{ fontWeight: '600', color: '#334155', fontSize: '12.5px' }}>
+                                {item.editor || 'Student Branch Editorial Board'}
+                              </div>
+                              <span style={{
+                                display: 'inline-block',
+                                marginTop: '4px',
+                                fontSize: '11px',
+                                fontWeight: '600',
+                                color: '#64748b',
+                                backgroundColor: '#f1f5f9',
+                                padding: '2px 8px',
+                                borderRadius: '10px'
+                              }}>
+                                📖 {item.pages || 20} Pages
+                              </span>
+                            </td>
+                            <td style={{ padding: '12px 14px', maxWidth: '320px' }}>
+                              <div style={{
+                                fontSize: '12px',
+                                color: '#475569',
+                                lineHeight: '1.45',
+                                display: '-webkit-box',
+                                WebkitLineClamp: 2,
+                                WebkitBoxOrient: 'vertical',
+                                overflow: 'hidden',
+                                marginBottom: '4px'
+                              }}>
+                                {item.editorial || 'Official student branch technical newsletter.'}
+                              </div>
+                              {item.highlights && item.highlights.length > 0 && (
+                                <span style={{ fontSize: '11px', color: '#0284c7', fontWeight: '600' }}>
+                                  ★ {item.highlights.length} featured highlights
+                                </span>
+                              )}
+                            </td>
+                            <td style={{ padding: '12px 14px', textAlign: 'right' }}>
+                              <div style={{ display: 'flex', gap: '6px', justifyContent: 'flex-end', alignItems: 'center' }}>
+                                <button
+                                  type="button"
+                                  onClick={(e) => handleDownloadAdminNewsletter(item, e)}
+                                  title="Download / Preview Newsletter Content"
+                                  style={{
+                                    backgroundColor: '#f0fdf4',
+                                    color: '#16a34a',
+                                    border: '1px solid #bbf7d0',
+                                    borderRadius: '6px',
+                                    padding: '6px 8px',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}
+                                  className="action-btn-hover-preview"
+                                >
+                                  <Download size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal('newsletter', item)}
+                                  title="Edit Newsletter Details"
+                                  style={{
+                                    backgroundColor: '#f0f4f8',
+                                    color: '#02619a',
+                                    border: '1px solid #cbd5e1',
+                                    borderRadius: '6px',
+                                    padding: '6px 8px',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}
+                                  className="action-btn-hover-edit"
+                                >
+                                  <Edit3 size={14} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteItem('newsletter', item.id || item._id)}
+                                  title="Delete Newsletter"
+                                  style={{
+                                    backgroundColor: '#fef2f2',
+                                    color: '#ef4444',
+                                    border: '1px solid #fecaca',
+                                    borderRadius: '6px',
+                                    padding: '6px 8px',
+                                    cursor: 'pointer',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center'
+                                  }}
+                                  className="action-btn-hover-delete"
+                                >
+                                  <Trash2 size={14} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                );
+              })()}
             </div>
           </div>
         )}
@@ -11435,6 +12096,204 @@ const Admin = () => {
                         )}
                       </div>
                     )}
+                  </div>
+                </>
+              )}
+
+              {modalType === 'newsletter' && (
+                <>
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>
+                      Newsletter Title *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. KEC IEEE SB Horizon - Annual Newsletter"
+                      value={newsletterTitle}
+                      onChange={(e) => setNewsletterTitle(e.target.value)}
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px' }}
+                    />
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>
+                        Society / Chapter *
+                      </label>
+                      <select
+                        value={newsletterSociety}
+                        onChange={(e) => setNewsletterSociety(e.target.value)}
+                        style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '13.5px', backgroundColor: '#ffffff' }}
+                      >
+                        <option value="KEC IEEE SB">KEC IEEE SB</option>
+                        <option value="IEEE Computer Society(CS)">IEEE Computer Society(CS)</option>
+                        <option value="IEEE Antennas & Propagation Society">IEEE Antennas & Propagation Society</option>
+                        <option value="IEEE Women in Engineering">IEEE Women in Engineering</option>
+                        <option value="IEEE Robotics & Automation Society">IEEE Robotics & Automation Society</option>
+                        <option value="IEEE Power & Energy Society">IEEE Power & Energy Society</option>
+                        <option value="IEEE Communications Society">IEEE Communications Society</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>
+                        Volume & Issue *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. Volume 8 • Issue 1"
+                        value={newsletterVolume}
+                        onChange={(e) => setNewsletterVolume(e.target.value)}
+                        style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px' }}
+                      />
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>
+                        Publication Date *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        placeholder="e.g. January 2026"
+                        value={newsletterDate}
+                        onChange={(e) => setNewsletterDate(e.target.value)}
+                        style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px' }}
+                      />
+                    </div>
+
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>
+                        Pages Count
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        placeholder="e.g. 28"
+                        value={newsletterPages}
+                        onChange={(e) => setNewsletterPages(e.target.value)}
+                        style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px' }}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>
+                      Editor / Editorial Committee Desk
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Student Branch Editorial Board"
+                      value={newsletterEditor}
+                      onChange={(e) => setNewsletterEditor(e.target.value)}
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>
+                      Cover Image (URL or Upload)
+                    </label>
+                    <div style={{ display: 'flex', gap: '10px', alignItems: 'center', marginBottom: '8px' }}>
+                      <input
+                        type="text"
+                        placeholder="https://images.unsplash.com/... or /assets/..."
+                        value={newsletterCover}
+                        onChange={(e) => setNewsletterCover(e.target.value)}
+                        style={{ flex: 1, padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '13.5px' }}
+                      />
+                      <label style={{
+                        padding: '10px 14px',
+                        backgroundColor: '#f1f5f9',
+                        color: '#0a385b',
+                        border: '1px solid #cbd5e1',
+                        borderRadius: '6px',
+                        cursor: 'pointer',
+                        fontSize: '12.5px',
+                        fontWeight: '700',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        whiteSpace: 'nowrap'
+                      }}>
+                        <UploadCloud size={14} /> Upload
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleNewsletterCoverUpload}
+                          style={{ display: 'none' }}
+                        />
+                      </label>
+                    </div>
+
+                    {newsletterCover && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '8px', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                        <img
+                          src={newsletterCover}
+                          alt="Cover Preview"
+                          style={{ width: '50px', height: '65px', objectFit: 'cover', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                          onError={(e) => { e.target.onerror = null; e.target.src = 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=max'; }}
+                        />
+                        <div style={{ flex: 1, overflow: 'hidden' }}>
+                          <span style={{ fontSize: '12px', fontWeight: '600', color: '#0f172a', display: 'block', textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                            Cover Image Loaded
+                          </span>
+                          <span style={{ fontSize: '11px', color: '#64748b' }}>Preview dimensions fit 3:4 newsletter portrait</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setNewsletterCover('')}
+                          style={{ padding: '4px 8px', backgroundColor: '#fee2e2', color: '#ef4444', border: 'none', borderRadius: '4px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
+                        >
+                          Clear
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>
+                      Editorial Summary *
+                    </label>
+                    <textarea
+                      required
+                      rows="3"
+                      placeholder="Brief summary of this edition, highlighting the overarching theme and achievements..."
+                      value={newsletterEditorial}
+                      onChange={(e) => setNewsletterEditorial(e.target.value)}
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px', resize: 'none', fontFamily: 'inherit' }}
+                    />
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>
+                      Key Featured Highlights (One per line)
+                    </label>
+                    <textarea
+                      rows="4"
+                      placeholder="IEEE Madras Section Outstanding Branch Recognition&#10;Student Branch Executive Committee Inductions&#10;Over 12 student research papers published in IEEE Xplore"
+                      value={newsletterHighlights}
+                      onChange={(e) => setNewsletterHighlights(e.target.value)}
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '13.5px', fontFamily: 'inherit' }}
+                    />
+                    <p style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>💡 Enter each key article/topic on a separate line</p>
+                  </div>
+
+                  <div>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '700', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>
+                      Downloadable File URL (Optional PDF Link)
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="https://drive.google.com/... or /docs/newsletter_vol8.pdf"
+                      value={newsletterFileUrl}
+                      onChange={(e) => setNewsletterFileUrl(e.target.value)}
+                      style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px' }}
+                    />
                   </div>
                 </>
               )}

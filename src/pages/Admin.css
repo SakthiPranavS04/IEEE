@@ -1174,6 +1174,24 @@
   color: #dc2626 !important;
 }
 
+.admin-shell .action-btn-hover-preview {
+  border: 1px solid #bbf7d0 !important;
+  background-color: #f0fdf4 !important;
+  color: #16a34a !important;
+  border-radius: 6px !important;
+  padding: 6px 10px !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+.admin-shell .action-btn-hover-preview:hover {
+  background-color: #dcfce7 !important;
+  border-color: #86efac !important;
+  color: #15803d !important;
+}
+
 /* Form inputs & selects across all tabs */
 .admin-shell input:not([type="checkbox"]):not([type="radio"]),
 .admin-shell select,

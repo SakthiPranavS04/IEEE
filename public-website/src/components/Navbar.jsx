@@ -1,26 +1,53 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
-import { DEFAULT_REQUEST_FORMS } from '../data/siteConfig';
-
-const CONFIGURED_ADMIN_URL = (import.meta.env.VITE_ADMIN_URL || '').trim();
-const HAS_PUBLIC_ADMIN_URL = Boolean(
-  CONFIGURED_ADMIN_URL &&
-  !CONFIGURED_ADMIN_URL.includes('localhost') &&
-  !CONFIGURED_ADMIN_URL.includes('127.0.0.1')
-);
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
-  const [openDesktopDropdown, setOpenDesktopDropdown] = useState(null);
   const [activeSubDropdown, setActiveSubDropdown] = useState(null);
   const { pathname } = useLocation();
   const [requestForms, setRequestForms] = useState([]);
-  const navRef = useRef(null);
 
   useEffect(() => {
-    const defaultRequestForms = DEFAULT_REQUEST_FORMS;
+    const defaultRequestForms = [
+      {
+        id: 1,
+        form_name: "Event Pre-Proposal",
+        route_slug: "event-pre-proposal",
+        google_form_url: "https://docs.google.com/forms/d/e/1FAIpQLSchXAD6IMgd7yYgQG4wLhIPiDScyktCw_h0NCeP5SiQrfFf7Q/viewform?embedded=true",
+        description: "Submit event details, dates, speakers, and budget estimates for verification and approval.",
+        category: "Event Management",
+        display_order: 1,
+        is_active: true,
+        updated_at: new Date().toLocaleDateString(),
+        updated_by: "Admin"
+      },
+      {
+        id: 2,
+        form_name: "Bill Settlement",
+        route_slug: "bill-settlement",
+        google_form_url: "https://docs.google.com/forms/d/e/1FAIpQLSe4rh67hrSDSVHx58-oBOGbOtNNiqi9R9dX_NyxHNOM1IEUgg/viewform?embedded=true",
+        description: "Submit final expense sheets, vouchers, invoice scans, and bank details for event accounts closure.",
+        category: "Finance",
+        display_order: 2,
+        is_active: true,
+        updated_at: new Date().toLocaleDateString(),
+        updated_by: "Admin"
+      },
+      {
+        id: 3,
+        form_name: "Membership",
+        route_slug: "membership",
+        google_form_url: "",
+        description: "Register for IEEE KEC SB membership. Fill in your personal details, department, year, and complete the payment via UPI.",
+        category: "Membership",
+        display_order: 3,
+        is_active: true,
+        updated_at: new Date().toLocaleDateString(),
+        updated_by: "Admin"
+      }
+    ];
 
     const stored = localStorage.getItem('ieee_request_forms');
     if (stored) {
@@ -53,38 +80,10 @@ const Navbar = () => {
     };
 
     window.addEventListener('storage', handleStorage);
+    const interval = setInterval(handleStorage, 1000);
     return () => {
       window.removeEventListener('storage', handleStorage);
-    };
-  }, []);
-
-  // Close menus on route change or Escape key or outside click
-  useEffect(() => {
-    setIsOpen(false);
-    setOpenDesktopDropdown(null);
-    setActiveDropdown(null);
-    setActiveSubDropdown(null);
-  }, [pathname]);
-
-  useEffect(() => {
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-        setOpenDesktopDropdown(null);
-        setActiveDropdown(null);
-        setActiveSubDropdown(null);
-      }
-    };
-    const handleClickOutside = (e) => {
-      if (navRef.current && !navRef.current.contains(e.target)) {
-        setOpenDesktopDropdown(null);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('mousedown', handleClickOutside);
+      clearInterval(interval);
     };
   }, []);
 
@@ -185,13 +184,10 @@ const Navbar = () => {
   ];
 
   const handleDropdownClick = (idx, e) => {
-    if (window.innerWidth <= 1024) {
+    if (window.innerWidth <= 1200) {
       e.preventDefault();
       setActiveDropdown(activeDropdown === idx ? null : idx);
       setActiveSubDropdown(null);
-    } else {
-      e.preventDefault();
-      setOpenDesktopDropdown(prev => (prev === idx ? null : idx));
     }
   };
 
@@ -256,35 +252,25 @@ const Navbar = () => {
       <div className="container" style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', padding: '0 16px' }}>
         
         {/* Left Side: Transparent Logo Banner */}
-        <Link to="/" aria-label="KEC IEEE Student Branch Home" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0, gap: '8px' }}>
+        <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0, gap: '8px' }}>
           <img 
             src="/assets/ieee_kec_logo.png" 
-            alt="IEEE Kongu Engineering College Student Branch emblem" 
+            alt="IEEE KEC SB Logo" 
             onError={(e) => { e.target.onerror = null; e.target.src = '/assets/ieee_logo_white.png'; }}
             style={{ height: '48px', display: 'block', maxWidth: '100%', objectFit: 'contain' }} 
           />
         </Link>
 
         {/* Center: Navigation Menu */}
-        <nav ref={navRef} aria-label="Primary navigation" className="header-nav" style={{ display: 'flex', alignItems: 'center', gap: '4px', flex: 1, justifyContent: 'center', marginRight: '16px' }}>
+        <nav className="header-nav" style={{ display: 'flex', alignItems: 'center', gap: '4px', flex: 1, justifyContent: 'center', marginRight: '16px' }}>
           {menuItems.map((item, idx) => {
             const active = isItemActive(item.name);
             if (item.items) {
               const isExecomm = item.name === 'Execomm';
-              const isDropdownOpen = openDesktopDropdown === idx;
               return (
-                <div
-                  key={idx}
-                  className={`dropdown-parent ${isDropdownOpen ? 'dropdown-open' : ''}`}
-                  style={{ position: 'relative' }}
-                  onMouseEnter={() => setOpenDesktopDropdown(idx)}
-                  onMouseLeave={() => setOpenDesktopDropdown(null)}
-                >
+                <div key={idx} className="dropdown-parent" style={{ position: 'relative' }}>
                   <button
-                    type="button"
                     onClick={(e) => handleDropdownClick(idx, e)}
-                    aria-expanded={isDropdownOpen}
-                    aria-haspopup="true"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -292,7 +278,7 @@ const Navbar = () => {
                       padding: active ? '8px 12px 6px 12px' : '8px 12px',
                       fontSize: '13px',
                       fontWeight: '600',
-                      color: active ? '#ffffff' : '#dbeafe',
+                      color: active ? '#ffffff' : '#c2d5e3',
                       background: 'transparent',
                       border: 'none',
                       borderBottom: active ? '2px solid var(--accent-cyan)' : '2px solid transparent',
@@ -304,10 +290,10 @@ const Navbar = () => {
                     className={active ? '' : 'nav-link-hover'}
                   >
                     {item.name}
-                    <ChevronDown size={12} aria-hidden="true" style={{ opacity: 0.8, transform: isDropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
+                    <ChevronDown size={12} style={{ opacity: 0.7 }} />
                   </button>
                   <div className="dropdown-menu" style={{ 
-                    backgroundColor: 'rgba(255, 255, 255, 0.98)', 
+                    backgroundColor: 'rgba(255, 255, 255, 0.95)', 
                     backdropFilter: 'blur(12px)', 
                     borderColor: 'var(--border-subtle)', 
                     borderRadius: '12px', 
@@ -445,35 +431,34 @@ const Navbar = () => {
           })}
         </nav>
 
-        {/* Right Side: Optional Deployed Admin Portal & KEC College Logo */}
+        {/* Right Side: Portal & KEC College Logo */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexShrink: 0 }} className="header-right">
-          {HAS_PUBLIC_ADMIN_URL && (
-            <a 
-              href={CONFIGURED_ADMIN_URL} 
-              target="_blank" 
-              rel="noopener noreferrer"
-              className="portal-nav-btn"
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '7px 16px',
-                borderRadius: '20px',
-                background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                color: '#ffffff',
-                fontSize: '12.5px',
-                fontWeight: '700',
-                textDecoration: 'none',
-                boxShadow: '0 2px 10px rgba(2, 132, 199, 0.4)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                transition: 'all 0.25s ease',
-                letterSpacing: '0.3px',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              Portal ↗
-            </a>
-          )}
+          {/* Portal Button */}
+          <a 
+            href="http://localhost:5174" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="portal-nav-btn"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px',
+              padding: '7px 16px',
+              borderRadius: '20px',
+              background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+              color: '#ffffff',
+              fontSize: '12.5px',
+              fontWeight: '700',
+              textDecoration: 'none',
+              boxShadow: '0 2px 10px rgba(2, 132, 199, 0.4)',
+              border: '1px solid rgba(255, 255, 255, 0.2)',
+              transition: 'all 0.25s ease',
+              letterSpacing: '0.3px',
+              whiteSpace: 'nowrap'
+            }}
+          >
+            Portal ↗
+          </a>
 
           {/* KEC logo */}
           <div style={{ display: 'flex', alignItems: 'center' }}>
@@ -481,12 +466,11 @@ const Navbar = () => {
               href="https://kongu.ac.in/aboutkec" 
               target="_blank" 
               rel="noopener noreferrer"
-              aria-label="Kongu Engineering College Official Website (opens in a new tab)"
               style={{ display: 'block' }}
             >
               <img 
                 src="/assets/kec_logo.png" 
-                alt="Kongu Engineering College emblem" 
+                alt="Kongu Engineering College Logo" 
                 style={{ 
                   height: '34px', 
                   display: 'block',
@@ -499,51 +483,38 @@ const Navbar = () => {
 
         {/* Mobile Hamburger menu */}
         <button
-          type="button"
           onClick={toggleMenu}
           className="menu-hamburger-btn"
-          aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
-          aria-expanded={isOpen}
-          aria-controls="mobile-nav-drawer"
           style={{
             display: 'none',
             background: 'transparent',
-            border: '1px solid rgba(255,255,255,0.2)',
-            borderRadius: '8px',
+            border: 'none',
             color: '#ffffff',
             cursor: 'pointer',
             padding: '8px',
-            flexShrink: 0,
-            minWidth: '44px',
-            minHeight: '44px',
-            alignItems: 'center',
-            justifyContent: 'center'
+            flexShrink: 0
           }}
         >
-          {isOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
+          {isOpen ? <X size={24} /> : <Menu size={24} />}
         </button>
       </div>
 
       {/* Mobile Drawer Panel */}
       {isOpen && (
-        <nav
-          id="mobile-nav-drawer"
-          aria-label="Mobile navigation"
-          style={{
-            position: 'absolute',
-            top: '80px',
-            left: 0,
-            right: 0,
-            background: 'linear-gradient(180deg, #0f172a 0%, #030712 100%)',
-            backdropFilter: 'blur(16px)',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-            padding: '16px',
-            maxHeight: 'calc(100vh - 80px)',
-            overflowY: 'auto',
-            zIndex: 999,
-            width: '100%'
-          }}
-        >
+        <div style={{
+          position: 'absolute',
+          top: '80px',
+          left: 0,
+          right: 0,
+          background: 'linear-gradient(180deg, #0f172a 0%, #030712 100%)',
+          backdropFilter: 'blur(16px)',
+          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+          padding: '16px',
+          maxHeight: 'calc(100vh - 80px)',
+          overflowY: 'auto',
+          zIndex: 999,
+          width: '100%'
+        }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {menuItems.map((item, idx) => {
               if (item.items) {
@@ -702,57 +673,47 @@ const Navbar = () => {
                 </NavLink>
               );
             })}
-            {HAS_PUBLIC_ADMIN_URL && (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #0f4875' }}>
-                <a
-                  href={CONFIGURED_ADMIN_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => setIsOpen(false)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '8px',
-                    padding: '12px',
-                    borderRadius: '12px',
-                    background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
-                    color: '#ffffff',
-                    fontSize: '14px',
-                    fontWeight: '700',
-                    textDecoration: 'none'
-                  }}
-                >
-                  Access Admin Portal ↗
-                </a>
-              </div>
-            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #0f4875' }}>
+              <a
+                href="http://localhost:5174"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setIsOpen(false)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '8px',
+                  padding: '12px',
+                  borderRadius: '12px',
+                  background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                  color: '#ffffff',
+                  fontSize: '14px',
+                  fontWeight: '700',
+                  textDecoration: 'none'
+                }}
+              >
+                Access Admin Portal ↗
+              </a>
+            </div>
           </div>
-        </nav>
+        </div>
       )}
 
       <style>{`
-        .dropdown-parent.dropdown-open .dropdown-menu,
-        .dropdown-parent:focus-within .dropdown-menu {
-          opacity: 1 !important;
-          visibility: visible !important;
-          transform: translateY(0) !important;
-        }
         .nav-link-hover:hover {
           background-color: rgba(255,255,255,0.08) !important;
           color: #ffffff !important;
         }
-        .dropdown-parent:hover > button,
-        .dropdown-parent.dropdown-open > button {
+        .dropdown-parent:hover > button {
           border-bottom: 2px solid var(--accent-cyan) !important;
           color: #ffffff !important;
           border-radius: 0px !important;
           padding-bottom: 6px !important;
           background-color: transparent !important;
         }
-        .dropdown-item-hover-light:hover,
-        .dropdown-item-hover-light:focus-visible {
-          background-color: #f0f9ff !important;
+        .dropdown-item-hover-light:hover {
+          background-color: #f5faff !important;
           color: #02619a !important;
         }
         .rec-btn-hover:hover {
@@ -785,7 +746,7 @@ const Navbar = () => {
             display: none !important;
           }
           .menu-hamburger-btn {
-            display: inline-flex !important;
+            display: block !important;
           }
         }
 

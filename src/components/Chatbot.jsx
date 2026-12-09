@@ -1,163 +1,72 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, X, Bot, User, Sparkles, RotateCcw } from 'lucide-react';
-import { DEFAULT_MEMBERSHIP_CONFIG, SITE_STATS_META } from '../data/siteConfig';
+import { MessageSquare, Send, X, Bot, User, Sparkles } from 'lucide-react';
 
 const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false);
-  const initialBotMessage = {
-    id: 1,
-    sender: 'bot',
-    text: "Hello! 👋 I am your **KEC IEEE SB Assistant**.\n\nI can help you with membership registration, exploring our 6 societies, executive committee details, upcoming events, or research opportunities. What would you like to know?",
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-  };
-
-  const [messages, setMessages] = useState([initialBotMessage]);
+  const [messages, setMessages] = useState([
+    {
+      id: 1,
+      sender: 'bot',
+      text: 'Hello! 👋 I am your KEC IEEE Student Branch Assistant. How can I help you today?',
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    }
+  ]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
 
   const quickReplies = [
-    { text: '🚀 How to Join?', query: 'how to join' },
-    { text: '🏛️ 6 Societies', query: 'societies' },
-    { text: '👥 Execomm Team', query: 'execomm' },
-    { text: '📅 Upcoming Events', query: 'events' },
-    { text: '🔬 KEC SRC Research', query: 'research' },
-    { text: '💳 Membership Fee & UPI', query: 'membership fee' },
-    { text: '📞 Contact Details', query: 'contact' }
+    { text: 'How to join IEEE?', keyword: 'join' },
+    { text: 'Membership Benefits', keyword: 'benefits' },
+    { text: 'Upcoming Events', keyword: 'events' },
+    { text: 'Research Cell (SRC)', keyword: 'src' },
+    { text: 'Contact Info', keyword: 'contact' }
   ];
-
-  const clearChat = () => {
-    setMessages([initialBotMessage]);
-  };
-
-  const getKnowledgeResponse = (query) => {
-    const q = query.toLowerCase().trim();
-
-    // 1. How to join / Membership
-    if (q.includes('join') || q.includes('register') || q.includes('membership') || q.includes('admission') || q.includes('enroll') || q.includes('fee') || q.includes('payment') || q.includes('upi')) {
-      return `### Joining KEC IEEE SB (Branch Code: 30041)
-
-**Steps to Register:**
-1. Open the online registration page: **/request/membership** (or **/membership**).
-2. Fill in your student profile details, department, and roll number.
-3. Review the configured membership fee (**${DEFAULT_MEMBERSHIP_CONFIG.feeDisplay}**) and UPI QR/ID instructions (confirm current fee with \`ieee@kongu.edu\` if needed).
-4. Enter your UPI Transaction ID, upload your payment receipt (JPG, PNG, WebP, or PDF, up to ${DEFAULT_MEMBERSHIP_CONFIG.maxFileSizeLabel}), review the privacy notice, and submit.`;
-    }
-
-    // 2. Societies
-    if (q.includes('societ') || q.includes('chapter') || q.includes('aps') || q.includes('antennas') || q.includes('computer society') || q.includes('wie') || q.includes('ras') || q.includes('robotics') || q.includes('pes') || q.includes('power') || q.includes('comsoc') || q.includes('communication')) {
-      return `### 🏛️ KEC IEEE SB Technical Societies
-
-We host 6 active specialized societies:
-
-1. **IEEE Computer Society (CS)**: AI/ML, full-stack dev, hackathons, and algorithm contests.
-2. **IEEE Antennas & Propagation Society (APS)**: RF design, microstrip antennas, HFSS simulation. *(Faculty Advisor: Dr. T. Meeradevi)*
-3. **IEEE Women in Engineering (WIE)**: Technical empowerment, hackathons, and diversity drives.
-4. **IEEE Robotics & Automation Society (RAS)**: Autonomous robotics, ROS, IoT, and embedded controllers.
-5. **IEEE Power & Energy Society (PES)**: Smart grid architecture, solar tracking, and sustainable electric power.
-6. **IEEE Communications Society (ComSoc)**: 5G/6G wireless networks, satellite links, and optical comms.
-
-💡 *Visit the **Societies** tab in the navigation bar to read full society charters and projects!*`;
-    }
-
-    // 3. Execomm / Leadership / Office Bearers
-    if (q.includes('execomm') || q.includes('member') || q.includes('chairman') || q.includes('secretary') || q.includes('faculty') || q.includes('counselor') || q.includes('head') || q.includes('lead') || q.includes('office bearer')) {
-      return `### 👥 Executive Committee (Execomm) Structure
-
-Our executive committee is structured in a clear hierarchical order:
-
-• **Faculty Advisory Board**: Branch Counselor and Chapter Faculty Advisors from core departments.
-• **Student Branch Chair & Vice-Chair**: Spearheading annual strategy and section-level representation.
-• **Core Secretariat**: Secretary, Joint Secretaries, and Treasurer managing operations and accounts.
-• **Society Chairpersons**: Leading APS, CS, WIE, RAS, PES, and ComSoc.
-• **Operational Committee Heads**: Web Team, Event Management, PR/Media, and Design.
-
-👉 *Check out the **Execomm** page on our website for individual photos, credentials, and LinkedIn links!*`;
-    }
-
-    // 4. Events / Hackathons / Workshops
-    if (q.includes('event') || q.includes('workshop') || q.includes('hackathon') || q.includes('past') || q.includes('upcoming') || q.includes('symposium') || q.includes('bootcamp')) {
-      return `### Events & Technical Activities
-
-KEC IEEE Student Branch has recorded **${SITE_STATS_META.defaultStats.events}** events across its ${SITE_STATS_META.defaultStats.societies} student chapters/affinity groups (${SITE_STATS_META.asOfLabel}).
-
-• Visit the **Events** page (/events) to check live upcoming schedules, category filters, and completed event recaps.`;
-    }
-
-    // 5. Research Cell (KEC SRC) / Papers
-    if (q.includes('src') || q.includes('research') || q.includes('paper') || q.includes('project') || q.includes('publish') || q.includes('patent') || q.includes('fund')) {
-      return `### Research & Technical Publications
-
-• The branch highlights student technical papers and society projects (${SITE_STATS_META.defaultStats.papers} featured research papers in branch records).
-• Visit **Media → Research Papers** (/media/research) or **Societies** to explore current society activities and contact faculty coordinators.`;
-    }
-
-    // 6. Branch Code & College Details
-    if (q.includes('branch code') || q.includes('code') || q.includes('college') || q.includes('kongu') || q.includes('kec') || q.includes('section') || q.includes('madras')) {
-      return `### KEC IEEE SB & College Information
-
-• **Student Branch Code**: **30041**
-• **Section**: IEEE Madras Section (Region 10 - Asia Pacific)
-• **Institution**: Kongu Engineering College (Autonomous), Perundurai, Erode - 638060, Tamil Nadu, India.`;
-    }
-
-    // 7. Contact Details
-    if (q.includes('contact') || q.includes('email') || q.includes('phone') || q.includes('address') || q.includes('location') || q.includes('reach') || q.includes('help') || q.includes('insta')) {
-      return `### Contact Details
-
-• **Email**: ieee@kongu.edu
-• **Phone**: +91 4294 226555 / 226666
-• **Campus Address**: IEEE Student Branch Office, Department of Electrical & Electronics Engineering, Kongu Engineering College Campus, Perundurai, Erode - 638060.
-• Visit **/contact** to submit an online inquiry.`;
-    }
-
-    // 8. Greetings
-    if (q.includes('hello') || q.includes('hi') || q.includes('hey') || q.includes('vanakkam') || q.includes('good morning') || q.includes('good evening')) {
-      return `Hello! 😊 Welcome to KEC IEEE Student Branch.
-
-How can I assist you today? You can ask about **joining membership**, **our 6 societies**, **executive committee**, **upcoming events**, or **research cell**.`;
-    }
-
-    // Fallback default response
-    return `### 🤖 I'm here to help!
-
-I couldn't find a direct match for your question. Here are common topics I know all about:
-
-1. **Membership Registration**: Type *"how to join"* or *"membership fee"*
-2. **Technical Societies**: Type *"societies"* (APS, CS, WIE, RAS, PES, ComSoc)
-3. **Executive Committee**: Type *"execomm"* or *"office bearers"*
-4. **Events & Workshops**: Type *"upcoming events"* or *"hackathons"*
-5. **Research Cell**: Type *"KEC SRC"* or *"research funding"*
-6. **Contact Info**: Type *"contact"* or *"email"*
-
-Feel free to click any of the suggestion chips below!`;
-  };
 
   const handleSend = (text) => {
     if (!text.trim()) return;
 
+    // Add user message
     const userMessage = {
       id: messages.length + 1,
       sender: 'user',
       text: text,
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     };
-
     setMessages((prev) => [...prev, userMessage]);
     setInputValue('');
-    setIsTyping(true);
 
+    // Simulate typing and response
+    setIsTyping(true);
     setTimeout(() => {
-      const botResponse = getKnowledgeResponse(text);
+      let botResponseText = '';
+      const cleanText = text.toLowerCase();
+
+      if (cleanText.includes('join') || cleanText.includes('register') || cleanText.includes('membership')) {
+        botResponseText = 'To join the KEC IEEE Student Branch, register on the official IEEE Portal: https://www.ieee.org/membership/join/index.html. For details on student discounts and local chapter registration, please contact our Branch Counselor on the Contact page!';
+      } else if (cleanText.includes('benefit') || cleanText.includes('advantage') || cleanText.includes('value')) {
+        botResponseText = 'IEEE members enjoy: 1️⃣ Access to IEEE Xplore digital library, 2️⃣ Huge discounts on international conferences & events, 3️⃣ Networking with global industry leaders, 4️⃣ Hands-on technical workshops, and 5️⃣ Immediate leadership growth in committees.';
+      } else if (cleanText.includes('event') || cleanText.includes('upcoming') || cleanText.includes('hackathon') || cleanText.includes('workshop')) {
+        botResponseText = 'We host annual technical events like TechSummit, Women in Data Science symposia, and Signal Processing bootcamps. Visit our dynamic Events page to register for upcoming guest lectures and hackathons!';
+      } else if (cleanText.includes('src') || cleanText.includes('research') || cleanText.includes('cell')) {
+        botResponseText = 'The KEC Students Research Cell (KEC SRC) supports student innovations by offering hardware/software mentoring, research guidance, and seed funding to turn ideas into peer-reviewed conference publications.';
+      } else if (cleanText.includes('contact') || cleanText.includes('email') || cleanText.includes('phone') || cleanText.includes('address') || cleanText.includes('location')) {
+        botResponseText = '📧 Email: ieee@kongu.edu\n📞 Phone: +91 4294 226555\n📍 Location: IEEE Student Branch, Kongu Engineering College Campus, Perundurai, Erode - 638060, Tamil Nadu, India.';
+      } else if (cleanText.includes('hello') || cleanText.includes('hi') || cleanText.includes('hey') || cleanText.includes('greetings')) {
+        botResponseText = 'Hello there! 😊 How can I help you explore IEEE activities or membership at KEC today?';
+      } else {
+        botResponseText = "Thank you for reaching out! I can assist you with questions about KEC IEEE SB membership, events, research cells, and contact details. Feel free to ask about 'joining', 'benefits', or select one of the quick suggestions below.";
+      }
+
       const botMessage = {
         id: messages.length + 2,
         sender: 'bot',
-        text: botResponse,
+        text: botResponseText,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages((prev) => [...prev, botMessage]);
       setIsTyping(false);
-    }, 600);
+    }, 1200);
   };
 
   useEffect(() => {
@@ -166,87 +75,69 @@ Feel free to click any of the suggestion chips below!`;
     }
   }, [messages, isTyping]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') setIsOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen]);
-
   return (
     <div style={{ zIndex: 9999, position: 'relative' }}>
       {/* Floating Trigger Button */}
       <button
-        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        aria-label={isOpen ? 'Close KEC IEEE Assistant chat' : 'Open KEC IEEE Assistant chat'}
-        aria-expanded={isOpen}
-        aria-controls="kec-ieee-chatbot-panel"
         style={{
           position: 'fixed',
-          bottom: '28px',
-          right: '28px',
+          bottom: '30px',
+          right: '30px',
           width: '56px',
           height: '56px',
           borderRadius: '50%',
-          backgroundColor: '#0284c7',
-          backgroundImage: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+          backgroundColor: '#02619a',
+          backgroundImage: 'linear-gradient(135deg, #0a385b 0%, #02619a 100%)',
           color: '#ffffff',
-          border: '2px solid rgba(255, 255, 255, 0.6)',
+          border: '2px solid #ffffff',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
           cursor: 'pointer',
-          boxShadow: '0 8px 24px rgba(2, 132, 199, 0.45)',
+          boxShadow: '0 8px 24px rgba(10, 56, 91, 0.4)',
           transition: 'all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)'
         }}
         className={`chatbot-trigger ${isOpen ? 'active' : ''}`}
         title="Chat with KEC IEEE Assistant"
       >
-        {isOpen ? <X size={24} aria-hidden="true" /> : <Bot size={24} className="bubble-icon" aria-hidden="true" />}
+        {isOpen ? <X size={24} /> : <Bot size={24} className="bubble-icon" />}
       </button>
 
       {/* Chat Window Panel */}
       {isOpen && (
-        <div
-          id="kec-ieee-chatbot-panel"
-          role="dialog"
-          aria-label="KEC IEEE Assistant chat"
-          style={{
+        <div style={{
           position: 'fixed',
-          bottom: '96px',
-          right: '28px',
-          width: '380px',
-          height: '540px',
-          maxHeight: 'calc(100vh - 120px)',
-          maxWidth: 'calc(100vw - 40px)',
+          bottom: '100px',
+          right: '30px',
+          width: '360px',
+          height: '500px',
+          maxHeight: 'calc(100vh - 150px)',
+          maxWidth: 'calc(100vw - 60px)',
           backgroundColor: '#ffffff',
-          borderRadius: '20px',
-          boxShadow: '0 20px 45px rgba(15, 23, 42, 0.25)',
-          border: '1px solid rgba(2, 132, 199, 0.2)',
+          borderRadius: '16px',
+          boxShadow: '0 12px 32px rgba(10, 56, 91, 0.2)',
+          border: '1px solid #d0e4f2',
           display: 'flex',
           flexDirection: 'column',
           overflow: 'hidden',
-          animation: 'chat-slide-up 0.25s cubic-bezier(0.165, 0.84, 0.44, 1) forwards'
+          animation: 'chat-slide-up 0.30s cubic-bezier(0.165, 0.84, 0.44, 1) forwards'
         }} className="chatbot-window">
-
           {/* Header Panel */}
           <div style={{
-            padding: '14px 18px',
-            backgroundColor: '#0f172a',
-            backgroundImage: 'linear-gradient(135deg, #0f172a 0%, #0369a1 100%)',
+            padding: '16px 20px',
+            backgroundColor: '#0a385b',
+            backgroundImage: 'linear-gradient(90deg, #0a385b 0%, #02619a 100%)',
             color: '#ffffff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.1)'
+            borderBottom: '1px solid #0f4875'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <div style={{
-                width: '36px',
-                height: '36px',
+                width: '38px',
+                height: '38px',
                 borderRadius: '50%',
                 backgroundColor: 'rgba(255, 255, 255, 0.15)',
                 display: 'flex',
@@ -254,77 +145,50 @@ Feel free to click any of the suggestion chips below!`;
                 justifyContent: 'center',
                 position: 'relative'
               }}>
-                <Bot size={20} style={{ color: '#38bdf8' }} />
+                <Bot size={20} style={{ color: '#c9ebff' }} />
                 <span style={{
                   position: 'absolute',
-                  bottom: '1px',
-                  right: '1px',
-                  width: '9px',
-                  height: '9px',
+                  bottom: '0',
+                  right: '0',
+                  width: '10px',
+                  height: '10px',
                   borderRadius: '50%',
-                  backgroundColor: '#22c55e',
-                  border: '1.5px solid #0f172a',
-                  boxShadow: '0 0 6px #22c55e'
+                  backgroundColor: '#2ecc71',
+                  border: '2px solid #0a385b'
                 }} />
               </div>
               <div>
-                <h4 style={{ margin: 0, fontSize: '15px', fontWeight: '800', lineHeight: '1.2' }}>KEC IEEE Assistant</h4>
-                <span style={{ fontSize: '10.5px', color: '#bae6fd', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <Sparkles size={10} style={{ color: '#38bdf8' }} /> Online & Ready to Help
+                <h4 style={{ margin: 0, fontSize: '15px', fontWeight: '700', lineHeight: '1.2' }}>IEEE KEC Assistant</h4>
+                <span style={{ fontSize: '10px', color: '#c9ebff', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <Sparkles size={8} /> Online & Ready
                 </span>
               </div>
             </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button
-                type="button"
-                onClick={clearChat}
-                aria-label="Reset conversation"
-                title="Reset conversation"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'rgba(255, 255, 255, 0.85)',
-                  cursor: 'pointer',
-                  padding: '6px',
-                  borderRadius: '6px',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}
-                className="chat-header-btn"
-              >
-                <RotateCcw size={15} aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsOpen(false)}
-                aria-label="Close chat"
-                title="Close chat"
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'rgba(255, 255, 255, 0.85)',
-                  cursor: 'pointer',
-                  padding: '6px',
-                  borderRadius: '6px',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}
-                className="chat-header-btn"
-              >
-                <X size={18} aria-hidden="true" />
-              </button>
-            </div>
+            <button
+              onClick={() => setIsOpen(false)}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'rgba(255, 255, 255, 0.8)',
+                cursor: 'pointer',
+                padding: '4px',
+                display: 'flex',
+                alignItems: 'center'
+              }}
+              className="chat-header-close"
+            >
+              <X size={18} />
+            </button>
           </div>
 
           {/* Messages Listing Box */}
           <div style={{
             flexGrow: 1,
             overflowY: 'auto',
-            padding: '16px',
+            padding: '20px',
             display: 'flex',
             flexDirection: 'column',
-            gap: '14px',
+            gap: '16px',
             backgroundColor: '#f8fafc'
           }} className="chat-messages-container">
             {messages.map((msg) => (
@@ -342,35 +206,34 @@ Feel free to click any of the suggestion chips below!`;
                     width: '28px',
                     height: '28px',
                     borderRadius: '50%',
-                    backgroundColor: '#0284c7',
+                    backgroundColor: '#02619a',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
                     color: '#ffffff',
-                    flexShrink: 0,
-                    marginTop: '2px'
+                    flexShrink: 0
                   }}>
                     <Bot size={14} />
                   </div>
                 )}
-                <div style={{ maxWidth: '85%' }}>
+                <div style={{ maxWidth: '80%' }}>
                   <div style={{
                     padding: '10px 14px',
-                    borderRadius: msg.sender === 'user' ? '16px 16px 2px 16px' : '16px 16px 16px 2px',
-                    backgroundColor: msg.sender === 'user' ? '#0284c7' : '#ffffff',
-                    color: msg.sender === 'user' ? '#ffffff' : '#1e293b',
-                    fontSize: '13px',
-                    lineHeight: '1.55',
-                    boxShadow: '0 2px 8px rgba(15, 23, 42, 0.06)',
-                    border: msg.sender === 'user' ? 'none' : '1px solid #e2e8f0',
+                    borderRadius: msg.sender === 'user' ? '14px 14px 2px 14px' : '14px 14px 14px 2px',
+                    backgroundColor: msg.sender === 'user' ? '#02619a' : '#ffffff',
+                    color: msg.sender === 'user' ? '#ffffff' : '#0a1c2a',
+                    fontSize: '13.5px',
+                    lineHeight: '1.5',
+                    boxShadow: '0 2px 6px rgba(10, 56, 91, 0.05)',
+                    border: msg.sender === 'user' ? 'none' : '1px solid #eef6fc',
                     whiteSpace: 'pre-line'
                   }}>
                     {msg.text}
                   </div>
                   <span style={{
-                    fontSize: '9.5px',
-                    color: '#94a3b8',
-                    marginTop: '3px',
+                    fontSize: '10px',
+                    color: '#8ca6b9',
+                    marginTop: '4px',
                     display: 'block',
                     textAlign: msg.sender === 'user' ? 'right' : 'left'
                   }}>
@@ -382,13 +245,12 @@ Feel free to click any of the suggestion chips below!`;
                     width: '28px',
                     height: '28px',
                     borderRadius: '50%',
-                    backgroundColor: '#e0f2fe',
+                    backgroundColor: '#c9ebff',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    color: '#0284c7',
-                    flexShrink: 0,
-                    marginTop: '2px'
+                    color: '#02619a',
+                    flexShrink: 0
                   }}>
                     <User size={14} />
                   </div>
@@ -403,7 +265,7 @@ Feel free to click any of the suggestion chips below!`;
                   width: '28px',
                   height: '28px',
                   borderRadius: '50%',
-                  backgroundColor: '#0284c7',
+                  backgroundColor: '#02619a',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -412,10 +274,10 @@ Feel free to click any of the suggestion chips below!`;
                   <Bot size={14} />
                 </div>
                 <div style={{
-                  padding: '10px 16px',
-                  borderRadius: '16px 16px 16px 2px',
+                  padding: '12px 18px',
+                  borderRadius: '14px 14px 14px 2px',
                   backgroundColor: '#ffffff',
-                  border: '1px solid #e2e8f0',
+                  border: '1px solid #eef6fc',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '4px'
@@ -434,24 +296,24 @@ Feel free to click any of the suggestion chips below!`;
             display: 'flex',
             flexWrap: 'wrap',
             gap: '6px',
-            padding: '8px 12px',
+            padding: '10px 16px',
             backgroundColor: '#ffffff',
-            borderTop: '1px solid #e2e8f0',
+            borderTop: '1px solid #eef6fc',
             overflowX: 'auto',
-            maxHeight: '75px'
+            maxHeight: '80px'
           }} className="chat-chips-container">
             {quickReplies.map((reply, idx) => (
               <button
                 key={idx}
-                onClick={() => handleSend(reply.query)}
+                onClick={() => handleSend(reply.text)}
                 style={{
-                  padding: '4px 10px',
+                  padding: '5px 12px',
                   fontSize: '11px',
                   fontWeight: '600',
-                  color: '#0284c7',
-                  backgroundColor: '#f0f9ff',
-                  border: '1px solid #bae6fd',
-                  borderRadius: '16px',
+                  color: '#02619a',
+                  backgroundColor: '#f5faff',
+                  border: '1px solid #c9ebff',
+                  borderRadius: '20px',
                   cursor: 'pointer',
                   transition: 'all 0.2s ease',
                   whiteSpace: 'nowrap'
@@ -465,18 +327,16 @@ Feel free to click any of the suggestion chips below!`;
 
           {/* Message Input Panel */}
           <div style={{
-            padding: '10px 14px',
+            padding: '12px 16px',
             backgroundColor: '#ffffff',
-            borderTop: '1px solid #e2e8f0',
+            borderTop: '1px solid #eef6fc',
             display: 'flex',
             alignItems: 'center',
             gap: '8px'
           }}>
-            <label htmlFor="chatbot-message-input" className="sr-only">Ask a question about KEC IEEE Student Branch</label>
             <input
-              id="chatbot-message-input"
               type="text"
-              placeholder="Ask anything about KEC IEEE SB..."
+              placeholder="Ask me something..."
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               onKeyDown={(e) => {
@@ -486,7 +346,7 @@ Feel free to click any of the suggestion chips below!`;
                 flexGrow: 1,
                 padding: '10px 16px',
                 fontSize: '13px',
-                border: '1px solid #cbd5e1',
+                border: '1px solid #d0e4f2',
                 borderRadius: '24px',
                 outline: 'none',
                 backgroundColor: '#f8fafc',
@@ -495,32 +355,29 @@ Feel free to click any of the suggestion chips below!`;
               className="chat-input-focus"
             />
             <button
-              type="button"
               onClick={() => handleSend(inputValue)}
-              aria-label="Send message"
               style={{
                 width: '36px',
                 height: '36px',
                 borderRadius: '50%',
-                backgroundColor: '#0284c7',
+                backgroundColor: '#02619a',
                 color: '#ffffff',
                 border: 'none',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 cursor: 'pointer',
-                transition: 'all 0.2s ease',
-                flexShrink: 0
+                transition: 'all 0.2s ease'
               }}
               className="chat-send-btn-hover"
             >
-              <Send size={15} style={{ marginLeft: '2px' }} aria-hidden="true" />
+              <Send size={15} style={{ marginLeft: '2px' }} />
             </button>
           </div>
         </div>
       )}
 
-      {/* Chatbot Animations & Styles */}
+      {/* Chatbot Animations & Pseudo Classes */}
       <style>{`
         @keyframes chat-slide-up {
           from {
@@ -534,7 +391,7 @@ Feel free to click any of the suggestion chips below!`;
         }
         .chatbot-trigger:hover {
           transform: scale(1.08);
-          box-shadow: 0 10px 30px rgba(2, 132, 199, 0.6) !important;
+          background-image: linear-gradient(135deg, #02619a 0%, #0a385b 100%) !important;
         }
         .chatbot-trigger.active {
           transform: rotate(90deg);
@@ -546,29 +403,28 @@ Feel free to click any of the suggestion chips below!`;
           0%, 100% { transform: translateY(0); }
           50% { transform: translateY(-4px); }
         }
-        .chat-header-btn:hover {
+        .chat-header-close:hover {
           color: #ffffff !important;
-          background-color: rgba(255, 255, 255, 0.1) !important;
+          transform: scale(1.1);
         }
         .chat-chip-hover:hover {
-          background-color: #0284c7 !important;
+          background-color: #02619a !important;
           color: #ffffff !important;
-          border-color: #0284c7 !important;
+          border-color: #02619a !important;
         }
         .chat-input-focus:focus {
-          border-color: #0284c7 !important;
+          border-color: #02619a !important;
           background-color: #ffffff !important;
-          box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
         }
         .chat-send-btn-hover:hover {
-          background-color: #0369a1 !important;
+          background-color: #0a385b !important;
           transform: scale(1.05);
         }
         .typing-dot {
           width: 6px;
           height: 6px;
           border-radius: 50%;
-          background-color: #94a3b8;
+          background-color: #8ca6b9;
           display: inline-block;
           animation: typing-bouncing 1.4s infinite ease-in-out;
         }
@@ -577,7 +433,7 @@ Feel free to click any of the suggestion chips below!`;
           40% { transform: scale(1); }
         }
         .chat-messages-container::-webkit-scrollbar {
-          width: 5px;
+          width: 6px;
         }
         .chat-messages-container::-webkit-scrollbar-track {
           background: #f8fafc;
@@ -590,13 +446,31 @@ Feel free to click any of the suggestion chips below!`;
           height: 0px;
         }
 
+        /* Responsive Chatbot */
         @media (max-width: 768px) {
           .chatbot-window {
-            width: calc(100vw - 32px) !important;
-            height: 65vh !important;
-            bottom: 84px !important;
+            width: calc(100vw - 80px) !important;
+            height: 60vh !important;
+            bottom: 90px !important;
             right: 16px !important;
             left: 16px !important;
+          }
+        }
+
+        @media (max-width: 480px) {
+          .chatbot-trigger {
+            width: 48px !important;
+            height: 48px !important;
+            bottom: 20px !important;
+            right: 12px !important;
+          }
+          .chatbot-window {
+            width: calc(100vw - 32px) !important;
+            height: 70vh !important;
+            bottom: 80px !important;
+            right: 8px !important;
+            left: 8px !important;
+            borderRadius: 12px !important;
           }
         }
       `}</style>

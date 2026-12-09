@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Send, CheckCircle, AlertCircle } from 'lucide-react';
-import API from '../services/api';
+import { Mail, Phone, MapPin, Send, CheckCircle } from 'lucide-react';
+
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
     background: 'var(--gradient-primary)',
@@ -46,70 +46,18 @@ const PageHeader = ({ title, subtitle }) => (
 
 const Contact = () => {
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
-  const [fieldErrors, setFieldErrors] = useState({});
-  const [submitError, setSubmitError] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const validateContactForm = () => {
-    const errs = {};
-    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!formData.name.trim()) errs.name = 'Full name is required.';
-    if (!formData.email.trim()) errs.email = 'Email address is required.';
-    else if (!emailRe.test(formData.email.trim())) errs.email = 'Enter a valid email address.';
-    if (!formData.message.trim()) errs.message = 'Please enter a message.';
-    return errs;
-  };
-
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setSubmitError('');
-    const errs = validateContactForm();
-    if (Object.keys(errs).length > 0) {
-      setFieldErrors(errs);
-      setSubmitError('Please fix the highlighted fields below.');
-      return;
-    }
-    setFieldErrors({});
-    setIsSubmitting(true);
-    try {
-      const payload = {
-        fullName: formData.name.trim(),
-        email: formData.email.trim(),
-        phone: "Not provided",
-        college: "Not provided",
-        department: formData.subject.trim() || "General Inquiry",
-        message: formData.message.trim()
-      };
-
-      const response = await fetch(`${API}/contact`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(payload)
-      });
-
-      if (response.ok) {
-        setIsSubmitted(true);
-        setFormData({ name: '', email: '', subject: '', message: '' });
-      } else {
-        setSubmitError("Failed to send message. Please try again or email ieee@kongu.edu.");
-      }
-    } catch (error) {
-      console.error("Failed to submit form:", error);
-      setSubmitError("Unable to connect to the server. Please try again later or email ieee@kongu.edu.");
-    } finally {
-      setIsSubmitting(false);
+    if (formData.name && formData.email && formData.message) {
+      setIsSubmitted(true);
+      setFormData({ name: '', email: '', subject: '', message: '' });
     }
   };
 
   const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
-    if (fieldErrors[name]) {
-      setFieldErrors(prev => ({ ...prev, [name]: '' }));
-    }
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   return (
@@ -204,14 +152,7 @@ const Contact = () => {
                 </button>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                {submitError && (
-                  <div role="alert" style={{ padding: '12px 14px', borderRadius: '8px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '13.5px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <AlertCircle size={17} aria-hidden="true" />
-                    <span>{submitError}</span>
-                  </div>
-                )}
-
+              <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <label htmlFor="name" style={{ fontSize: '13px', fontWeight: '600', color: 'var(--primary)' }}>Name *</label>
                   <input
@@ -220,19 +161,17 @@ const Contact = () => {
                     name="name"
                     value={formData.name}
                     onChange={handleChange}
-                    aria-invalid={Boolean(fieldErrors.name)}
-                    aria-describedby={fieldErrors.name ? 'contact-name-err' : undefined}
+                    required
                     style={{
                       padding: '12px',
                       borderRadius: '6px',
-                      border: `1px solid ${fieldErrors.name ? '#ef4444' : 'var(--border-subtle)'}`,
+                      border: '1px solid var(--border-subtle)',
                       fontSize: '14px',
                       outline: 'none',
                       transition: 'var(--transition-fast)'
                     }}
                     className="input-focus"
                   />
-                  {fieldErrors.name && <span id="contact-name-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px' }}>{fieldErrors.name}</span>}
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -243,19 +182,17 @@ const Contact = () => {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    aria-invalid={Boolean(fieldErrors.email)}
-                    aria-describedby={fieldErrors.email ? 'contact-email-err' : undefined}
+                    required
                     style={{
                       padding: '12px',
                       borderRadius: '6px',
-                      border: `1px solid ${fieldErrors.email ? '#ef4444' : 'var(--border-subtle)'}`,
+                      border: '1px solid var(--border-subtle)',
                       fontSize: '14px',
                       outline: 'none',
                       transition: 'var(--transition-fast)'
                     }}
                     className="input-focus"
                   />
-                  {fieldErrors.email && <span id="contact-email-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px' }}>{fieldErrors.email}</span>}
                 </div>
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -285,13 +222,12 @@ const Contact = () => {
                     name="message"
                     value={formData.message}
                     onChange={handleChange}
-                    aria-invalid={Boolean(fieldErrors.message)}
-                    aria-describedby={fieldErrors.message ? 'contact-message-err' : undefined}
+                    required
                     rows={5}
                     style={{
                       padding: '12px',
                       borderRadius: '6px',
-                      border: `1px solid ${fieldErrors.message ? '#ef4444' : 'var(--border-subtle)'}`,
+                      border: '1px solid var(--border-subtle)',
                       fontSize: '14px',
                       outline: 'none',
                       resize: 'vertical',
@@ -299,18 +235,15 @@ const Contact = () => {
                     }}
                     className="input-focus"
                   ></textarea>
-                  {fieldErrors.message && <span id="contact-message-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px' }}>{fieldErrors.message}</span>}
                 </div>
 
                 <button
                   type="submit"
-                  disabled={isSubmitting}
                   className="btn btn-primary"
-                  style={{ width: '100%', padding: '12px', fontSize: '14px', display: 'flex', gap: '8px', justifyContent: 'center', opacity: isSubmitting ? 0.7 : 1 }}
+                  style={{ width: '100%', padding: '12px', fontSize: '14px', display: 'flex', gap: '8px', justifyContent: 'center' }}
                 >
-                  {isSubmitting ? 'Sending...' : 'Send Message'} {!isSubmitting && <Send size={14} aria-hidden="true" />}
+                  Send Message <Send size={14} />
                 </button>
-
               </form>
             )}
           </div>

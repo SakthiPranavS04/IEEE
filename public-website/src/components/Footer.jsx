@@ -53,14 +53,14 @@ const Footer = () => {
               Fostering innovation, developing technical skillsets, and establishing professional leadership amongst the students of Kongu Engineering College.
             </p>
             <div style={{ display: 'flex', gap: '12px' }}>
-              <a href="https://www.linkedin.com/company/ieee-kec-sb/" target="_blank" rel="noopener noreferrer" className="social-icon-btn" title="LinkedIn" aria-label="KEC IEEE SB on LinkedIn">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
+              <a href="https://www.linkedin.com/company/ieee-kec-sb/" target="_blank" rel="noopener noreferrer" className="social-icon-btn" title="LinkedIn">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
               </a>
-              <a href="https://www.instagram.com/ieee_kec_sb/" target="_blank" rel="noopener noreferrer" className="social-icon-btn" title="Instagram" aria-label="KEC IEEE SB on Instagram">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+              <a href="https://www.instagram.com/ieee_kec_sb/" target="_blank" rel="noopener noreferrer" className="social-icon-btn" title="Instagram">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
               </a>
-              <a href="https://youtube.com/@ieeekecsb" target="_blank" rel="noopener noreferrer" className="social-icon-btn" title="YouTube" aria-label="KEC IEEE SB on YouTube">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17z"/><path d="m10 15 5-3-5-3z"/></svg>
+              <a href="https://youtube.com/@ieeekecsb" target="_blank" rel="noopener noreferrer" className="social-icon-btn" title="YouTube">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17z"/><path d="m10 15 5-3-5-3z"/></svg>
               </a>
             </div>
           </div>
@@ -73,10 +73,10 @@ const Footer = () => {
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
               {[
                 { name: 'Home', link: '/' },
-                { name: 'About KEC IEEE SB & Portal', link: '/about/ieee-kec-sb' },
                 { name: 'Upcoming Events', link: '/events/upcoming' },
                 { name: 'Past Events', link: '/events/past' },
                 { name: 'Achievements', link: '/achievements' },
+                { name: 'Societies', link: '/execomm/ap-s' },
                 { name: 'Executive Committee', link: '/execomm' },
                 { name: 'Media Center', link: '/media' },
                 { name: 'Membership Registration', link: '/request/membership' },
@@ -87,11 +87,11 @@ const Footer = () => {
                     alignItems: 'center',
                     gap: '8px',
                     fontSize: '14px',
-                    color: '#cbd5e1',
+                    color: '#a6bac5',
                     textDecoration: 'none',
                     transition: 'var(--transition-fast)'
                   }}>
-                    <ArrowRight size={12} aria-hidden="true" style={{ color: 'var(--accent)' }} />
+                    <ArrowRight size={12} style={{ color: 'var(--secondary)' }} />
                     {item.name}
                   </Link>
                 </li>
@@ -192,24 +192,23 @@ const Footer = () => {
             padding: 50px 0 20px !important;
           }
           .footer-grid {
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)) !important;
+            gridTemplateColumns: repeat(auto-fit, minmax(200px, 1fr)) !important;
             gap: 24px !important;
-            margin-bottom: 30px !important;
+            marginBottom: 30px !important;
           }
-          footer h4 {
-            font-size: 14px !important;
+          h4 {
+            fontSize: 14px !important;
           }
-          footer p {
-            font-size: 13px !important;
+          p {
+            fontSize: 13px !important;
           }
           .footer-copyright {
-            flex-direction: column !important;
-            justify-content: center !important;
-            text-align: center !important;
+            flexDirection: column !important;
+            justifyContent: center !important;
+            textAlign: center !important;
           }
           .footer-copyright > div:last-child {
-            flex-direction: column !important;
-            gap: 10px !important;
+            flexDirection: column !important;
           }
         }
 
@@ -218,26 +217,26 @@ const Footer = () => {
             padding: 40px 0 16px !important;
           }
           .footer-grid {
-            grid-template-columns: 1fr !important;
+            gridTemplateColumns: 1fr !important;
             gap: 20px !important;
-            margin-bottom: 20px !important;
+            marginBottom: 20px !important;
           }
-          footer h3 {
-            font-size: 16px !important;
+          h3 {
+            fontSize: 16px !important;
           }
-          footer h4 {
-            font-size: 13px !important;
-            margin-bottom: 16px !important;
+          h4 {
+            fontSize: 13px !important;
+            marginBottom: 16px !important;
           }
-          footer p, footer ul li {
-            font-size: 12.5px !important;
+          p, ul li {
+            fontSize: 12px !important;
           }
           .footer-copyright {
-            font-size: 12px !important;
+            fontSize: 11px !important;
           }
           .social-icon-btn {
-            width: 38px !important;
-            height: 38px !important;
+            width: 32px !important;
+            height: 32px !important;
           }
         }
       `}</style>

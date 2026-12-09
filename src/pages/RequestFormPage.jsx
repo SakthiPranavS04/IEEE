@@ -1,9 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Loader2, Sparkles, CheckCircle, Upload, Send, FileText, Lock, ShieldCheck, X } from 'lucide-react';
-import API from '../services/api';
-import { DEFAULT_MEMBERSHIP_CONFIG, DEFAULT_REQUEST_FORMS } from '../data/siteConfig';
-
+import { AlertCircle, ArrowLeft, Loader2, Sparkles, CheckCircle, Upload, Send, FileText, Lock } from 'lucide-react';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
@@ -55,14 +52,9 @@ const PageHeader = ({ title, subtitle }) => (
 
 const RequestFormPage = () => {
   const { slug } = useParams();
-  const activeSlug = slug || 'membership';
   const [formConfig, setFormConfig] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [membershipConfig, setMembershipConfig] = useState(DEFAULT_MEMBERSHIP_CONFIG);
-  const [membershipSubmitting, setMembershipSubmitting] = useState(false);
-  const [membershipSubmitError, setMembershipSubmitError] = useState('');
-  const [billFileError, setBillFileError] = useState('');
 
   // Lock State
   const [isLocked, setIsLocked] = useState(false);
@@ -146,94 +138,49 @@ const RequestFormPage = () => {
     setError(false);
     setSubmitted(false);
     setSubmissionRef('');
-    setMembershipSubmitError('');
-
-    let forms = DEFAULT_REQUEST_FORMS;
+    
     const stored = localStorage.getItem('ieee_request_forms');
     if (stored) {
       try {
-        const parsed = JSON.parse(stored);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          forms = parsed;
+        const forms = JSON.parse(stored);
+        const matched = forms.find(f => f.route_slug === slug && f.is_active);
+        if (matched) {
+          setFormConfig(matched);
+          
+          // Check if confidential and locked
+          const isPinEnabled = localStorage.getItem('ieee_pin_enabled') !== 'false';
+          const isUnlocked = sessionStorage.getItem(`ieee_unlocked_form_${slug}`) === 'true';
+          if (isPinEnabled && matched.is_confidential && !isUnlocked) {
+            setIsLocked(true);
+          } else {
+            setIsLocked(false);
+          }
+        } else {
+          setError(true);
         }
       } catch (e) {
-        console.error("Error parsing stored request forms:", e);
+        console.error("Error loading request form config:", e);
+        setError(true);
       }
-    }
-
-    const matched = forms.find(f => f.route_slug === activeSlug && f.is_active)
-      || DEFAULT_REQUEST_FORMS.find(f => f.route_slug === activeSlug);
-
-    if (matched) {
-      setFormConfig(matched);
-      const isPinEnabled = false;
-      const isUnlocked = sessionStorage.getItem(`ieee_unlocked_form_${activeSlug}`) === 'true';
-      setIsLocked(Boolean(isPinEnabled && matched.is_confidential && !isUnlocked));
     } else {
       setError(true);
     }
     setIsLoading(false);
-  }, [activeSlug]);
-
-  useEffect(() => {
-    let mounted = true;
-    const loadMembershipConfig = async () => {
-      try {
-        const res = await fetch(`${API}/settings`);
-        if (!res.ok) return;
-        const data = await res.json();
-        const remote = data?.ieee_membership_config;
-        if (mounted && remote && typeof remote === 'object') {
-          setMembershipConfig(prev => ({
-            ...prev,
-            ...remote,
-            privacyNotice: {
-              ...prev.privacyNotice,
-              ...(remote.privacyNotice || {}),
-            },
-          }));
-        }
-      } catch {
-        // Keep configured defaults
-      }
-    };
-    loadMembershipConfig();
-    return () => { mounted = false; };
-  }, []);
+  }, [slug]);
 
   const handlePinSubmit = () => {
-    const correctPin = "123456"; // Default PIN
+    const correctPin = localStorage.getItem('ieee_access_pin') || '1234';
     if (pinInput === correctPin) {
-      sessionStorage.setItem(`ieee_unlocked_form_${activeSlug}`, 'true');
+      sessionStorage.setItem(`ieee_unlocked_form_${slug}`, 'true');
       setIsLocked(false);
     } else {
       setPinError('Incorrect PIN');
     }
   };
 
-  const validateUploadedFile = (file) => {
-    const ext = file.name.includes('.') ? '.' + file.name.split('.').pop().toLowerCase() : '';
-    const isValidMime = membershipConfig.acceptedMimeTypes.includes(file.type);
-    const isValidExt = membershipConfig.acceptedExtensions.includes(ext);
-    if (!isValidMime && !isValidExt) {
-      return `Unsupported file type. Upload JPG, PNG, WebP, or PDF only.`;
-    }
-    if (file.size > membershipConfig.maxFileSizeBytes) {
-      return `File exceeds the ${membershipConfig.maxFileSizeLabel} limit (${(file.size / (1024 * 1024)).toFixed(2)} MB selected).`;
-    }
-    return '';
-  };
-
   const handleFileUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const validationErr = validateUploadedFile(file);
-    if (validationErr) {
-      setBillFileError(validationErr);
-      e.target.value = '';
-      return;
-    }
-    setBillFileError('');
     const reader = new FileReader();
     reader.onloadend = () => {
       setBillData(prev => ({
@@ -248,13 +195,6 @@ const RequestFormPage = () => {
   const handlePaymentScreenshotUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
-    const validationErr = validateUploadedFile(file);
-    if (validationErr) {
-      setMembershipErrors(p => ({ ...p, paymentScreenshotUrl: validationErr }));
-      setMembershipData(prev => ({ ...prev, paymentScreenshotUrl: '', paymentScreenshotName: '' }));
-      e.target.value = '';
-      return;
-    }
     const reader = new FileReader();
     reader.onloadend = () => {
       setMembershipData(prev => ({
@@ -262,7 +202,7 @@ const RequestFormPage = () => {
         paymentScreenshotUrl: reader.result,
         paymentScreenshotName: file.name
       }));
-      setMembershipErrors(p => ({ ...p, paymentScreenshotUrl: '' }));
+      if (membershipErrors.paymentScreenshotUrl) setMembershipErrors(p => ({ ...p, paymentScreenshotUrl: '' }));
     };
     reader.readAsDataURL(file);
   };
@@ -289,58 +229,24 @@ const RequestFormPage = () => {
     return errs;
   };
 
-  const handleMembershipSubmit = async (e) => {
+  const handleMembershipSubmit = (e) => {
     e.preventDefault();
-    setMembershipSubmitError('');
     const errs = validateMembership();
-    if (Object.keys(errs).length > 0) {
-      setMembershipErrors(errs);
-      setMembershipSubmitError('Please review the highlighted fields before submitting.');
-      return;
-    }
+    if (Object.keys(errs).length > 0) { setMembershipErrors(errs); return; }
     setMembershipErrors({});
-    setMembershipSubmitting(true);
-
-    try {
-      const payload = {
-        name: membershipData.name,
-        email: membershipData.personalEmail || membershipData.collegeEmail,
-        phone: membershipData.contactNumber,
-        college: "Kongu Engineering College",
-        department: membershipData.department === 'Other' ? membershipData.customDepartment : membershipData.department,
-        year: membershipData.year,
-        membershipType: membershipData.membershipType
-      };
-
-      const response = await fetch(`${API}/join`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
-      });
-
-      if (response.ok) {
-        const refNum = 'MEM-' + Math.floor(100000 + Math.random() * 900000);
-        const newSubmission = {
-          id: 'SUB-' + Date.now(),
-          refNum,
-          form_slug: 'membership',
-          form_name: 'Membership',
-          submitted_at: new Date().toISOString(),
-          data: membershipData
-        };
-        const existing = JSON.parse(localStorage.getItem('ieee_form_submissions') || '[]');
-        localStorage.setItem('ieee_form_submissions', JSON.stringify([newSubmission, ...existing]));
-        setSubmissionRef(refNum);
-        setSubmitted(true);
-      } else {
-        setMembershipSubmitError("Failed to submit membership request. Please verify your details and try again.");
-      }
-    } catch (err) {
-      console.error("Membership submission error:", err);
-      setMembershipSubmitError("Unable to reach the submission server. Please try again shortly or contact ieee@kongu.edu.");
-    } finally {
-      setMembershipSubmitting(false);
-    }
+    const refNum = 'MEM-' + Math.floor(100000 + Math.random() * 900000);
+    const newSubmission = {
+      id: 'SUB-' + Date.now(),
+      refNum,
+      form_slug: 'membership',
+      form_name: 'Membership',
+      submitted_at: new Date().toISOString(),
+      data: membershipData
+    };
+    const existing = JSON.parse(localStorage.getItem('ieee_form_submissions') || '[]');
+    localStorage.setItem('ieee_form_submissions', JSON.stringify([newSubmission, ...existing]));
+    setSubmissionRef(refNum);
+    setSubmitted(true);
   };
 
   const validateProposal = () => {
@@ -368,37 +274,24 @@ const RequestFormPage = () => {
     return errs;
   };
 
-  const handleProposalSubmit = async (e) => {
+  const handleProposalSubmit = (e) => {
     e.preventDefault();
     const errs = validateProposal();
     if (Object.keys(errs).length > 0) { setProposalErrors(errs); return; }
     setProposalErrors({});
-    
     const refNum = 'PROP-' + Math.floor(100000 + Math.random() * 900000);
-    const payload = {
-      referenceNumber: refNum,
+    const newSubmission = {
+      id: 'SUB-' + Date.now(),
+      refNum,
       form_slug: 'event-pre-proposal',
       form_name: 'Event Pre-Proposal',
+      submitted_at: new Date().toISOString(),
       data: proposalData
     };
-
-    try {
-      const response = await fetch(`${API}/requests`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (response.ok) {
-        setSubmissionRef(refNum);
-        setSubmitted(true);
-      } else {
-        alert("Failed to submit event pre-proposal. Please try again.");
-      }
-    } catch (error) {
-      console.error("Proposal submission error:", error);
-      alert("Error connecting to the backend server.");
-    }
+    const existing = JSON.parse(localStorage.getItem('ieee_form_submissions') || '[]');
+    localStorage.setItem('ieee_form_submissions', JSON.stringify([newSubmission, ...existing]));
+    setSubmissionRef(refNum);
+    setSubmitted(true);
   };
 
   const validateBill = () => {
@@ -429,37 +322,24 @@ const RequestFormPage = () => {
     return errs;
   };
 
-  const handleBillSubmit = async (e) => {
+  const handleBillSubmit = (e) => {
     e.preventDefault();
     const errs = validateBill();
     if (Object.keys(errs).length > 0) { setBillErrors(errs); return; }
     setBillErrors({});
-    
     const refNum = 'BILL-' + Math.floor(100000 + Math.random() * 900000);
-    const payload = {
-      referenceNumber: refNum,
+    const newSubmission = {
+      id: 'SUB-' + Date.now(),
+      refNum,
       form_slug: 'bill-settlement',
       form_name: 'Bill Settlement',
+      submitted_at: new Date().toISOString(),
       data: billData
     };
-
-    try {
-      const response = await fetch(`${API}/requests`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (response.ok) {
-        setSubmissionRef(refNum);
-        setSubmitted(true);
-      } else {
-        alert("Failed to submit bill settlement. Please try again.");
-      }
-    } catch (error) {
-      console.error("Bill submission error:", error);
-      alert("Error connecting to the backend server.");
-    }
+    const existing = JSON.parse(localStorage.getItem('ieee_form_submissions') || '[]');
+    localStorage.setItem('ieee_form_submissions', JSON.stringify([newSubmission, ...existing]));
+    setSubmissionRef(refNum);
+    setSubmitted(true);
   };
 
   // Clean and prepare the embed URL
@@ -659,7 +539,7 @@ const RequestFormPage = () => {
   }
 
   const embedUrl = getEmbedUrl(formConfig.google_form_url);
-  const isOnscreenForm = activeSlug === 'event-pre-proposal' || activeSlug === 'bill-settlement' || activeSlug === 'membership';
+  const isOnscreenForm = slug === 'event-pre-proposal' || slug === 'bill-settlement' || slug === 'membership';
 
   return (
     <div className="animate-fade-in" style={{ backgroundColor: 'var(--bg-light)', paddingBottom: '90px', minHeight: '85vh', fontFamily: 'var(--font-sans)' }}>
@@ -772,7 +652,7 @@ const RequestFormPage = () => {
             border: '1px solid var(--border-subtle)',
             boxShadow: 'var(--shadow-lg)'
           }}>
-            {activeSlug === 'event-pre-proposal' ? (
+            {slug === 'event-pre-proposal' ? (
               /* Event Pre-Proposal Form */
               <form onSubmit={handleProposalSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#0a385b', borderBottom: '1px solid #cbd5e1', paddingBottom: '10px', marginBottom: '8px' }}>
@@ -1080,7 +960,7 @@ const RequestFormPage = () => {
                   </button>
                 </div>
               </form>
-            ) : activeSlug === 'bill-settlement' ? (
+            ) : slug === 'bill-settlement' ? (
               /* Bill Settlement Form */
               <form onSubmit={handleBillSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#0a385b', borderBottom: '1px solid #cbd5e1', paddingBottom: '10px', marginBottom: '8px' }}>
@@ -1364,13 +1244,13 @@ const RequestFormPage = () => {
                   }}>
                     <input
                       type="file"
-                      accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+                      accept=".pdf, image/*"
                       onChange={(e) => { handleFileUpload(e); if (billErrors.voucherUrl) setBillErrors(p => ({ ...p, voucherUrl: '' })); }}
                       style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
                     />
                     <Upload size={32} style={{ color: 'var(--secondary)', opacity: 0.8 }} />
                     <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--primary)' }}>Click to upload files</span>
-                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>JPG, PNG, WebP or PDF files, up to {membershipConfig.maxFileSizeLabel}</span>
+                    <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>PDF or Image files, up to 10MB</span>
                     {billData.voucherName && (
                       <div style={{ marginTop: '8px', display: 'inline-flex', alignItems: 'center', gap: '6px', backgroundColor: '#e0f2fe', color: '#0369a1', padding: '4px 12px', borderRadius: '12px', fontSize: '12px', fontWeight: '700', maxWidth: '90%' }}>
                         <FileText size={12} />
@@ -1378,7 +1258,7 @@ const RequestFormPage = () => {
                       </div>
                     )}
                   </div>
-                  {(billFileError || billErrors.voucherUrl) && <span role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{billFileError || billErrors.voucherUrl}</span>}
+                  {billErrors.voucherUrl && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{billErrors.voucherUrl}</span>}
                 </div>
 
                 {/* Settlement Remarks - Full Width */}
@@ -1417,59 +1297,46 @@ const RequestFormPage = () => {
                   </button>
                 </div>
               </form>
-            ) : activeSlug === 'membership' ? (
-              /* IEEE Membership Registration Form */
+            ) : slug === 'membership' ? (
+              /* IEEE Membership Camp Form */
               <form onSubmit={handleMembershipSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#0a385b', borderBottom: '1px solid #cbd5e1', paddingBottom: '10px', marginBottom: '4px' }}>
-                  IEEE KEC Student Branch Membership Registration
+                <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#0a385b', borderBottom: '1px solid #cbd5e1', paddingBottom: '10px', marginBottom: '8px' }}>
+                  IEEE Membership Camp
                 </h3>
-                <p style={{ fontSize: '13.5px', color: 'var(--text-muted)', marginTop: '-10px', lineHeight: 1.6 }}>
-                  Complete your student profile, review the current fee &amp; UPI instructions below, and upload your transaction receipt.
+                <p style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: '-12px' }}>
+                  {`"Great things happen when we come together" — Thankyou for being part of us" – Sherry Anderson`}
                 </p>
-
-                {membershipSubmitError && (
-                  <div role="alert" style={{ padding: '12px 14px', borderRadius: '8px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '13.5px', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <AlertCircle size={18} style={{ flexShrink: 0 }} />
-                    <span>{membershipSubmitError}</span>
-                  </div>
-                )}
 
                 {/* Name */}
                 <div>
-                  <label htmlFor="mem-name" style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Full Name *</label>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Name (Dharshini S) *</label>
                   <input
-                    id="mem-name"
                     type="text"
-                    placeholder="Enter your full name as per college records"
+                    placeholder="Your answer"
                     value={membershipData.name}
-                    aria-invalid={Boolean(membershipErrors.name)}
-                    aria-describedby={membershipErrors.name ? 'mem-name-err' : undefined}
                     onChange={(e) => { setMembershipData({ ...membershipData, name: e.target.value }); if (membershipErrors.name) setMembershipErrors(p => ({ ...p, name: '' })); }}
                     style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.name ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
                   />
-                  {membershipErrors.name && <span id="mem-name-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.name}</span>}
+                  {membershipErrors.name && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.name}</span>}
                 </div>
 
                 {/* Roll Number */}
                 <div>
-                  <label htmlFor="mem-roll" style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Roll Number *</label>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Roll Number (23ECR001) *</label>
                   <input
-                    id="mem-roll"
                     type="text"
-                    placeholder="e.g., 23ECR001"
+                    placeholder="Your answer"
                     value={membershipData.rollNumber}
-                    aria-invalid={Boolean(membershipErrors.rollNumber)}
-                    aria-describedby={membershipErrors.rollNumber ? 'mem-roll-err' : undefined}
                     onChange={(e) => { setMembershipData({ ...membershipData, rollNumber: e.target.value }); if (membershipErrors.rollNumber) setMembershipErrors(p => ({ ...p, rollNumber: '' })); }}
                     style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.rollNumber ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
                   />
-                  {membershipErrors.rollNumber && <span id="mem-roll-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.rollNumber}</span>}
+                  {membershipErrors.rollNumber && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.rollNumber}</span>}
                 </div>
 
                 {/* Year */}
-                <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
-                  <legend style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>Year *</legend>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '16px', paddingLeft: '4px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>Year *</label>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingLeft: '4px' }}>
                     {['II', 'III', 'IV'].map(opt => (
                       <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--text-primary)', cursor: 'pointer', width: 'fit-content' }}>
                         <input
@@ -1480,17 +1347,17 @@ const RequestFormPage = () => {
                           onChange={(e) => { setMembershipData({ ...membershipData, year: e.target.value }); if (membershipErrors.year) setMembershipErrors(p => ({ ...p, year: '' })); }}
                           style={{ width: 'auto', accentColor: 'var(--secondary)', cursor: 'pointer' }}
                         />
-                        {opt} Year
+                        {opt}
                       </label>
                     ))}
                   </div>
-                  {membershipErrors.year && <span role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.year}</span>}
-                </fieldset>
+                  {membershipErrors.year && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.year}</span>}
+                </div>
 
                 {/* Department */}
-                <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
-                  <legend style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>Department *</legend>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: '8px 16px', paddingLeft: '4px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>Department *</label>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingLeft: '4px' }}>
                     {['Civil', 'Mechanical', 'ECE', 'CSE', 'Chemical', 'EEE', 'EIE', 'IT', 'Mechatronics', 'FT', 'Automobile', 'CSD', 'AIML', 'AIDS', 'Other'].map(opt => (
                       <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--text-primary)', cursor: 'pointer', width: 'fit-content' }}>
                         <input
@@ -1498,9 +1365,9 @@ const RequestFormPage = () => {
                           name="mem_dept"
                           value={opt}
                           checked={membershipData.department === opt}
-                          onChange={(e) => {
-                            setMembershipData({ ...membershipData, department: e.target.value, customDepartment: e.target.value === 'Other' ? membershipData.customDepartment : '' });
-                            if (membershipErrors.department) setMembershipErrors(p => ({ ...p, department: '' }));
+                          onChange={(e) => { 
+                            setMembershipData({ ...membershipData, department: e.target.value, customDepartment: e.target.value === 'Other' ? membershipData.customDepartment : '' }); 
+                            if (membershipErrors.department) setMembershipErrors(p => ({ ...p, department: '' })); 
                             if (membershipErrors.customDepartment) setMembershipErrors(p => ({ ...p, customDepartment: '' }));
                           }}
                           style={{ width: 'auto', accentColor: 'var(--secondary)', cursor: 'pointer' }}
@@ -1509,15 +1376,14 @@ const RequestFormPage = () => {
                       </label>
                     ))}
                   </div>
-                  {membershipErrors.department && <span role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.department}</span>}
-
+                  {membershipErrors.department && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.department}</span>}
+                  
+                  {/* Dynamic Custom Department Field */}
                   {membershipData.department === 'Other' && (
                     <div style={{ marginTop: '10px', paddingLeft: '4px' }}>
-                      <label htmlFor="mem-custom-dept" className="sr-only">Specify Department</label>
                       <input
-                        id="mem-custom-dept"
                         type="text"
-                        placeholder="Specify your department"
+                        placeholder="Other:"
                         value={membershipData.customDepartment || ''}
                         onChange={(e) => {
                           setMembershipData({ ...membershipData, customDepartment: e.target.value });
@@ -1525,113 +1391,67 @@ const RequestFormPage = () => {
                         }}
                         style={{ width: '100%', maxWidth: '320px', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.customDepartment ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
                       />
-                      {membershipErrors.customDepartment && <span role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.customDepartment}</span>}
+                      {membershipErrors.customDepartment && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.customDepartment}</span>}
                     </div>
                   )}
-                </fieldset>
+                </div>
 
                 {/* 2-col grid: College Email + Personal Email */}
                 <div className="onscreen-form-grid-2col">
                   <div>
-                    <label htmlFor="mem-college-email" style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>College Mail-ID *</label>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>College Mail-ID *</label>
                     <input
-                      id="mem-college-email"
                       type="email"
-                      placeholder="name@kongu.edu"
+                      placeholder="Your answer"
                       value={membershipData.collegeEmail}
-                      aria-invalid={Boolean(membershipErrors.collegeEmail)}
-                      aria-describedby={membershipErrors.collegeEmail ? 'mem-cemail-err' : undefined}
                       onChange={(e) => { setMembershipData({ ...membershipData, collegeEmail: e.target.value }); if (membershipErrors.collegeEmail) setMembershipErrors(p => ({ ...p, collegeEmail: '' })); }}
                       style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.collegeEmail ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
                     />
-                    {membershipErrors.collegeEmail && <span id="mem-cemail-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.collegeEmail}</span>}
+                    {membershipErrors.collegeEmail && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.collegeEmail}</span>}
                   </div>
                   <div>
-                    <label htmlFor="mem-personal-email" style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Personal Mail-ID *</label>
+                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Personal Mail-ID *</label>
                     <input
-                      id="mem-personal-email"
                       type="email"
-                      placeholder="name@example.com"
+                      placeholder="Your answer"
                       value={membershipData.personalEmail}
-                      aria-invalid={Boolean(membershipErrors.personalEmail)}
-                      aria-describedby={membershipErrors.personalEmail ? 'mem-pemail-err' : undefined}
                       onChange={(e) => { setMembershipData({ ...membershipData, personalEmail: e.target.value }); if (membershipErrors.personalEmail) setMembershipErrors(p => ({ ...p, personalEmail: '' })); }}
                       style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.personalEmail ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
                     />
-                    {membershipErrors.personalEmail && <span id="mem-pemail-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.personalEmail}</span>}
+                    {membershipErrors.personalEmail && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.personalEmail}</span>}
                   </div>
                 </div>
 
-                {/* Contact Number & Transaction ID */}
-                <div className="onscreen-form-grid-2col">
-                  <div>
-                    <label htmlFor="mem-phone" style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Contact Number *</label>
-                    <input
-                      id="mem-phone"
-                      type="tel"
-                      placeholder="10-digit mobile number"
-                      value={membershipData.contactNumber}
-                      aria-invalid={Boolean(membershipErrors.contactNumber)}
-                      aria-describedby={membershipErrors.contactNumber ? 'mem-phone-err' : undefined}
-                      onChange={(e) => { setMembershipData({ ...membershipData, contactNumber: e.target.value }); if (membershipErrors.contactNumber) setMembershipErrors(p => ({ ...p, contactNumber: '' })); }}
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.contactNumber ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
-                    />
-                    {membershipErrors.contactNumber && <span id="mem-phone-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.contactNumber}</span>}
-                  </div>
-                  <div>
-                    <label htmlFor="mem-txn" style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>UPI Transaction / UTR ID *</label>
-                    <input
-                      id="mem-txn"
-                      type="text"
-                      placeholder="12-digit UPI reference ID"
-                      value={membershipData.transactionId}
-                      aria-invalid={Boolean(membershipErrors.transactionId)}
-                      aria-describedby={membershipErrors.transactionId ? 'mem-txn-err' : undefined}
-                      onChange={(e) => { setMembershipData({ ...membershipData, transactionId: e.target.value }); if (membershipErrors.transactionId) setMembershipErrors(p => ({ ...p, transactionId: '' })); }}
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.transactionId ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
-                    />
-                    {membershipErrors.transactionId && <span id="mem-txn-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.transactionId}</span>}
-                  </div>
+                {/* Contact Number */}
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Contact Number *</label>
+                  <input
+                    type="tel"
+                    placeholder="Your answer"
+                    value={membershipData.contactNumber}
+                    onChange={(e) => { setMembershipData({ ...membershipData, contactNumber: e.target.value }); if (membershipErrors.contactNumber) setMembershipErrors(p => ({ ...p, contactNumber: '' })); }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.contactNumber ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
+                  />
+                  {membershipErrors.contactNumber && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.contactNumber}</span>}
                 </div>
 
-                {/* Payment Fee, QR Code, Instructions & Status */}
-                <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', padding: '18px' }}>
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', alignItems: 'flex-start' }}>
-                    <img
-                      src={membershipConfig.qrImage}
-                      alt={membershipConfig.qrAlt}
-                      style={{ width: '100%', maxWidth: '220px', height: 'auto', objectFit: 'contain', borderRadius: '10px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}
-                    />
-                    <div style={{ flex: 1, minWidth: '240px' }}>
-                      <div style={{ fontSize: '12px', fontWeight: 700, color: '#0a385b', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                        Membership Fee &amp; Payment Instructions
-                      </div>
-                      <div style={{ fontSize: '20px', fontWeight: 800, color: '#0F4C5C', margin: '4px 0 8px' }}>
-                        {membershipConfig.feeDisplay}
-                      </div>
-                      <p style={{ fontSize: '13px', color: 'var(--text-primary)', margin: '0 0 8px', lineHeight: 1.5 }}>
-                        <strong>UPI ID:</strong> <code style={{ backgroundColor: '#e2e8f0', padding: '2px 6px', borderRadius: '4px' }}>{membershipConfig.upiId}</code>
-                      </p>
-                      <ol style={{ margin: '0 0 10px', paddingLeft: '18px', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                        {membershipConfig.paymentInstructions.map((step, idx) => (
-                          <li key={idx}>{step}</li>
-                        ))}
-                      </ol>
-                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: 0, lineHeight: 1.5 }}>
-                        {membershipConfig.feeConfirmationNote}
-                      </p>
-                    </div>
-                  </div>
+                {/* Transaction ID */}
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Transaction ID *</label>
+                  <input
+                    type="text"
+                    placeholder="Your answer"
+                    value={membershipData.transactionId}
+                    onChange={(e) => { setMembershipData({ ...membershipData, transactionId: e.target.value }); if (membershipErrors.transactionId) setMembershipErrors(p => ({ ...p, transactionId: '' })); }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.transactionId ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
+                  />
+                  {membershipErrors.transactionId && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.transactionId}</span>}
                 </div>
 
                 {/* Screenshot of Payment */}
                 <div>
-                  <label htmlFor="mem-payment-proof" style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>
-                    Screenshot or Receipt of Payment *
-                  </label>
-                  <span id="mem-proof-help" style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>
-                    Accepted formats: JPG, PNG, WebP, or PDF. Maximum file size: {membershipConfig.maxFileSizeLabel}.
-                  </span>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Screenshot of Payment *</label>
+                  <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginBottom: '8px' }}>Upload 1 supported file: PDF or Image. Max 100 MB.</span>
                   <div style={{
                     border: `2px dashed ${membershipErrors.paymentScreenshotUrl ? '#ef4444' : 'var(--border-subtle)'}`,
                     borderRadius: '8px',
@@ -1646,103 +1466,81 @@ const RequestFormPage = () => {
                     gap: '8px'
                   }}>
                     <input
-                      id="mem-payment-proof"
                       type="file"
-                      accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
-                      aria-describedby="mem-proof-help"
-                      aria-invalid={Boolean(membershipErrors.paymentScreenshotUrl)}
+                      accept=".pdf, image/*"
                       onChange={handlePaymentScreenshotUpload}
                       style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
                     />
-                    <Upload size={26} style={{ color: 'var(--secondary)', opacity: 0.85 }} aria-hidden="true" />
-                    <span style={{ fontSize: '13.5px', fontWeight: '700', color: 'var(--primary)' }}>
-                      {membershipData.paymentScreenshotName ? membershipData.paymentScreenshotName : '+ Choose JPG, PNG, WebP, or PDF'}
+                    <Upload size={28} style={{ color: 'var(--secondary)', opacity: 0.8 }} />
+                    <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--primary)' }}>
+                      {membershipData.paymentScreenshotName ? membershipData.paymentScreenshotName : '+ Add file'}
                     </span>
                     {!membershipData.paymentScreenshotName && (
-                      <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Max {membershipConfig.maxFileSizeLabel}</span>
+                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>PDF or Image, up to 100 MB</span>
                     )}
                   </div>
-                  {membershipData.paymentScreenshotUrl && (
-                    <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '10px 12px', borderRadius: '8px', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-                        {membershipData.paymentScreenshotUrl.startsWith('data:image/') && (
-                          <img src={membershipData.paymentScreenshotUrl} alt="Uploaded payment receipt preview" style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #cbd5e1' }} />
-                        )}
-                        <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f766e', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {membershipData.paymentScreenshotName}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => setMembershipData(prev => ({ ...prev, paymentScreenshotUrl: '', paymentScreenshotName: '' }))}
-                        aria-label="Remove uploaded payment proof"
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff', color: '#334155', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
-                      >
-                        <X size={14} /> Remove
-                      </button>
-                    </div>
-                  )}
-                  {membershipErrors.paymentScreenshotUrl && <span role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.paymentScreenshotUrl}</span>}
+                  {membershipErrors.paymentScreenshotUrl && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.paymentScreenshotUrl}</span>}
                 </div>
 
-                {/* Payment Status & Membership Type */}
-                <div className="onscreen-form-grid-2col">
-                  <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
-                    <legend style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>Payment Status *</legend>
-                    <div style={{ display: 'flex', gap: '18px', paddingLeft: '4px' }}>
-                      {['Paid', 'Not paid'].map(opt => (
-                        <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--text-primary)', cursor: 'pointer', width: 'fit-content' }}>
-                          <input
-                            type="radio"
-                            name="mem_payment_status"
-                            value={opt}
-                            checked={membershipData.paymentStatus === opt}
-                            onChange={(e) => { setMembershipData({ ...membershipData, paymentStatus: e.target.value }); if (membershipErrors.paymentStatus) setMembershipErrors(p => ({ ...p, paymentStatus: '' })); }}
-                            style={{ width: 'auto', accentColor: 'var(--secondary)', cursor: 'pointer' }}
-                          />
-                          {opt}
-                        </label>
-                      ))}
-                    </div>
-                    {membershipErrors.paymentStatus && <span role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.paymentStatus}</span>}
-                  </fieldset>
-
-                  <fieldset style={{ border: 'none', padding: 0, margin: 0 }}>
-                    <legend style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>IEEE Membership Type *</legend>
-                    <div style={{ display: 'flex', gap: '18px', paddingLeft: '4px' }}>
-                      {['New Member', 'Existing Member'].map(opt => (
-                        <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--text-primary)', cursor: 'pointer', width: 'fit-content' }}>
-                          <input
-                            type="radio"
-                            name="mem_type"
-                            value={opt}
-                            checked={membershipData.membershipType === opt}
-                            onChange={(e) => { setMembershipData({ ...membershipData, membershipType: e.target.value }); if (membershipErrors.membershipType) setMembershipErrors(p => ({ ...p, membershipType: '' })); }}
-                            style={{ width: 'auto', accentColor: 'var(--secondary)', cursor: 'pointer' }}
-                          />
-                          {opt}
-                        </label>
-                      ))}
-                    </div>
-                    {membershipErrors.membershipType && <span role="alert" style={{ color: '#b91c1c', fontSize: '12px', marginTop: '4px', display: 'block' }}>{membershipErrors.membershipType}</span>}
-                  </fieldset>
-                </div>
-
-                {/* Concise Privacy & Data Handling Notice */}
-                <div style={{ backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '10px', padding: '16px', fontSize: '13px', color: '#1e293b', lineHeight: 1.6 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#0c4a6e', marginBottom: '6px' }}>
-                    <ShieldCheck size={17} aria-hidden="true" />
-                    <span>{membershipConfig.privacyNotice.title}</span>
+                {/* QR Code and Payment Status */}
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '4px', textTransform: 'uppercase' }}>QR code *</label>
+                  <span style={{ display: 'block', fontSize: '14px', color: '#18181b', fontWeight: 'bold', textDecoration: 'underline', fontStyle: 'italic', marginBottom: '10px' }}>Rs.1560/-</span>
+                  <div style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'flex-start',
+                    gap: '12px',
+                    marginBottom: '16px'
+                  }}>
+                    <img
+                      src="/membership_qr.png"
+                      alt="UPI QR Code Card"
+                      style={{ width: '100%', maxWidth: '300px', height: 'auto', objectFit: 'contain', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)' }}
+                    />
                   </div>
-                  <p style={{ margin: '0 0 6px' }}><strong>Why collected:</strong> {membershipConfig.privacyNotice.purpose}</p>
-                  <p style={{ margin: '0 0 6px' }}><strong>Who can access:</strong> {membershipConfig.privacyNotice.access}</p>
-                  <p style={{ margin: 0 }}><strong>Retention:</strong> {membershipConfig.privacyNotice.retention}</p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingLeft: '4px' }}>
+                    {['Paid', 'Not paid'].map(opt => (
+                      <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--text-primary)', cursor: 'pointer', width: 'fit-content' }}>
+                        <input
+                          type="radio"
+                          name="mem_payment_status"
+                          value={opt}
+                          checked={membershipData.paymentStatus === opt}
+                          onChange={(e) => { setMembershipData({ ...membershipData, paymentStatus: e.target.value }); if (membershipErrors.paymentStatus) setMembershipErrors(p => ({ ...p, paymentStatus: '' })); }}
+                          style={{ width: 'auto', accentColor: 'var(--secondary)', cursor: 'pointer' }}
+                        />
+                        {opt}
+                      </label>
+                    ))}
+                  </div>
+                  {membershipErrors.paymentStatus && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.paymentStatus}</span>}
                 </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '6px' }}>
+                {/* IEEE Membership Type */}
+                <div>
+                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>IEEE Membership *</label>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingLeft: '4px' }}>
+                    {['New Member', 'Existing Member'].map(opt => (
+                      <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--text-primary)', cursor: 'pointer', width: 'fit-content' }}>
+                        <input
+                          type="radio"
+                          name="mem_type"
+                          value={opt}
+                          checked={membershipData.membershipType === opt}
+                          onChange={(e) => { setMembershipData({ ...membershipData, membershipType: e.target.value }); if (membershipErrors.membershipType) setMembershipErrors(p => ({ ...p, membershipType: '' })); }}
+                          style={{ width: 'auto', accentColor: 'var(--secondary)', cursor: 'pointer' }}
+                        />
+                        {opt}
+                      </label>
+                    ))}
+                  </div>
+                  {membershipErrors.membershipType && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.membershipType}</span>}
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
                   <button
                     type="submit"
-                    disabled={membershipSubmitting}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1754,14 +1552,13 @@ const RequestFormPage = () => {
                       borderRadius: '8px',
                       fontSize: '15px',
                       fontWeight: '700',
-                      cursor: membershipSubmitting ? 'not-allowed' : 'pointer',
-                      opacity: membershipSubmitting ? 0.75 : 1,
+                      cursor: 'pointer',
                       transition: 'all 0.2s ease',
                       boxShadow: 'var(--shadow-glow)'
                     }}
                     className="submit-btn-hover"
                   >
-                    <Send size={16} aria-hidden="true" /> {membershipSubmitting ? 'Submitting...' : 'Submit Membership'}
+                    <Send size={16} /> Submit Membership
                   </button>
                 </div>
               </form>

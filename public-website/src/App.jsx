@@ -119,15 +119,11 @@ function App() {
 
   return (
     <div className="app-container">
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
-
       {/* Sticky Header with dropdown navigation */}
       <Navbar />
 
       {/* Main Website Route Contents */}
-      <main id="main-content" tabIndex={-1} style={{ flexGrow: 1, outline: 'none' }}>
+      <main style={{ flexGrow: 1 }}>
         <Routes>
           <Route path="/" element={<Home />} />
           
@@ -234,9 +230,8 @@ function App() {
           }}
           className="scroll-top-btn"
           title="Scroll to Top"
-          aria-label="Scroll back to top"
         >
-          <ChevronUp size={24} aria-hidden="true" />
+          <ChevronUp size={24} />
         </button>
       )}
 

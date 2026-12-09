@@ -102,15 +102,11 @@ function App() {
 
   return (
     <div className="app-container">
-      <a href="#main-content" className="skip-link">
-        Skip to main content
-      </a>
-
       {/* Sticky Header with dropdown navigation */}
       <Navbar />
 
       {/* Main Website Route Contents */}
-      <main id="main-content" tabIndex={-1} style={{ flexGrow: 1, outline: 'none' }}>
+      <main style={{ flexGrow: 1 }}>
         <Routes>
           <Route path="/" element={<Home />} />
           
@@ -127,7 +123,6 @@ function App() {
           {/* Request Form Routes */}
           <Route path="/request/forms" element={<RequestFormsListing />} />
           <Route path="/request/:slug" element={<RequestFormPage />} />
-          <Route path="/membership" element={<RequestFormPage />} />
 
           {/* Committee Routes */}
           <Route path="/faculties" element={<Execomm />} />
@@ -165,7 +160,6 @@ function App() {
           <Route path="/execomm/:societyId" element={<SocietyPage />} />
 
           {/* Events Routes */}
-          <Route path="/events" element={<Events />} />
           <Route path="/events/upcoming" element={<Events />} />
           <Route path="/events/past" element={<Events />} />
 
@@ -173,10 +167,7 @@ function App() {
           <Route path="/achievements" element={<Achievements />} />
 
           {/* Media Routes */}
-          <Route path="/media" element={<Media />} />
           <Route path="/media/gallery" element={<Media />} />
-          <Route path="/media/newsletters" element={<Media />} />
-          <Route path="/media/research" element={<Media />} />
           <Route path="/media/news" element={<Media />} />
 
           {/* Contact Route */}
@@ -199,9 +190,7 @@ function App() {
       {/* Back to Top Floating Button (positioned vertically above the chatbot trigger) */}
       {showScrollTop && (
         <button
-          type="button"
           onClick={scrollToTop}
-          aria-label="Scroll back to top"
           style={{
             position: 'fixed',
             bottom: '102px',
@@ -223,7 +212,7 @@ function App() {
           className="scroll-top-btn"
           title="Scroll to Top"
         >
-          <ChevronUp size={24} aria-hidden="true" />
+          <ChevronUp size={24} />
         </button>
       )}
 

@@ -1,9 +1,5 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { Link } from 'react-router-dom';
-import { Award, Trophy, Star, Sparkles, ArrowRight, ExternalLink, X, RefreshCw, AlertCircle } from 'lucide-react';
-import API from '../services/api';
-import { useSiteStats } from '../hooks/useSiteStats';
-import { isValidAchievement, isPlaceholderText } from '../utils/contentUtils';
+import React, { useState, useEffect } from 'react';
+import { Award, Trophy, Star, Sparkles, ArrowRight, Calendar, X } from 'lucide-react';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
@@ -79,377 +75,281 @@ const getGradient = (index) => {
 };
 
 const Achievements = () => {
-  const siteStats = useSiteStats();
   const [achievements, setAchievements] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [selectedId, setSelectedId] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalAch, setModalAch] = useState(null);
-  const [successStories, setSuccessStories] = useState([]);
 
-  const fetchAchievementsAndStories = useCallback(async () => {
-    try {
-      setLoading(true);
-      setError(null);
-
-      const [achRes, settingsRes] = await Promise.allSettled([
-        fetch(`${API}/achievements`),
-        fetch(`${API}/settings`),
-      ]);
-
-      if (achRes.status === 'fulfilled' && achRes.value.ok) {
-        const data = await achRes.value.json();
-        const items = Array.isArray(data) ? data : (data.achievements || []);
-        setAchievements(items.filter(isValidAchievement));
-      } else {
-        setError('Unable to reach the achievements service.');
-        setAchievements([]);
+  useEffect(() => {
+    const defaultAchievements = [
+      {
+        id: 1,
+        iconType: 'trophy',
+        title: "Best Student Branch Award 2025",
+        category: "Section-level Recognition",
+        desc: "Recognized as the 'Most Active Student Branch' under the IEEE Madras Section for executing 70+ technical events, community drives, and registering 400+ members in 2025."
+      },
+      {
+        id: 2,
+        iconType: 'award',
+        title: "First Prize - Anna University Project Expo",
+        category: "Student Accomplishment",
+        desc: "A team of IEEE KEC final year students won the 1st prize of ₹50,000 for their prototype 'Smart Assistive Glove for Quadriplegic Patients' sponsored by IEEE SPS & KEC SRC."
+      },
+      {
+        id: 3,
+        iconType: 'star',
+        title: "IEEE SPS Travel Grant Recipient",
+        category: "Global Travel Grant",
+        desc: "SPS Student Chair Karthik Raja was awarded a full travel and accommodation grant to present his research on edge voice filtering at IEEE ICASSP 2025 in Seoul, South Korea."
+      },
+      {
+        id: 4,
+        iconType: 'sparkles',
+        title: "Outstanding Student Volunteer Award",
+        category: "Individual Recognition",
+        desc: "Student Branch Chair Abhishek M. received the Outstanding Volunteer Award from the IEEE Madras Section for his leadership in hosting E-Waste awareness campaigns across Erode."
       }
+    ];
 
-      if (settingsRes.status === 'fulfilled' && settingsRes.value.ok) {
-        const settings = await settingsRes.value.json();
-        const getVal = (key) => {
-          const s = Array.isArray(settings) ? settings.find((item) => item.key === key) : null;
-          return s ? s.value : null;
-        };
-        const stories = getVal('ieee_success_stories_v1');
-        if (stories) {
-          try {
-            const parsed = typeof stories === 'string' ? JSON.parse(stories) : stories;
-            if (Array.isArray(parsed)) {
-              setSuccessStories(
-                parsed.filter((s) => s && !isPlaceholderText(s.title) && !isPlaceholderText(s.story))
-              );
-            }
-          } catch {}
-        }
-      }
-    } catch (err) {
-      setError(err.message || 'Failed to load achievements.');
-    } finally {
-      setLoading(false);
+    const storedAchievements = localStorage.getItem('ieee_achievements');
+    let loadedData = [];
+    if (storedAchievements) {
+      loadedData = JSON.parse(storedAchievements);
+    } else {
+      localStorage.setItem('ieee_achievements', JSON.stringify(defaultAchievements));
+      loadedData = defaultAchievements;
+    }
+    setAchievements(loadedData);
+    if (loadedData.length > 0) {
+      setSelectedId(loadedData[0].id);
     }
   }, []);
 
-  useEffect(() => {
-    fetchAchievementsAndStories();
-  }, [fetchAchievementsAndStories]);
+  const defaultAchievementsStats = [
+    { label: "Total Section Awards", count: "15+" },
+    { label: "Global Travel Grants", count: "3" },
+    { label: "Project Expo Prizes", count: "12+" },
+    { label: "Indexed Research Papers", count: "25+" }
+  ];
+
+  const defaultSuccessStories = [
+    {
+      title: "From Perundurai to Seoul: A Research Journey",
+      category: "Research Highlight",
+      story: "Karthik Raja V., a final-year EEE student, developed an embedded edge AI voice filter for local speech waveforms under KEC SRC mentorship. His paper was accepted at the prestigious ICASSP 2025 conference in South Korea, earning him an IEEE travel grant. 'Volunteering at the student branch gave me exposure to global standards,' he shares.",
+      media: "Featured in Erode Local Press, March 2025"
+    },
+    {
+      title: "Smart Assistive Glove Wins First Place at Zonal Expo",
+      category: "Innovation Success",
+      story: "A team of 4 ECE student members designed a glove prototype with flex sensors and text-to-speech firmware to assist quadriplegic users. Backed by seed funding of ₹10,000 from KEC Student Research Cell, the prototype took 1st place among 80 competing colleges. The team is now filing an Indian utility patent.",
+      media: "Featured in Daily Express, April 2025"
+    }
+  ];
+
+  const [achStats, setAchStats] = useState(defaultAchievementsStats);
+  const [successStories, setSuccessStories] = useState(defaultSuccessStories);
 
   useEffect(() => {
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape' && isModalOpen) {
-        setIsModalOpen(false);
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isModalOpen]);
+    const storedStats = localStorage.getItem('ieee_achievements_stats_v1');
+    if (storedStats) {
+      setAchStats(JSON.parse(storedStats));
+    } else {
+      localStorage.setItem('ieee_achievements_stats_v1', JSON.stringify(defaultAchievementsStats));
+    }
+
+    const storedStories = localStorage.getItem('ieee_success_stories_v1');
+    if (storedStories) {
+      setSuccessStories(JSON.parse(storedStories));
+    } else {
+      localStorage.setItem('ieee_success_stories_v1', JSON.stringify(defaultSuccessStories));
+    }
+  }, []);
 
   return (
     <div className="animate-fade-in" style={{ backgroundColor: 'var(--bg-light)', paddingBottom: '90px', minHeight: '80vh' }}>
       <PageHeader
         title="Student & Branch Achievements"
-        subtitle="Verified technical awards, travel grants, and section-level recognitions with supporting documentation"
+        subtitle="Celebrating technical excellence, research grants, and section-level laurels"
       />
 
       <div className="container">
-        {/* Unified Branch Summary Strip */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-          gap: '16px',
-          marginBottom: '12px'
-        }}>
-          {[
-            { label: 'Recognitions & Awards', value: siteStats.awards },
-            { label: 'Technical Events', value: siteStats.events },
-            { label: 'Research Publications', value: siteStats.papers },
-            { label: 'Active Members', value: siteStats.members },
-          ].map((item) => (
-            <div key={item.label} className="card" style={{ padding: '18px 20px', textAlign: 'center', backgroundColor: '#ffffff' }}>
-              <div style={{ fontSize: '26px', fontWeight: '800', color: 'var(--primary)', lineHeight: 1.2 }}>{item.value}</div>
-              <div style={{ fontSize: '12.5px', fontWeight: '600', color: '#475569', marginTop: '4px' }}>{item.label}</div>
-            </div>
-          ))}
-        </div>
-        <p style={{ textAlign: 'center', fontSize: '12px', color: '#475569', marginBottom: '36px', fontWeight: '600' }}>
-          {siteStats.asOfLabel}
-        </p>
-
+        
         {/* Historical Gallery of Achievements */}
         <div style={{ marginBottom: '24px' }}>
           <h2 className="font-serif" style={{ fontSize: '24px', color: 'var(--primary)', fontWeight: '800', marginBottom: '8px' }}>
-            Verified Achievements & Recognitions
+            Historical Gallery of Achievements
           </h2>
-          <p style={{ color: '#475569', fontSize: '14px', marginBottom: '30px' }}>
-            Official awards and recognitions published by KEC IEEE Student Branch with links or references where available.
+          <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginBottom: '30px' }}>
+            Full catalog of prestigious accolades received by our student branch and affinity chapters.
           </p>
         </div>
 
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: '48px 20px' }} role="status" aria-live="polite">
-            <div style={{ width: '40px', height: '40px', border: '3px solid #e2e8f0', borderTop: '3px solid var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto' }} />
-            <p style={{ marginTop: '16px', color: '#475569', fontWeight: '600' }}>Loading verified achievements...</p>
-          </div>
-        ) : error ? (
-          <div className="card" role="alert" style={{ padding: '40px 24px', textAlign: 'center', maxWidth: '640px', margin: '0 auto', backgroundColor: '#ffffff' }}>
-            <AlertCircle size={32} aria-hidden="true" style={{ color: '#dc2626', marginBottom: '12px' }} />
-            <h3 style={{ fontSize: '19px', fontWeight: '800', color: 'var(--primary)', marginBottom: '8px' }}>
-              Unable to Load Achievements Right Now
-            </h3>
-            <p style={{ color: '#475569', fontSize: '14px', lineHeight: '1.6', marginBottom: '20px' }}>
-              We could not retrieve achievement records from the server. Please try again or view our past events and research publications.
-            </p>
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button type="button" onClick={fetchAchievementsAndStories} className="btn btn-primary" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 20px', fontSize: '13.5px' }}>
-                <RefreshCw size={14} aria-hidden="true" /> Retry
-              </button>
-              <Link to="/media" className="btn btn-outline" style={{ padding: '10px 20px', fontSize: '13.5px' }}>
-                Media & Research
-              </Link>
-            </div>
-          </div>
-        ) : achievements.length > 0 ? (
-          <div className="timeline-container" style={{ position: 'relative', margin: '40px auto 0', padding: '20px 0' }}>
-            {/* Vertical line spine */}
-            <div style={{
-              position: 'absolute',
-              left: '50%',
-              transform: 'translateX(-50%)',
-              top: 0,
-              bottom: 0,
-              width: '4px',
-              background: 'linear-gradient(to bottom, var(--secondary) 0%, rgba(var(--secondary-rgb), 0.2) 100%)',
-              borderRadius: '2px',
-              zIndex: 1
-            }} className="timeline-spine" />
+        <div className="timeline-container" style={{ position: 'relative', margin: '40px auto 0', padding: '20px 0' }}>
+          {/* Vertical line spine */}
+          <div style={{
+            position: 'absolute',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            top: 0,
+            bottom: 0,
+            width: '4px',
+            background: 'linear-gradient(to bottom, var(--secondary) 0%, rgba(var(--secondary-rgb), 0.2) 100%)',
+            borderRadius: '2px',
+            zIndex: 1
+          }} className="timeline-spine" />
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '40px', position: 'relative', zIndex: 2 }}>
-              {achievements.map((ach, idx) => {
-                const isLeft = idx % 2 === 0;
-                const MILESTONE_COLORS = [
-                  { primary: '#4f46e5', light: 'rgba(79, 70, 229, 0.12)', border: '#c7d2fe', glow: 'rgba(79, 70, 229, 0.2)' },
-                  { primary: '#059669', light: 'rgba(5, 150, 105, 0.12)', border: '#a7f3d0', glow: 'rgba(5, 150, 105, 0.2)' },
-                  { primary: '#d97706', light: 'rgba(217, 119, 6, 0.12)', border: '#fde68a', glow: 'rgba(217, 119, 6, 0.2)' },
-                  { primary: '#e11d48', light: 'rgba(225, 29, 72, 0.12)', border: '#fecdd3', glow: 'rgba(225, 29, 72, 0.2)' },
-                  { primary: '#0284c7', light: 'rgba(2, 132, 199, 0.12)', border: '#bae6fd', glow: 'rgba(2, 132, 199, 0.2)' },
-                  { primary: '#9333ea', light: 'rgba(147, 51, 234, 0.12)', border: '#e9d5ff', glow: 'rgba(147, 51, 234, 0.2)' }
-                ];
-                const itemColor = MILESTONE_COLORS[idx % MILESTONE_COLORS.length];
-                const openModal = () => {
-                  setModalAch(ach);
-                  setIsModalOpen(true);
-                };
-
-                return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '40px', position: 'relative', zIndex: 2 }}>
+            {achievements.map((ach, idx) => {
+              const isLeft = idx % 2 === 0;
+              return (
+                <div
+                  key={ach.id}
+                  onClick={() => {
+                    setModalAch(ach);
+                    setIsModalOpen(true);
+                  }}
+                  className={`timeline-item ${isLeft ? 'left' : 'right'}`}
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'flex-start',
+                    width: '100%',
+                    cursor: 'pointer',
+                    position: 'relative'
+                  }}
+                >
+                  {/* Timeline Dot */}
                   <div
-                    key={ach._id || ach.id || idx}
-                    role="button"
-                    tabIndex={0}
-                    aria-label={`View details for ${ach.title}`}
-                    onClick={openModal}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        openModal();
-                      }
-                    }}
-                    className={`timeline-item ${isLeft ? 'left' : 'right'}`}
                     style={{
-                      display: 'flex',
-                      justifyContent: 'flex-start',
-                      width: '100%',
-                      cursor: 'pointer',
-                      position: 'relative'
+                      position: 'absolute',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      top: '24px',
+                      width: '20px',
+                      height: '20px',
+                      borderRadius: '50%',
+                      backgroundColor: '#ffffff',
+                      border: '4px solid var(--secondary)',
+                      boxShadow: '0 0 0 4px rgba(6, 182, 212, 0.15)',
+                      zIndex: 3,
+                      transition: 'all 0.3s ease'
+                    }}
+                    className="timeline-dot"
+                  />
+
+                  {/* Timeline Content Card */}
+                  <div
+                    className="timeline-card-wrapper"
+                    style={{
+                      width: '45%',
+                      marginLeft: isLeft ? '0' : 'auto',
+                      marginRight: isLeft ? 'auto' : '0',
+                      paddingLeft: isLeft ? '0' : '20px',
+                      paddingRight: isLeft ? '20px' : '0'
                     }}
                   >
-                    {/* Timeline Dot */}
                     <div
+                      className="card timeline-card"
                       style={{
-                        position: 'absolute',
-                        left: '50%',
-                        transform: 'translateX(-50%)',
-                        top: '24px',
-                        width: '20px',
-                        height: '20px',
-                        borderRadius: '50%',
                         backgroundColor: '#ffffff',
-                        border: `4px solid ${itemColor.primary}`,
-                        boxShadow: `0 0 0 4px ${itemColor.glow}`,
-                        zIndex: 3,
-                        transition: 'all 0.3s ease'
-                      }}
-                      className="timeline-dot"
-                    />
-
-                    {/* Timeline Content Card */}
-                    <div
-                      className="timeline-card-wrapper"
-                      style={{
-                        width: '45%',
-                        marginLeft: isLeft ? '0' : 'auto',
-                        marginRight: isLeft ? 'auto' : '0',
-                        paddingLeft: isLeft ? '0' : '20px',
-                        paddingRight: isLeft ? '20px' : '0'
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: '16px',
+                        padding: '24px',
+                        boxShadow: 'var(--shadow-sm)',
+                        transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+                        position: 'relative',
+                        display: 'flex',
+                        gap: '16px',
+                        alignItems: 'start'
                       }}
                     >
+                      {/* Card Arrow */}
                       <div
-                        className="card timeline-card"
                         style={{
+                          position: 'absolute',
+                          top: '24px',
+                          [isLeft ? 'right' : 'left']: '-8px',
+                          width: '16px',
+                          height: '16px',
                           backgroundColor: '#ffffff',
-                          border: '1px solid var(--border-subtle)',
-                          borderTop: `4px solid ${itemColor.primary}`,
-                          borderRadius: '16px',
-                          padding: '24px',
-                          boxShadow: `0 4px 18px ${itemColor.glow}`,
-                          transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-                          position: 'relative',
-                          display: 'flex',
-                          gap: '16px',
-                          alignItems: 'start'
+                          borderLeft: isLeft ? 'none' : '1px solid var(--border-subtle)',
+                          borderBottom: isLeft ? 'none' : '1px solid var(--border-subtle)',
+                          borderRight: isLeft ? '1px solid var(--border-subtle)' : 'none',
+                          borderTop: isLeft ? '1px solid var(--border-subtle)' : 'none',
+                          transform: 'rotate(45deg)',
+                          zIndex: 2
                         }}
-                      >
-                        {/* Card Arrow */}
-                        <div
-                          style={{
-                            position: 'absolute',
-                            top: '24px',
-                            [isLeft ? 'right' : 'left']: '-8px',
-                            width: '16px',
-                            height: '16px',
-                            backgroundColor: '#ffffff',
-                            borderLeft: isLeft ? 'none' : '1px solid var(--border-subtle)',
-                            borderBottom: isLeft ? 'none' : '1px solid var(--border-subtle)',
-                            borderRight: isLeft ? '1px solid var(--border-subtle)' : 'none',
-                            borderTop: isLeft ? '1px solid var(--border-subtle)' : 'none',
-                            transform: 'rotate(45deg)',
-                            zIndex: 2
-                          }}
-                          className="timeline-arrow"
-                        />
+                        className="timeline-arrow"
+                      />
 
-                        <div aria-hidden="true" style={{
-                          width: '42px',
-                          height: '42px',
-                          borderRadius: '12px',
-                          backgroundColor: itemColor.light,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          color: itemColor.primary,
-                          flexShrink: 0
+                      <div style={{
+                        width: '40px',
+                        height: '40px',
+                        borderRadius: '50%',
+                        backgroundColor: 'rgba(var(--secondary-rgb), 0.08)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: 'var(--secondary)',
+                        flexShrink: 0
+                      }}>
+                        {renderIcon(ach.iconType, 20, 'var(--secondary)')}
+                      </div>
+
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <span style={{
+                          fontSize: '11px',
+                          fontWeight: '800',
+                          color: 'var(--secondary)',
+                          textTransform: 'uppercase',
+                          letterSpacing: '1px',
+                          display: 'block',
+                          marginBottom: '6px'
                         }}>
-                          {renderIcon(ach.iconType, 20, itemColor.primary)}
-                        </div>
-
-                        <div style={{ minWidth: 0, flex: 1 }}>
-                          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center', marginBottom: '8px' }}>
-                            {ach.category && (
-                              <span style={{
-                                fontSize: '11px',
-                                fontWeight: '800',
-                                color: itemColor.primary,
-                                backgroundColor: itemColor.light,
-                                padding: '3px 8px',
-                                borderRadius: '10px',
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.8px',
-                              }}>
-                                {ach.category}
-                              </span>
-                            )}
-                            {ach.year && (
-                              <span style={{ fontSize: '11.5px', fontWeight: '700', color: '#475569' }}>
-                                {ach.year}
-                              </span>
-                            )}
-                          </div>
-                          <h3 style={{
-                            fontSize: '16px',
-                            color: 'var(--primary)',
-                            fontWeight: '800',
-                            margin: '0 0 8px 0',
-                            lineHeight: '1.4'
-                          }}>
-                            {ach.title}
-                          </h3>
-                          <p style={{
-                            color: '#475569',
-                            fontSize: '13px',
-                            lineHeight: '1.6',
-                            margin: 0,
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                            display: '-webkit-box',
-                            WebkitLineClamp: 2,
-                            WebkitBoxOrient: 'vertical'
-                          }}>
-                            {ach.desc}
-                          </p>
-                          <div style={{
-                            marginTop: '12px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '14px',
-                            flexWrap: 'wrap'
-                          }}>
-                            <span style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              fontSize: '12px',
-                              color: itemColor.primary,
-                              fontWeight: '700'
-                            }}>
-                              Read Details <ArrowRight size={12} aria-hidden="true" />
-                            </span>
-                            {ach.evidenceUrl && (
-                              <a
-                                href={ach.evidenceUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={(e) => e.stopPropagation()}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: '4px',
-                                  fontSize: '12px',
-                                  color: '#0369a1',
-                                  fontWeight: '700',
-                                  textDecoration: 'underline'
-                                }}
-                              >
-                                {ach.evidenceLabel || 'Supporting Record'} <ExternalLink size={11} aria-hidden="true" />
-                              </a>
-                            )}
-                          </div>
+                          {ach.category}
+                        </span>
+                        <h3 style={{
+                          fontSize: '16px',
+                          color: 'var(--primary)',
+                          fontWeight: '800',
+                          margin: '0 0 8px 0',
+                          lineHeight: '1.4'
+                        }}>
+                          {ach.title}
+                        </h3>
+                        <p style={{
+                          color: 'var(--text-muted)',
+                          fontSize: '13px',
+                          lineHeight: '1.6',
+                          margin: 0,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          display: '-webkit-box',
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: 'vertical'
+                        }}>
+                          {ach.desc}
+                        </p>
+                        <div style={{
+                          marginTop: '12px',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                          fontSize: '12px',
+                          color: 'var(--primary)',
+                          fontWeight: '700'
+                        }}>
+                          Read Details <ArrowRight size={12} />
                         </div>
                       </div>
                     </div>
                   </div>
-                );
-              })}
-            </div>
+                </div>
+              );
+            })}
           </div>
-        ) : (
-          <div className="card" style={{ padding: '48px 24px', textAlign: 'center', maxWidth: '640px', margin: '0 auto', backgroundColor: '#ffffff' }}>
-            <Trophy size={36} aria-hidden="true" style={{ color: 'var(--secondary)', marginBottom: '12px', opacity: 0.75 }} />
-            <h3 style={{ fontSize: '19px', fontWeight: '800', color: 'var(--primary)', marginBottom: '8px' }}>
-              Verified Achievement Records Pending Update
-            </h3>
-            <p style={{ color: '#475569', fontSize: '14px', lineHeight: '1.65', marginBottom: '20px' }}>
-              No verified awards or grant records with supporting documentation are published in the database right now. Confirmed laurels and citations added by the branch coordinators will appear here.
-            </p>
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <Link to="/events/past" className="btn btn-primary" style={{ padding: '10px 20px', fontSize: '13.5px' }}>
-                View Past Events
-              </Link>
-              <Link to="/media" className="btn btn-outline" style={{ padding: '10px 20px', fontSize: '13.5px' }}>
-                Research & Newsletters
-              </Link>
-            </div>
-          </div>
-        )}
+        </div>
 
         {/* Student Success Stories & Media Mentions */}
         <div style={{ marginTop: '64px' }}>
@@ -467,72 +367,53 @@ const Achievements = () => {
               Success Narratives
             </span>
             <h2 className="font-serif" style={{ fontSize: '26px', color: 'var(--primary)', marginTop: '10px' }}>Student Breakthrough Stories</h2>
-            <p style={{ color: '#475569', fontSize: '14px', marginTop: '6px' }}>Documented research milestones and verified press mentions</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginTop: '6px' }}>Detailed accounts of research milestones and local press mentions</p>
           </div>
 
-          {successStories.length > 0 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '30px' }}>
-              {successStories.map((item, idx) => (
-                <div key={idx} className="card scroll-reveal fade-up" style={{ padding: '32px', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: '4px solid var(--secondary)', boxShadow: 'var(--shadow-sm)' }}>
-                  <div>
-                    {item.category && (
-                      <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--secondary)', textTransform: 'uppercase', letterSpacing: '0.8px', display: 'block', marginBottom: '8px' }}>
-                        {item.category}
-                      </span>
-                    )}
-                    <h3 style={{ fontSize: '18px', color: 'var(--primary)', margin: '0 0 12px 0', fontWeight: '800' }}>
-                      {item.title}
-                    </h3>
-                    <p style={{ color: '#475569', fontSize: '13.5px', lineHeight: '1.65', margin: '0 0 20px 0' }}>
-                      {item.story}
-                    </p>
-                  </div>
-                  {(item.media || item.evidenceUrl) && (
-                    <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '16px', fontSize: '12.5px', color: '#475569', fontWeight: '600', display: 'flex', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-                      {item.media && <span>Reference: {item.media}</span>}
-                      {item.evidenceUrl && (
-                        <a href={item.evidenceUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--secondary)', fontWeight: '700' }}>
-                          View Source ↗
-                        </a>
-                      )}
-                    </div>
-                  )}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '30px' }}>
+            {successStories.map((item, idx) => (
+              <div key={idx} className="card scroll-reveal fade-up" style={{ padding: '32px', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: '4px solid var(--secondary)', boxShadow: 'var(--shadow-sm)' }}>
+                <div>
+                  <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--secondary)', textTransform: 'uppercase', letterSpacing: '0.8px', display: 'block', marginBottom: '8px' }}>
+                    {item.category}
+                  </span>
+                  <h3 style={{ fontSize: '18px', color: 'var(--primary)', margin: '0 0 12px 0', fontWeight: '800' }}>
+                    {item.title}
+                  </h3>
+                  <p style={{ color: 'var(--text-muted)', fontSize: '13.5px', lineHeight: '1.65', margin: '0 0 20px 0' }}>
+                    {item.story}
+                  </p>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="card" style={{ padding: '32px 24px', textAlign: 'center', maxWidth: '640px', margin: '0 auto', backgroundColor: '#ffffff' }}>
-              <p style={{ color: '#475569', fontSize: '14px', lineHeight: '1.6', margin: 0 }}>
-                No verified student spotlight stories are published yet. Confirmed project outcomes and external references added in branch settings will appear here.
-              </p>
-            </div>
-          )}
+                {item.media && (
+                  <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '16px', fontSize: '12px', color: '#64748b', fontWeight: '600' }}>
+                    📰 {item.media}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
 
       </div>
 
       {/* Achievement Details Modal */}
       {isModalOpen && modalAch && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="achievement-modal-title"
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.65)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            zIndex: 9999,
-            padding: '20px',
-            animation: 'fadeIn 0.2s ease-out'
-          }}
-          onClick={() => setIsModalOpen(false)}
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(15, 23, 42, 0.65)',
+          backdropFilter: 'blur(4px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 9999,
+          padding: '20px',
+          animation: 'fadeIn 0.2s ease-out'
+        }}
+        onClick={() => setIsModalOpen(false)}
         >
           <div style={{
             backgroundColor: '#ffffff',
@@ -554,18 +435,16 @@ const Achievements = () => {
               position: 'relative'
             }}>
               <button
-                type="button"
                 onClick={() => setIsModalOpen(false)}
-                aria-label="Close achievement details modal"
                 style={{
                   position: 'absolute',
                   top: '20px',
                   right: '20px',
-                  background: 'rgba(255, 255, 255, 0.2)',
+                  background: 'rgba(255, 255, 255, 0.15)',
                   border: 'none',
                   borderRadius: '50%',
-                  width: '34px',
-                  height: '34px',
+                  width: '32px',
+                  height: '32px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -575,7 +454,7 @@ const Achievements = () => {
                 }}
                 className="modal-close-btn"
               >
-                <X size={18} aria-hidden="true" />
+                <X size={18} />
               </button>
               <span style={{
                 fontSize: '11px',
@@ -586,15 +465,15 @@ const Achievements = () => {
                 display: 'block',
                 marginBottom: '6px'
               }}>
-                {modalAch.category}{modalAch.year ? ` • ${modalAch.year}` : ''}
+                {modalAch.category}
               </span>
-              <h3 id="achievement-modal-title" style={{ fontSize: '20px', color: '#ffffff', margin: 0, fontWeight: '800', paddingRight: '36px' }}>
+              <h3 style={{ fontSize: '20px', color: '#ffffff', margin: 0, fontWeight: '800', paddingRight: '36px' }}>
                 {modalAch.title}
               </h3>
             </div>
             <div style={{ padding: '32px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '16px', marginBottom: '20px' }}>
-                <div aria-hidden="true" style={{
+                <div style={{
                   width: '48px',
                   height: '48px',
                   borderRadius: '50%',
@@ -607,26 +486,13 @@ const Achievements = () => {
                   {renderIcon(modalAch.iconType, 22, '#02619a')}
                 </div>
                 <div>
-                  <span style={{ fontSize: '13px', color: '#475569', display: 'block' }}>Recognition Category</span>
-                  <strong style={{ fontSize: '14px', color: 'var(--primary)' }}>{modalAch.category || 'Branch Recognition'}</strong>
+                  <span style={{ fontSize: '13px', color: 'var(--text-muted)', display: 'block' }}>Recognition Category</span>
+                  <strong style={{ fontSize: '14px', color: 'var(--primary)' }}>{modalAch.category}</strong>
                 </div>
               </div>
-              <p style={{ color: '#475569', fontSize: '14.5px', lineHeight: '1.7', margin: 0 }}>
+              <p style={{ color: 'var(--text-muted)', fontSize: '14.5px', lineHeight: '1.7', margin: 0 }}>
                 {modalAch.desc}
               </p>
-              {modalAch.evidenceUrl && (
-                <div style={{ marginTop: '20px', paddingTop: '16px', borderTop: '1px solid var(--border-subtle)' }}>
-                  <a
-                    href={modalAch.evidenceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="btn btn-outline"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 18px', fontSize: '13px' }}
-                  >
-                    {modalAch.evidenceLabel || 'View Supporting Evidence'} <ExternalLink size={14} aria-hidden="true" />
-                  </a>
-                </div>
-              )}
             </div>
           </div>
         </div>

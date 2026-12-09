@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Award, Shield, Users, Compass, BookOpen, Target, Landmark, GraduationCap, CheckCircle2, Sparkles, Cpu, Heart, Globe, Calendar, ArrowRight } from 'lucide-react';
+import { Award, Shield, Users, Compass, BookOpen, Target, Landmark, GraduationCap, CheckCircle2, Sparkles, Cpu, Heart, Globe, Calendar, ArrowRight, Layers, Info } from 'lucide-react';
+import { SITE_STATS_META, PORTAL_ABOUT_INFO } from '../data/siteConfig';
+import { useSiteStats } from '../hooks/useSiteStats';
 
 
 // ─── Shared PageHeader ────────────────────────────────────────────────────────
@@ -288,11 +290,11 @@ export const defaultAboutKecSbData = {
     vision: "To cultivate a culture of innovation, foster teamwork, and enhance student capability in research and design through seminars, hands-on workshops, student-led projects, and professional networking."
   },
   stats: [
-    { label: "Student Members", count: "120+" },
-    { label: "Professional Chapters", count: "6" },
-    { label: "Events Conducted", count: "80+" },
-    { label: "Awards Received", count: "15+" },
-    { label: "Years of Impact", count: "10" }
+    { label: "Active Members", count: SITE_STATS_META.defaultStats.members },
+    { label: "Professional Chapters", count: SITE_STATS_META.defaultStats.chapters },
+    { label: "Events Conducted", count: SITE_STATS_META.defaultStats.events },
+    { label: "Recognitions & Awards", count: SITE_STATS_META.defaultStats.awards },
+    { label: "Years of Impact", count: SITE_STATS_META.defaultStats.yearsActive }
   ],
   impact: [
     {
@@ -371,7 +373,7 @@ export const defaultAboutKecSbData = {
     {
       year: "2024",
       title: "Decade of Impact & Expansion",
-      desc: "Expanded to 6 active technical societies, cross-border hackathons, and over 120 registered active members."
+      desc: "Expanded to 6 active technical societies, cross-institution hackathons, and multidisciplinary student branch initiatives."
     }
   ],
   cta: {
@@ -426,6 +428,7 @@ const AnimatedCounter = ({ value, duration = 1500 }) => {
 
 export const IEEEKECSB = () => {
   const [data, setData] = useState(defaultAboutKecSbData);
+  const siteStats = useSiteStats();
 
   useEffect(() => {
     const stored = localStorage.getItem('ieee_about_kec_sb_v1');
@@ -443,6 +446,14 @@ export const IEEEKECSB = () => {
     }
   }, []);
 
+  const unifiedStats = [
+    { label: 'Active Members', count: siteStats.members },
+    { label: 'Technical Societies', count: siteStats.chapters },
+    { label: 'Technical Events', count: siteStats.events },
+    { label: 'Recognitions & Awards', count: siteStats.awards },
+    { label: 'Research Publications', count: siteStats.papers },
+  ];
+
   return (
     <div className="animate-fade-in" style={{ backgroundColor: 'var(--bg-light)', paddingBottom: '90px' }}>
       <PageHeader 
@@ -452,7 +463,7 @@ export const IEEEKECSB = () => {
       
       <div className="container">
         {/* A. Who We Are Section */}
-        <div className="scroll-reveal fade-up" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '32px', alignItems: 'start', marginBottom: '56px' }}>
+        <div className="scroll-reveal fade-up about-who-grid" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: '32px', alignItems: 'start', marginBottom: '56px' }}>
           <div className="card" style={{ padding: '36px', height: '100%', borderTop: '4px solid var(--secondary)' }}>
             <SectionLabel text="Who We Are" />
             <h2 style={{ fontSize: '24px', marginBottom: '16px', color: 'var(--primary)', fontWeight: '800' }}>
@@ -495,29 +506,30 @@ export const IEEEKECSB = () => {
 
         {/* B. Glance Statistics Section */}
         <div style={{ marginBottom: '56px' }}>
-          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+          <div style={{ textAlign: 'center', marginBottom: '28px' }}>
             <SectionLabel text="Branch Numbers" />
-            <h2 className="font-serif" style={{ fontSize: '26px', color: 'var(--primary)', fontWeight: '800', marginTop: '6px' }}>
+            <h2 className="font-serif" style={{ fontSize: '26px', color: 'var(--primary)', fontWeight: '800', marginTop: '6px', marginBottom: '6px' }}>
               IEEE at a Glance
             </h2>
+            <p style={{ fontSize: '12.5px', color: '#475569', fontWeight: '600', margin: 0 }}>
+              {siteStats.asOfLabel}
+            </p>
           </div>
           
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '20px' }}>
-            {data.stats.map((stat, idx) => (
+            {unifiedStats.map((stat, idx) => (
               <div key={idx} className="card scroll-reveal zoom-in" style={{
                 padding: '24px 16px',
                 textAlign: 'center',
-                backgroundColor: 'rgba(255, 255, 255, 0.55)',
-                backdropFilter: 'blur(8px)',
-                WebkitBackdropFilter: 'blur(8px)',
-                border: '1px solid rgba(var(--secondary-rgb), 0.08)',
+                backgroundColor: '#ffffff',
+                border: '1px solid rgba(var(--secondary-rgb), 0.12)',
                 boxShadow: 'var(--shadow-sm)',
                 transition: 'all 0.3s ease'
               }}>
-                <h3 style={{ fontSize: '36px', fontWeight: '850', color: 'var(--secondary)', marginBottom: '6px', background: 'var(--gradient-primary)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+                <h3 style={{ fontSize: '34px', fontWeight: '850', color: 'var(--primary)', marginBottom: '6px' }}>
                   <AnimatedCounter value={stat.count} />
                 </h3>
-                <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: 0, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <p style={{ fontSize: '12.5px', color: '#475569', margin: 0, fontWeight: '700', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   {stat.label}
                 </p>
               </div>
@@ -615,6 +627,54 @@ export const IEEEKECSB = () => {
           </div>
         </div>
 
+        {/* E2. About This Website Portal Section */}
+        <section id="about-portal" style={{ marginBottom: '56px' }}>
+          <div style={{ textAlign: 'center', marginBottom: '28px' }}>
+            <SectionLabel text="Digital Portal" />
+            <h2 className="font-serif" style={{ fontSize: '26px', color: 'var(--primary)', fontWeight: '800', marginTop: '6px', marginBottom: '10px' }}>
+              {PORTAL_ABOUT_INFO.title}
+            </h2>
+            <p style={{ color: '#475569', fontSize: '14.5px', lineHeight: '1.65', maxWidth: '720px', marginInline: 'auto' }}>
+              {PORTAL_ABOUT_INFO.purpose}
+            </p>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
+            <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff', borderTop: '3px solid var(--primary)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                <Users size={18} aria-hidden="true" style={{ color: 'var(--primary)' }} />
+                <h3 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--primary)', margin: 0 }}>Intended Users</h3>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', color: '#475569', fontSize: '13.5px', lineHeight: '1.65' }}>
+                {PORTAL_ABOUT_INFO.intendedUsers.map((u, idx) => (
+                  <li key={idx} style={{ marginBottom: '6px' }}>{u}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff', borderTop: '3px solid var(--secondary)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                <Layers size={18} aria-hidden="true" style={{ color: 'var(--secondary)' }} />
+                <h3 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--primary)', margin: 0 }}>Key Features</h3>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', color: '#475569', fontSize: '13.5px', lineHeight: '1.65' }}>
+                {PORTAL_ABOUT_INFO.features.map((f, idx) => (
+                  <li key={idx} style={{ marginBottom: '6px' }}>{f}</li>
+                ))}
+              </ul>
+            </div>
+            <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff', borderTop: '3px solid var(--accent)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                <Info size={18} aria-hidden="true" style={{ color: 'var(--accent)' }} />
+                <h3 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--primary)', margin: 0 }}>Built With</h3>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', color: '#475569', fontSize: '13.5px', lineHeight: '1.65' }}>
+                {PORTAL_ABOUT_INFO.technologies.map((t, idx) => (
+                  <li key={idx} style={{ marginBottom: '6px' }}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
         {/* F. Call-to-Action Banner */}
         {data.cta && (
           <div className="card scroll-reveal fade-up" style={{
@@ -711,6 +771,9 @@ export const IEEEKECSB = () => {
         }
 
         @media (max-width: 768px) {
+          .about-who-grid {
+            grid-template-columns: 1fr !important;
+          }
           .timeline-container::before {
             left: 16px !important;
             transform: none;

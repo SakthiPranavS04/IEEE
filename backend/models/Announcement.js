@@ -8,6 +8,8 @@ const announcementSchema = mongoose.Schema(
     source: { type: String },
     color: { type: String },
     date: { type: Date, required: true, default: Date.now },
+    expiresAt: { type: Date, default: null },
+    link: { type: String, default: '' },
     isPublished: { type: Boolean, default: true },
     isActive: { type: Boolean, default: true }
   },

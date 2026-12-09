@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, X, Bot, User, Sparkles, RotateCcw, ChevronRight, ExternalLink } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Send, X, Bot, User, Sparkles, RotateCcw } from 'lucide-react';
+import { DEFAULT_MEMBERSHIP_CONFIG, SITE_STATS_META } from '../data/siteConfig';
 
 const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -35,21 +35,13 @@ const Chatbot = () => {
 
     // 1. How to join / Membership
     if (q.includes('join') || q.includes('register') || q.includes('membership') || q.includes('admission') || q.includes('enroll') || q.includes('fee') || q.includes('payment') || q.includes('upi')) {
-      return `### 🌟 Joining KEC IEEE SB (Branch Code: 30041)
+      return `### Joining KEC IEEE SB (Branch Code: 30041)
 
-Joining IEEE opens doors to global innovation and leadership!
-
-**Quick Steps to Register:**
-1. Navigate to our online form: **/request/membership**
-2. Fill in your personal information, department, and roll number.
-3. Complete the registration fee via the provided **UPI QR Code / ID**.
-4. Upload your payment screenshot for immediate verification.
-
-**Exclusive Member Benefits:**
-• Free/discounted access to **IEEE Xplore Digital Library** (4.5M+ papers)
-• Subsidized entry to regional conferences and hands-on bootcamps
-• Leadership positions in Student Chapters & Operational Committees
-• Direct project seed funding through KEC SRC`;
+**Steps to Register:**
+1. Open the online registration page: **/request/membership** (or **/membership**).
+2. Fill in your student profile details, department, and roll number.
+3. Review the configured membership fee (**${DEFAULT_MEMBERSHIP_CONFIG.feeDisplay}**) and UPI QR/ID instructions (confirm current fee with \`ieee@kongu.edu\` if needed).
+4. Enter your UPI Transaction ID, upload your payment receipt (JPG, PNG, WebP, or PDF, up to ${DEFAULT_MEMBERSHIP_CONFIG.maxFileSizeLabel}), review the privacy notice, and submit.`;
     }
 
     // 2. Societies
@@ -85,51 +77,38 @@ Our executive committee is structured in a clear hierarchical order:
 
     // 4. Events / Hackathons / Workshops
     if (q.includes('event') || q.includes('workshop') || q.includes('hackathon') || q.includes('past') || q.includes('upcoming') || q.includes('symposium') || q.includes('bootcamp')) {
-      return `### 📅 Events & Technical Workshops
+      return `### Events & Technical Activities
 
-KEC IEEE SB conducts 70+ technical activities each academic year:
+KEC IEEE Student Branch has recorded **${SITE_STATS_META.defaultStats.events}** events across its ${SITE_STATS_META.defaultStats.societies} student chapters/affinity groups (${SITE_STATS_META.asOfLabel}).
 
-• **Upcoming Events**: Hands-on bootcamps on Generative AI, Antenna fabrication workshops, and IoT prototyping drives.
-• **Flagship Events**: TechSummit, GreenTech Hackathon, IEEEXtreme 24hr programming challenge.
-• **Past Events Gallery**: All event recaps, certificates, and slide decks are permanently documented.
-
-🔗 *Visit our **Events** page to register for upcoming sessions or view past event highlights!*`;
+• Visit the **Events** page (/events) to check live upcoming schedules, category filters, and completed event recaps.`;
     }
 
     // 5. Research Cell (KEC SRC) / Papers
     if (q.includes('src') || q.includes('research') || q.includes('paper') || q.includes('project') || q.includes('publish') || q.includes('patent') || q.includes('fund')) {
-      return `### 🔬 KEC Students Research Cell (SRC)
+      return `### Research & Technical Publications
 
-The **Students Research Cell** is a dedicated innovation wing supporting student makers:
-
-• **Seed Grants**: Up to ₹10,000 for hardware prototypes and experimental testbeds.
-• **Faculty Mentorship**: Guidance from senior professors for publishing in Scopus / IEEE indexed conferences.
-• **Lab Infrastructure**: 24/7 access to high-performance computing (HPC) and simulation toolkits.
-• **Past Success**: Our student teams have received IEEE SPS Travel Grants to present research in South Korea!`;
+• The branch highlights student technical papers and society projects (${SITE_STATS_META.defaultStats.papers} featured research papers in branch records).
+• Visit **Media → Research Papers** (/media/research) or **Societies** to explore current society activities and contact faculty coordinators.`;
     }
 
     // 6. Branch Code & College Details
     if (q.includes('branch code') || q.includes('code') || q.includes('college') || q.includes('kongu') || q.includes('kec') || q.includes('section') || q.includes('madras')) {
-      return `### 🏫 KEC IEEE SB & College Information
+      return `### KEC IEEE SB & College Information
 
 • **Student Branch Code**: **30041**
 • **Section**: IEEE Madras Section (Region 10 - Asia Pacific)
-• **Chartered**: Since 2015 with over a decade of technical excellence
-• **Institution**: Kongu Engineering College (Autonomous), NAAC A++ Accredited
-• **Location**: Perundurai, Erode - 638060, Tamil Nadu, India.`;
+• **Institution**: Kongu Engineering College (Autonomous), Perundurai, Erode - 638060, Tamil Nadu, India.`;
     }
 
     // 7. Contact Details
     if (q.includes('contact') || q.includes('email') || q.includes('phone') || q.includes('address') || q.includes('location') || q.includes('reach') || q.includes('help') || q.includes('insta')) {
-      return `### 📞 Contact & Social Connect
+      return `### Contact Details
 
-Feel free to get in touch with our team:
-
-• **Email**: [ieee@kongu.edu](mailto:ieee@kongu.edu)
-• **Phone**: +91 4294 226555
-• **Instagram**: [@ieee_kec_sb](https://www.instagram.com/ieee_kec_sb/)
-• **LinkedIn**: [KEC IEEE Student Branch](https://www.linkedin.com/company/ieee-kec-sb/)
-• **Campus Address**: IEEE Student Branch Office, Kongu Engineering College Campus, Perundurai, Erode - 638060.`;
+• **Email**: ieee@kongu.edu
+• **Phone**: +91 4294 226555 / 226666
+• **Campus Address**: IEEE Student Branch Office, Department of Electrical & Electronics Engineering, Kongu Engineering College Campus, Perundurai, Erode - 638060.
+• Visit **/contact** to submit an online inquiry.`;
     }
 
     // 8. Greetings
@@ -187,11 +166,24 @@ Feel free to click any of the suggestion chips below!`;
     }
   }, [messages, isTyping]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setIsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
+
   return (
     <div style={{ zIndex: 9999, position: 'relative' }}>
       {/* Floating Trigger Button */}
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
+        aria-label={isOpen ? 'Close KEC IEEE Assistant chat' : 'Open KEC IEEE Assistant chat'}
+        aria-expanded={isOpen}
+        aria-controls="kec-ieee-chatbot-panel"
         style={{
           position: 'fixed',
           bottom: '28px',
@@ -213,12 +205,16 @@ Feel free to click any of the suggestion chips below!`;
         className={`chatbot-trigger ${isOpen ? 'active' : ''}`}
         title="Chat with KEC IEEE Assistant"
       >
-        {isOpen ? <X size={24} /> : <Bot size={24} className="bubble-icon" />}
+        {isOpen ? <X size={24} aria-hidden="true" /> : <Bot size={24} className="bubble-icon" aria-hidden="true" />}
       </button>
 
       {/* Chat Window Panel */}
       {isOpen && (
-        <div style={{
+        <div
+          id="kec-ieee-chatbot-panel"
+          role="dialog"
+          aria-label="KEC IEEE Assistant chat"
+          style={{
           position: 'fixed',
           bottom: '96px',
           right: '28px',
@@ -281,12 +277,14 @@ Feel free to click any of the suggestion chips below!`;
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <button
+                type="button"
                 onClick={clearChat}
+                aria-label="Reset conversation"
                 title="Reset conversation"
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: 'rgba(255, 255, 255, 0.75)',
+                  color: 'rgba(255, 255, 255, 0.85)',
                   cursor: 'pointer',
                   padding: '6px',
                   borderRadius: '6px',
@@ -295,15 +293,17 @@ Feel free to click any of the suggestion chips below!`;
                 }}
                 className="chat-header-btn"
               >
-                <RotateCcw size={15} />
+                <RotateCcw size={15} aria-hidden="true" />
               </button>
               <button
+                type="button"
                 onClick={() => setIsOpen(false)}
+                aria-label="Close chat"
                 title="Close chat"
                 style={{
                   background: 'transparent',
                   border: 'none',
-                  color: 'rgba(255, 255, 255, 0.75)',
+                  color: 'rgba(255, 255, 255, 0.85)',
                   cursor: 'pointer',
                   padding: '6px',
                   borderRadius: '6px',
@@ -312,7 +312,7 @@ Feel free to click any of the suggestion chips below!`;
                 }}
                 className="chat-header-btn"
               >
-                <X size={18} />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
           </div>
@@ -472,7 +472,9 @@ Feel free to click any of the suggestion chips below!`;
             alignItems: 'center',
             gap: '8px'
           }}>
+            <label htmlFor="chatbot-message-input" className="sr-only">Ask a question about KEC IEEE Student Branch</label>
             <input
+              id="chatbot-message-input"
               type="text"
               placeholder="Ask anything about KEC IEEE SB..."
               value={inputValue}
@@ -493,7 +495,9 @@ Feel free to click any of the suggestion chips below!`;
               className="chat-input-focus"
             />
             <button
+              type="button"
               onClick={() => handleSend(inputValue)}
+              aria-label="Send message"
               style={{
                 width: '36px',
                 height: '36px',
@@ -510,7 +514,7 @@ Feel free to click any of the suggestion chips below!`;
               }}
               className="chat-send-btn-hover"
             >
-              <Send size={15} style={{ marginLeft: '2px' }} />
+              <Send size={15} style={{ marginLeft: '2px' }} aria-hidden="true" />
             </button>
           </div>
         </div>

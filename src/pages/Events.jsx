@@ -1,12 +1,23 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { Calendar, MapPin, Clock, ExternalLink, CheckCircle2, Sparkles, Quote, ChevronLeft, ChevronRight } from 'lucide-react';
+import API from '../services/api';
+import { Calendar, MapPin, Clock, ExternalLink, CheckCircle2, Sparkles, Quote, ChevronLeft, ChevronRight, RefreshCw, AlertCircle, ArrowRight } from 'lucide-react';
+import {
+  parseEventDate,
+  isEventCompleted,
+  isEventNear,
+  isValidEvent,
+  isPlaceholderText,
+  sanitizeRegistrationLink,
+  isVerifiedTestimonial,
+} from '../utils/contentUtils';
+import { useSiteStats } from '../hooks/useSiteStats';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #0a385b 0%, #0369a1 50%, #0f172a 100%)',
     color: '#ffffff',
-    padding: '70px 0',
+    padding: '75px 0',
     textAlign: 'center',
     marginBottom: '40px',
     position: 'relative',
@@ -22,16 +33,39 @@ const PageHeader = ({ title, subtitle }) => (
       background: 'var(--gradient-colorful)',
       zIndex: 2
     }} />
+
+    {/* Floating Animated Geometric Objects */}
     <div style={{
-      position: 'absolute', top: '-10%', right: '-8%',
-      width: '320px', height: '320px', borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(var(--secondary-rgb), 0.12) 0%, transparent 70%)', pointerEvents: 'none'
+      position: 'absolute', top: '15%', left: '8%',
+      width: '45px', height: '45px', borderRadius: '12px',
+      border: '2px solid rgba(56, 189, 248, 0.3)',
+      animation: 'float-slow-1 7s infinite ease-in-out',
+      pointerEvents: 'none'
     }} />
     <div style={{
-      position: 'absolute', bottom: '-20%', left: '-5%',
-      width: '260px', height: '260px', borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(6, 182, 212, 0.12) 0%, transparent 70%)', pointerEvents: 'none'
+      position: 'absolute', top: '25%', right: '12%',
+      width: '60px', height: '60px', borderRadius: '50%',
+      border: '2px dashed rgba(244, 63, 94, 0.25)',
+      animation: 'float-slow-2 9s infinite ease-in-out',
+      pointerEvents: 'none'
     }} />
+    <div style={{
+      position: 'absolute', bottom: '20%', left: '20%',
+      width: '30px', height: '30px', borderRadius: '6px',
+      backgroundColor: 'rgba(139, 92, 246, 0.15)',
+      transform: 'rotate(45deg)',
+      animation: 'float-slow-3 8s infinite ease-in-out',
+      pointerEvents: 'none'
+    }} />
+    <div style={{
+      position: 'absolute', bottom: '30%', right: '25%',
+      width: '16px', height: '16px', borderRadius: '50%',
+      backgroundColor: 'rgba(6, 182, 212, 0.4)',
+      boxShadow: '0 0 12px rgba(6, 182, 212, 0.6)',
+      animation: 'float-slow-1 6s infinite ease-in-out',
+      pointerEvents: 'none'
+    }} />
+
     <div className="container" style={{ position: 'relative', zIndex: 1 }}>
       <h1 className="font-serif" style={{ fontSize: '38px', color: '#ffffff', marginBottom: '12px', fontWeight: '800' }}>
         {title}
@@ -42,14 +76,53 @@ const PageHeader = ({ title, subtitle }) => (
         </p>
       )}
     </div>
+
     {/* Decorative Wave Bottom */}
     <div style={{ position: 'absolute', bottom: 0, left: 0, width: '100%', overflow: 'hidden', lineHeight: 0, transform: 'translateY(1px)', zIndex: 2 }}>
       <svg viewBox="0 0 1200 120" preserveAspectRatio="none" style={{ position: 'relative', display: 'block', width: 'calc(100% + 1.3px)', height: '40px' }}>
         <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V95.8C59.71,118,152.47,101.4,227.14,83.56,258.14,76.22,290.41,68.22,321.39,56.44Z" fill="var(--bg-light)"></path>
       </svg>
     </div>
+
+    <style>{`
+      @keyframes float-slow-1 {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-14px) rotate(25deg); }
+      }
+      @keyframes float-slow-2 {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(16px) rotate(-35deg); }
+      }
+      @keyframes float-slow-3 {
+        0%, 100% { transform: translateY(0px) rotate(45deg); }
+        50% { transform: translateY(-10px) rotate(90deg); }
+      }
+    `}</style>
   </div>
 );
+
+const getSocietyHashtag = (evt) => {
+  const text = `${evt.society || ''} ${evt.title || ''} ${evt.description || ''} ${evt.desc || ''} ${evt.tag || ''}`.toLowerCase();
+  if (text.includes('antenna') || text.includes('ap-s') || text.includes('aps') || text.includes('rf') || text.includes('propagation')) {
+    return { name: '#APS', label: 'Antennas & Propagation', bg: '#eff6ff', color: '#1e3a8a', border: '#bfdbfe' };
+  }
+  if (text.includes('computer') || text.includes('cs') || text.includes('code') || text.includes('software') || text.includes('ai') || text.includes('hackathon') || text.includes('flutter')) {
+    return { name: '#ComputerSociety', label: 'Computer Society', bg: '#fff7ed', color: '#c2410c', border: '#fed7aa' };
+  }
+  if (text.includes('wie') || text.includes('women') || text.includes('girl')) {
+    return { name: '#WIE', label: 'Women in Engineering', bg: '#fdf2f8', color: '#9d174d', border: '#fbcfe8' };
+  }
+  if (text.includes('robot') || text.includes('ras') || text.includes('automation') || text.includes('arduino') || text.includes('iot')) {
+    return { name: '#RAS', label: 'Robotics & Automation', bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' };
+  }
+  if (text.includes('power') || text.includes('pes') || text.includes('energy') || text.includes('solar') || text.includes('grid')) {
+    return { name: '#PES', label: 'Power & Energy', bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' };
+  }
+  if (text.includes('comsoc') || text.includes('communication') || text.includes('5g') || text.includes('network')) {
+    return { name: '#ComSoc', label: 'Communications Society', bg: '#f0f9ff', color: '#0369a1', border: '#bae6fd' };
+  }
+  return { name: '#KECIEEESB', label: 'KEC IEEE SB', bg: '#f8fafc', color: '#0284c7', border: '#cbd5e1' };
+};
 
 const TAG_COLORS = {
   'Workshop':      { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
@@ -64,62 +137,9 @@ const TAG_COLORS = {
 const getTagStyle = (tag) => TAG_COLORS[tag] || { bg: 'var(--accent-light)', color: 'var(--primary)', border: '#c3d9ea' };
 
 const Events = () => {
-  const isEventCompleted = (dateStr) => {
-    try {
-      const today = new Date("2026-06-04");
-      let normalized = dateStr;
-      if (normalized.includes('-')) {
-        const parts = normalized.split('-');
-        const yearMatch = normalized.match(/\d{4}/);
-        const year = yearMatch ? yearMatch[0] : "2026";
-        const dayMatch = parts[1].match(/\d+/);
-        const monthMatch = normalized.match(/[a-zA-Z]+/);
-        if (dayMatch && monthMatch) {
-          normalized = `${monthMatch[0]} ${dayMatch[0]}, ${year}`;
-        }
-      } else {
-        const words = normalized.trim().split(/\s+/);
-        if (words.length === 2) {
-          normalized = `${words[0]} 28, ${words[1]}`;
-        }
-      }
-      const parsedDate = new Date(normalized);
-      return parsedDate < today;
-    } catch (e) {
-      return false;
-    }
-  };
-
-  const isEventNear = (dateStr) => {
-    try {
-      const today = new Date("2026-06-04");
-      let normalized = dateStr;
-      if (normalized.includes('-')) {
-        const parts = normalized.split('-');
-        const yearMatch = normalized.match(/\d{4}/);
-        const year = yearMatch ? yearMatch[0] : "2026";
-        const dayMatch = parts[0].match(/\d+/);
-        const monthMatch = normalized.match(/[a-zA-Z]+/);
-        if (dayMatch && monthMatch) {
-          normalized = `${monthMatch[0]} ${dayMatch[0]}, ${year}`;
-        }
-      } else {
-        const words = normalized.trim().split(/\s+/);
-        if (words.length === 2) {
-          normalized = `${words[0]} 28, ${words[1]}`;
-        }
-      }
-      const parsedDate = new Date(normalized);
-      const diffTime = parsedDate - today;
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays >= 0 && diffDays <= 10;
-    } catch (e) {
-      return false;
-    }
-  };
-
   const location = useLocation();
   const isUpcoming = location.pathname.includes('/upcoming');
+  const siteStats = useSiteStats();
 
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [pastEvents, setPastEvents] = useState([]);
@@ -129,135 +149,65 @@ const Events = () => {
     setShowAll(false);
   }, [isUpcoming]);
 
-  useEffect(() => {
-    const defaultUpcoming = [
-      {
-        id: 1,
-        title: "Hands-on Workshop: Flutter Application Development",
-        desc: "Learn to build cross-platform mobile applications from scratch. Topics include widgets, state management, and API integration. Open to all branches.",
-        date: "June 12, 2026",
-        time: "09:00 AM - 04:30 PM",
-        venue: "Advanced Computing Lab, KEC",
-        tag: "Workshop",
-        link: "https://forms.gle/mockregister"
-      },
-      {
-        id: 2,
-        title: "GreenTech Hackathon 2026",
-        desc: "A 24-hour national hackathon challenging student groups to solve sustainability problems using hardware prototypes or intelligent software.",
-        date: "June 26-27, 2026",
-        time: "Starting 10:00 AM",
-        venue: "KEC Technology Business Incubator",
-        tag: "Hackathon",
-        link: "https://forms.gle/mockregister"
-      },
-      {
-        id: 3,
-        title: "IEEE Membership Awareness Drive",
-        desc: "Learn about the benefits of IEEE student membership, research databases access, grants, societies, and international networking events.",
-        date: "July 03, 2026",
-        time: "02:00 PM - 04:00 PM",
-        venue: "Seminar Hall, CSE Dept, KEC",
-        tag: "Seminar",
-        link: "https://forms.gle/mockregister"
-      }
-    ];
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-    const defaultPast = [
-      {
-        id: 101,
-        title: "Workshop on Digital Signal Processing & IoT",
-        desc: "A 3-day practical bootcamp focusing on capturing and processing real-time sensor waveforms using ESP32 and DSP filtering algorithms.",
-        date: "May 18, 2026",
-        venue: "DSP Lab, ECE Dept, KEC",
-        tag: "SPS Chapter",
-        highlights: "50+ participants built smart ECG filter prototypes.",
-        isHighlighted: true,
-        highlightOrder: 1,
-        highlightDescription: "A 3-day practical bootcamp focusing on capturing and processing real-time sensor waveforms using ESP32 and DSP filtering algorithms. 50+ participants built smart ECG filter prototypes.",
-        highlightImage: null,
-        highlightTheme: "Purple"
-      },
-      {
-        id: 102,
-        title: "WIE CodeQuest: Coding Bootcamp for Girls",
-        desc: "A bootcamp dedicated to teaching web building, database structure, and frontend hosting to young female engineers.",
-        date: "April 24, 2026",
-        venue: "Internet Lab, KEC",
-        tag: "WIE Group",
-        highlights: "Participated by 80 girls, 5 projects were selected for incubation support.",
-        isHighlighted: true,
-        highlightOrder: 2,
-        highlightDescription: "A bootcamp dedicated to teaching web building, database structure, and frontend hosting to young female engineers. Participated by 80 girls, 5 projects were selected for incubation support.",
-        highlightImage: null,
-        highlightTheme: "Cyan"
-      },
-      {
-        id: 103,
-        title: "National Conference on Computing & Communication (NCCC 2026)",
-        desc: "Flagship paper presentation event featuring research papers from student groups across the region, judged by Anna University faculty.",
-        date: "March 15, 2026",
-        venue: "Maharaja Auditorium, KEC",
-        tag: "Conference",
-        highlights: "30+ research papers published in local IEEE digital archives.",
-        isHighlighted: true,
-        highlightOrder: 3,
-        highlightDescription: "Flagship paper presentation event featuring research papers from student groups across the region, judged by Anna University faculty. 30+ research papers published in local IEEE digital archives.",
-        highlightImage: null,
-        highlightTheme: "IEEE Blue"
-      },
-      {
-        id: 104,
-        title: "Guest Lecture: Opportunities in Edge AI & TinyML",
-        desc: "A seminar on running micro neural-network models directly on resource-constrained microcontrollers.",
-        date: "February 12, 2026",
-        venue: "Mechanical Dept Seminar Hall, KEC",
-        tag: "Guest Lecture",
-        highlights: "Delivered by senior R&D engineer from Intel India.",
-        isHighlighted: false,
-        highlightOrder: 4,
-        highlightDescription: "A seminar on running micro neural-network models directly on resource-constrained microcontrollers. Delivered by senior R&D engineer from Intel India.",
-        highlightImage: null,
-        highlightTheme: "Green"
-      }
-    ];
+  const fetchEvents = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetch(`${API}/events`);
+      if (!response.ok) throw new Error(`Server returned status ${response.status}`);
 
-    const storedUpcoming = localStorage.getItem('ieee_events_upcoming');
-    if (storedUpcoming) {
-      setUpcomingEvents(JSON.parse(storedUpcoming));
-    } else {
-      localStorage.setItem('ieee_events_upcoming', JSON.stringify(defaultUpcoming));
-      setUpcomingEvents(defaultUpcoming);
-    }
+      const data = await response.json();
+      const eventsArray = Array.isArray(data) ? data : (data.events || []);
 
-    const storedPast = localStorage.getItem('ieee_events_past');
-    if (storedPast) {
-      setPastEvents(JSON.parse(storedPast));
-    } else {
-      localStorage.setItem('ieee_events_past', JSON.stringify(defaultPast));
-      setPastEvents(defaultPast);
+      // Filter out unpublished or placeholder/test events (e.g., "FHGJHY")
+      const validEvents = eventsArray.filter(isValidEvent);
+
+      const upcoming = [];
+      const past = [];
+
+      validEvents.forEach((evt) => {
+        if (isEventCompleted(evt.date, evt)) {
+          past.push(evt);
+        } else {
+          upcoming.push(evt);
+        }
+      });
+
+      // Sort upcoming soonest first; sort past most recent first
+      upcoming.sort((a, b) => {
+        const da = parseEventDate(a.date, 'start')?.getTime() ?? Number.MAX_SAFE_INTEGER;
+        const db = parseEventDate(b.date, 'start')?.getTime() ?? Number.MAX_SAFE_INTEGER;
+        return da - db;
+      });
+      past.sort((a, b) => {
+        const da = parseEventDate(a.date, 'end')?.getTime() ?? 0;
+        const db = parseEventDate(b.date, 'end')?.getTime() ?? 0;
+        return db - da;
+      });
+
+      setUpcomingEvents(upcoming);
+      setPastEvents(past);
+    } catch (err) {
+      setError(err.message || 'Unable to reach the events service.');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
-  const defaultEventsStats = [
-    { label: "Total Events Conducted", count: "80+" },
-    { label: "Technical Workshops", count: "45" },
-    { label: "Hackathons Conducted", count: "15" },
-    { label: "Total Participants", count: "3000+" }
-  ];
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
 
   const [selectedTag, setSelectedTag] = useState('All');
-  const [eventsStats, setEventsStats] = useState(defaultEventsStats);
   const [currentHighlightIdx, setCurrentHighlightIdx] = useState(0);
+  const [highlightItems, setHighlightItems] = useState([]);
 
-  const highlightItems = [
-    { quote: "The Edge AI seminar gave me the exact code model I needed to deploy on my final year Arduino project.", student: "Abirami R.", role: "IV Year CSE" },
-    { quote: "Flutter bootcamp was extremely hands-on. We deployed a live app to our devices by the end of the day.", student: "Gautham V.", role: "III Year IT" },
-    { quote: "Winning the GreenTech expo provided us with ₹10,000 seed funding and SRC incubation office workspace.", student: "Vijay R.", role: "IV Year ECE" }
-  ];
   const [eventPhilosophy, setEventPhilosophy] = useState({
     title: "Learn, Create & Collaborate",
-    description: "At IEEE KEC SB, our events are designed around practical engineering experience. We bridge the gap between academic theory and active technology deployment through hands-on hackathons, research publications, and peer-to-peer programming."
+    description: "At IEEE KEC SB, our events focus on practical engineering experience—connecting academic foundations with workshops, hackathons, technical talks, and peer collaboration."
   });
 
   useEffect(() => {
@@ -265,27 +215,49 @@ const Events = () => {
   }, [isUpcoming]);
 
   useEffect(() => {
-    const storedStats = localStorage.getItem('ieee_events_stats_v1');
-    if (storedStats) {
-      setEventsStats(JSON.parse(storedStats));
-    } else {
-      localStorage.setItem('ieee_events_stats_v1', JSON.stringify(defaultEventsStats));
-    }
+    const fetchSettings = async () => {
+      try {
+        const response = await fetch(`${API}/settings`);
+        if (response.ok) {
+          const settings = await response.json();
+          const getVal = (key) => {
+            const s = settings.find(s => s.key === key);
+            return s ? s.value : null;
+          };
 
-    const storedPhilosophy = localStorage.getItem('ieee_events_philosophy_v1');
-    if (storedPhilosophy) {
-      setEventPhilosophy(JSON.parse(storedPhilosophy));
-    } else {
-      localStorage.setItem('ieee_events_philosophy_v1', JSON.stringify({
-        title: "Learn, Create & Collaborate",
-        description: "At IEEE KEC SB, our events are designed around practical engineering experience. We bridge the gap between academic theory and active technology deployment through hands-on hackathons, research publications, and peer-to-peer programming."
-      }));
-    }
+          const philosophy = getVal('ieee_events_philosophy_v1');
+          if (philosophy) {
+            try {
+              const parsed = typeof philosophy === 'string' ? JSON.parse(philosophy) : philosophy;
+              if (parsed && parsed.title && !isPlaceholderText(parsed.title)) {
+                setEventPhilosophy(parsed);
+              }
+            } catch {}
+          }
+
+          const rawHighlights = getVal('ieee_event_highlights_v1');
+          if (rawHighlights) {
+            try {
+              const parsed = typeof rawHighlights === 'string' ? JSON.parse(rawHighlights) : rawHighlights;
+              if (Array.isArray(parsed)) {
+                setHighlightItems(parsed.filter(isVerifiedTestimonial));
+              }
+            } catch {}
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load event settings', err);
+      }
+    };
+    fetchSettings();
   }, []);
 
   const currentEvents = isUpcoming ? upcomingEvents : pastEvents;
-  const filteredEvents = currentEvents;
-  const displayedEvents = showAll ? filteredEvents : filteredEvents.slice(0, 3);
+  const availableTags = ['All', ...Array.from(new Set(currentEvents.map(e => (e.tag || '').trim()).filter(Boolean)))];
+  const filteredEvents = selectedTag === 'All'
+    ? currentEvents
+    : currentEvents.filter(e => (e.tag || '').trim().toLowerCase() === selectedTag.toLowerCase());
+  const displayedEvents = showAll ? filteredEvents : filteredEvents.slice(0, 6);
 
   return (
     <div className="animate-fade-in" style={{ backgroundColor: 'var(--bg-light)', paddingBottom: '90px', minHeight: '60vh' }}>
@@ -300,8 +272,8 @@ const Events = () => {
 
       <div className="container">
 
-        {/* Toggle Tabs */}
-        <div style={{ display: 'flex', gap: '12px', marginBottom: '28px', justifyContent: 'center' }}>
+        {/* Toggle Tabs & Explore Societies Button */}
+        <div style={{ display: 'flex', gap: '12px', marginBottom: '28px', justifyContent: 'center', flexWrap: 'wrap', alignItems: 'center' }}>
           {[
             { to: '/events/upcoming', label: 'Upcoming Events', active: isUpcoming },
             { to: '/events/past',     label: 'Past Events',     active: !isUpcoming },
@@ -329,6 +301,28 @@ const Events = () => {
               {label}
             </Link>
           ))}
+          <Link
+            to="/execomm/ap-s"
+            style={{
+              padding: '10px 24px',
+              fontSize: '14px',
+              fontWeight: '700',
+              borderRadius: '30px',
+              textDecoration: 'none',
+              cursor: 'pointer',
+              letterSpacing: '0.3px',
+              transition: 'all 0.25s ease',
+              background: '#ffffff',
+              color: '#0284c7',
+              border: '1.5px solid #0284c7',
+              boxShadow: '0 2px 8px rgba(2, 132, 199, 0.15)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            Explore Societies ↗
+          </Link>
         </div>
 
 
@@ -366,8 +360,9 @@ const Events = () => {
             </p>
           </div>
 
-          {filteredEvents.length > 3 && (
+          {filteredEvents.length > 6 && (
             <button
+              type="button"
               onClick={() => setShowAll(!showAll)}
               style={{
                 padding: '10px 22px',
@@ -383,26 +378,112 @@ const Events = () => {
               }}
               className="view-all-btn"
             >
-              {showAll ? 'Show Less' : 'View All Events'}
+              {showAll ? 'Show Less' : `View All (${filteredEvents.length})`}
             </button>
           )}
         </div>
 
+        {/* Unified branch summary bar + Category Filter */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px',
+          marginBottom: '24px',
+          padding: '12px 16px',
+          backgroundColor: '#ffffff',
+          borderRadius: '12px',
+          border: '1px solid var(--border-subtle)'
+        }}>
+          <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }} role="group" aria-label="Filter events by category">
+            {availableTags.map(tag => {
+              const active = selectedTag === tag;
+              return (
+                <button
+                  key={tag}
+                  type="button"
+                  onClick={() => { setSelectedTag(tag); setShowAll(false); }}
+                  aria-pressed={active}
+                  style={{
+                    padding: '6px 14px',
+                    fontSize: '12.5px',
+                    fontWeight: '700',
+                    borderRadius: '20px',
+                    border: active ? 'none' : '1px solid var(--border-subtle)',
+                    cursor: 'pointer',
+                    background: active ? 'var(--gradient-colorful)' : '#f8fafc',
+                    color: active ? '#ffffff' : '#475569',
+                    transition: 'all 0.2s ease'
+                  }}
+                >
+                  {tag}
+                </button>
+              );
+            })}
+          </div>
+          <span style={{ fontSize: '12px', color: '#475569', fontWeight: '600' }}>
+            Branch record: <strong>{siteStats.events}</strong> technical events • {siteStats.asOfLabel}
+          </span>
+        </div>
+
         {/* Event Cards Grid */}
-        {filteredEvents.length > 0 ? (
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '48px 20px' }} role="status" aria-live="polite">
+            <div style={{ width: '40px', height: '40px', border: '3px solid #e2e8f0', borderTop: '3px solid var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto' }} />
+            <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+            <p style={{ marginTop: '16px', color: 'var(--text-muted)', fontWeight: '600' }}>Loading KEC IEEE SB events...</p>
+          </div>
+        ) : error ? (
+          <div className="card" role="alert" style={{ padding: '48px 24px', textAlign: 'center', maxWidth: '640px', margin: '0 auto', backgroundColor: '#ffffff' }}>
+            <div style={{ width: '56px', height: '56px', borderRadius: '50%', backgroundColor: '#fef2f2', color: '#dc2626', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+              <AlertCircle size={28} aria-hidden="true" />
+            </div>
+            <h3 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--primary)', marginBottom: '8px' }}>
+              Unable to Load Events Right Now
+            </h3>
+            <p style={{ color: 'var(--text-muted)', fontSize: '14px', lineHeight: '1.6', marginBottom: '20px' }}>
+              We could not retrieve the latest event schedule from the server ({error}). Please try again in a moment or reach out to our team.
+            </p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={fetchEvents}
+                className="btn btn-primary"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '10px 22px', fontSize: '13.5px' }}
+              >
+                <RefreshCw size={15} aria-hidden="true" /> Try Again
+              </button>
+              <Link
+                to="/contact"
+                className="btn btn-outline"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '10px 22px', fontSize: '13.5px' }}
+              >
+                Contact Branch
+              </Link>
+            </div>
+          </div>
+        ) : filteredEvents.length > 0 ? (
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
             gap: '28px'
           }}>
             {displayedEvents.map((evt, idx) => {
-              const isPast = isEventCompleted(evt.date);
+              const isPast = isEventCompleted(evt.date, evt);
               const isNear = isEventNear(evt.date);
               const shouldShowNewBadge = !isPast && (evt.showNewBadge || isNear);
               const tagStyle = getTagStyle(evt.tag);
+              const hashtag = getSocietyHashtag(evt);
+              const eventImage = evt.banner || evt.highlightImage;
+              const regLink = sanitizeRegistrationLink(evt.link);
+              const descriptionText = (evt.description || evt.desc || '').trim();
+              const venueText = (evt.location || evt.venue || '').trim();
+              const highlightNote = (evt.highlights || '').trim();
+
               return (
-                <div
-                  key={idx}
+                <article
+                  key={evt._id || evt.id || idx}
                   className="card event-card"
                   style={{
                     position: 'relative',
@@ -410,7 +491,7 @@ const Events = () => {
                     flexDirection: 'column',
                     justifyContent: 'space-between',
                     height: '100%',
-                    opacity: isPast ? 0.82 : 1,
+                    opacity: isPast ? 0.92 : 1,
                     backgroundColor: '#ffffff',
                     border: '1px solid var(--border-subtle)',
                     transition: 'all 0.3s ease',
@@ -426,8 +507,8 @@ const Events = () => {
                       right: '12px',
                       zIndex: 3,
                       filter: 'drop-shadow(0 2px 6px rgba(239, 68, 68, 0.45))',
-                    }} className="new-badge-pulse">
-                      <svg viewBox="0 0 100 100" width="38" height="38">
+                    }} className="new-badge-pulse" aria-label="Starting soon">
+                      <svg viewBox="0 0 100 100" width="38" height="38" aria-hidden="true">
                         <path d="M 50 5 L 62 18 L 79 12 L 82 30 L 98 33 L 90 50 L 98 67 L 82 70 L 79 88 L 62 82 L 50 95 L 38 82 L 21 88 L 18 70 L 2 67 L 10 50 L 2 33 L 18 30 L 21 12 L 38 18 Z" fill="#ef4444" />
                         <text x="50" y="55" fill="white" fontSize="16" fontWeight="900" textAnchor="middle" transform="rotate(-15 50 55)">NEW</text>
                       </svg>
@@ -437,36 +518,68 @@ const Events = () => {
                   <div style={{
                     height: '4px',
                     background: isPast
-                      ? 'linear-gradient(90deg, #cbd5e1 0%, #94a3b8 100%)'
+                      ? 'linear-gradient(90deg, #94a3b8 0%, #64748b 100%)'
                       : 'var(--gradient-colorful)'
                   }} />
 
+                  {/* Optional Event Banner Image */}
+                  {eventImage && (
+                    <div style={{ width: '100%', height: '165px', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
+                      <img
+                        src={eventImage}
+                        alt={`${evt.title} event banner`}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                        onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }}
+                      />
+                    </div>
+                  )}
+
                   <div style={{ padding: '28px', display: 'flex', flexDirection: 'column', flex: 1, gap: '0' }}>
-                    {/* Tag + Status Row */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                      <span style={{
-                        backgroundColor: tagStyle.bg,
-                        color: tagStyle.color,
-                        border: `1px solid ${tagStyle.border}`,
-                        padding: '4px 12px',
-                        borderRadius: '20px',
-                        fontSize: '11px',
-                        fontWeight: '700',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px'
-                      }}>
-                        {evt.tag}
-                      </span>
+                    {/* Tag + Hashtag + Status Row */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        {evt.tag && (
+                          <span style={{
+                            backgroundColor: tagStyle.bg,
+                            color: tagStyle.color,
+                            border: `1px solid ${tagStyle.border}`,
+                            padding: '4px 12px',
+                            borderRadius: '20px',
+                            fontSize: '11px',
+                            fontWeight: '700',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.5px'
+                          }}>
+                            {evt.tag}
+                          </span>
+                        )}
+
+                        {/* Society Hashtag Badge */}
+                        <span style={{
+                          backgroundColor: hashtag.bg,
+                          color: hashtag.color,
+                          border: `1px solid ${hashtag.border}`,
+                          padding: '4px 10px',
+                          borderRadius: '20px',
+                          fontSize: '11px',
+                          fontWeight: '800',
+                          letterSpacing: '0.3px',
+                          display: 'inline-flex',
+                          alignItems: 'center'
+                        }} title={`Organized by ${hashtag.label}`}>
+                          {hashtag.name}
+                        </span>
+                      </div>
                       {isPast && (
                         <span style={{
                           display: 'flex', alignItems: 'center', gap: '4px',
                           fontSize: '11px', fontWeight: '700',
-                          color: '#64748b', backgroundColor: '#f1f5f9',
+                          color: '#475569', backgroundColor: '#f1f5f9',
                           padding: '4px 10px', borderRadius: '20px',
-                          border: '1px solid #e2e8f0',
+                          border: '1px solid #cbd5e1',
                           textTransform: 'uppercase', letterSpacing: '0.5px'
                         }}>
-                          <CheckCircle2 size={11} />
+                          <CheckCircle2 size={11} aria-hidden="true" />
                           Completed
                         </span>
                       )}
@@ -476,7 +589,7 @@ const Events = () => {
                     <h3 style={{
                       fontSize: '17px',
                       marginBottom: '10px',
-                      color: isPast ? '#475569' : 'var(--primary)',
+                      color: isPast ? '#334155' : 'var(--primary)',
                       lineHeight: '1.45',
                       fontWeight: '750'
                     }}>
@@ -485,13 +598,15 @@ const Events = () => {
 
                     {/* Description */}
                     <p style={{
-                      color: 'var(--text-muted)',
+                      color: '#475569',
                       fontSize: '13.5px',
                       marginBottom: '20px',
                       lineHeight: '1.65',
                       flex: 1
                     }}>
-                      {evt.desc}
+                      {descriptionText && !isPlaceholderText(descriptionText)
+                        ? descriptionText
+                        : 'Event schedule and technical details will be shared by the organizing chapter.'}
                     </p>
 
                     {/* Meta Info */}
@@ -500,63 +615,137 @@ const Events = () => {
                       borderTop: '1px solid var(--border-subtle)', paddingTop: '16px',
                       marginBottom: '20px'
                     }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--text-muted)' }}>
-                        <Calendar size={13} style={{ color: isPast ? '#94a3b8' : 'var(--secondary)', flexShrink: 0 }} />
-                        <span>{evt.date}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#475569' }}>
+                        <Calendar size={13} aria-hidden="true" style={{ color: isPast ? '#64748b' : 'var(--secondary)', flexShrink: 0 }} />
+                        <span>{evt.date || 'Date to be announced'}</span>
                       </div>
-                      {evt.time && (
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--text-muted)' }}>
-                          <Clock size={13} style={{ color: isPast ? '#94a3b8' : 'var(--secondary)', flexShrink: 0 }} />
+                      {evt.time && !isPlaceholderText(evt.time) && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#475569' }}>
+                          <Clock size={13} aria-hidden="true" style={{ color: isPast ? '#64748b' : 'var(--secondary)', flexShrink: 0 }} />
                           <span>{evt.time}</span>
                         </div>
                       )}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--text-muted)' }}>
-                        <MapPin size={13} style={{ color: isPast ? '#94a3b8' : 'var(--secondary)', flexShrink: 0 }} />
-                        <span>{evt.venue}</span>
-                      </div>
+                      {venueText && !isPlaceholderText(venueText) && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#475569' }}>
+                          <MapPin size={13} aria-hidden="true" style={{ color: isPast ? '#64748b' : 'var(--secondary)', flexShrink: 0 }} />
+                          <span>{venueText}</span>
+                        </div>
+                      )}
                     </div>
 
                     {/* CTA or Highlight */}
-                    {isUpcoming ? (
-                      <a
-                         href={evt.link}
-                         target="_blank"
-                         rel="noopener noreferrer"
-                         style={{
-                           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                           background: 'var(--gradient-colorful)', color: '#ffffff',
-                           padding: '11px 20px', borderRadius: '8px',
-                           fontSize: '14px', fontWeight: '700',
-                           textDecoration: 'none',
-                           transition: 'all 0.25s ease',
-                           letterSpacing: '0.3px',
-                           boxShadow: '0 4px 12px rgba(var(--secondary-rgb), 0.25)'
-                         }}
-                         className="event-register-btn"
-                       >
-                         Register Now <ExternalLink size={14} />
-                       </a>
-                    ) : (
+                    {!isPast ? (
+                      regLink ? (
+                        regLink.startsWith('/') ? (
+                          <Link
+                            to={regLink}
+                            style={{
+                              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                              background: 'var(--gradient-colorful)', color: '#ffffff',
+                              padding: '11px 20px', borderRadius: '8px',
+                              fontSize: '14px', fontWeight: '700',
+                              textDecoration: 'none',
+                              transition: 'all 0.25s ease',
+                              letterSpacing: '0.3px',
+                              boxShadow: '0 4px 12px rgba(var(--secondary-rgb), 0.25)'
+                            }}
+                            className="event-register-btn"
+                          >
+                            Register Now <ArrowRight size={14} aria-hidden="true" />
+                          </Link>
+                        ) : (
+                          <a
+                            href={regLink}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`Register for ${evt.title} (opens in a new tab)`}
+                            style={{
+                              display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                              background: 'var(--gradient-colorful)', color: '#ffffff',
+                              padding: '11px 20px', borderRadius: '8px',
+                              fontSize: '14px', fontWeight: '700',
+                              textDecoration: 'none',
+                              transition: 'all 0.25s ease',
+                              letterSpacing: '0.3px',
+                              boxShadow: '0 4px 12px rgba(var(--secondary-rgb), 0.25)'
+                            }}
+                            className="event-register-btn"
+                          >
+                            Register Now <ExternalLink size={14} aria-hidden="true" />
+                          </a>
+                        )
+                      ) : (
+                        <Link
+                          to="/contact"
+                          style={{
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                            backgroundColor: '#f8fafc', color: 'var(--primary)',
+                            border: '1px solid var(--border-subtle)',
+                            padding: '11px 20px', borderRadius: '8px',
+                            fontSize: '13.5px', fontWeight: '700',
+                            textDecoration: 'none',
+                            transition: 'all 0.2s ease'
+                          }}
+                        >
+                          Contact Coordinators for Registration <ArrowRight size={14} aria-hidden="true" />
+                        </Link>
+                      )
+                    ) : highlightNote && !isPlaceholderText(highlightNote) ? (
                       <div style={{
                         backgroundColor: '#f8fafc',
-                        borderLeft: '3px solid #94a3b8',
+                        borderLeft: '3px solid #64748b',
                         padding: '12px 14px',
                         borderRadius: '0 6px 6px 0',
-                        fontSize: '13px', color: '#475569', fontWeight: '500',
+                        fontSize: '13px', color: '#334155', fontWeight: '500',
                         lineHeight: '1.55'
                       }}>
-                        <strong style={{ color: '#334155', display: 'block', marginBottom: '2px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Event Highlight</strong>
-                        {evt.highlights}
+                        <strong style={{ color: '#0f172a', display: 'block', marginBottom: '2px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Event Highlight</strong>
+                        {highlightNote}
                       </div>
-                    )}
+                    ) : null}
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
+        ) : currentEvents.length === 0 ? (
+          <div className="card" style={{ padding: '52px 24px', textAlign: 'center', maxWidth: '640px', margin: '0 auto', backgroundColor: '#ffffff' }}>
+            <div style={{ width: '58px', height: '58px', borderRadius: '50%', backgroundColor: 'rgba(var(--secondary-rgb), 0.08)', color: 'var(--secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px' }}>
+              <Calendar size={28} aria-hidden="true" />
+            </div>
+            <h3 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--primary)', marginBottom: '10px' }}>
+              {isUpcoming ? 'No Upcoming Events Scheduled Right Now' : 'No Past Events Archived Yet'}
+            </h3>
+            <p style={{ color: '#475569', fontSize: '14.5px', lineHeight: '1.65', marginBottom: '24px' }}>
+              {isUpcoming
+                ? 'New workshops, seminars, and hackathons hosted by KEC IEEE Student Branch will appear here once announced. Meanwhile, you can review our completed events or register for membership.'
+                : 'Completed workshops, conferences, and chapter initiatives will appear here once published.'}
+            </p>
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
+              <Link to={isUpcoming ? '/events/past' : '/events/upcoming'} className="btn btn-primary" style={{ padding: '10px 22px', fontSize: '13.5px' }}>
+                {isUpcoming ? 'Browse Past Events' : 'Check Upcoming Events'}
+              </Link>
+              <Link to="/request/membership" className="btn btn-outline" style={{ padding: '10px 22px', fontSize: '13.5px' }}>
+                Membership Registration
+              </Link>
+            </div>
+          </div>
         ) : (
-          <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            No events found matching category "{selectedTag}"
+          <div className="card" style={{ padding: '48px 24px', textAlign: 'center', maxWidth: '560px', margin: '0 auto', backgroundColor: '#ffffff' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: '750', color: 'var(--primary)', marginBottom: '8px' }}>
+              No events found in "{selectedTag}"
+            </h3>
+            <p style={{ color: '#475569', fontSize: '14px', marginBottom: '20px' }}>
+              Try selecting another category or view all listed events.
+            </p>
+            <button
+              type="button"
+              onClick={() => setSelectedTag('All')}
+              className="btn btn-primary"
+              style={{ padding: '10px 22px', fontSize: '13.5px' }}
+            >
+              Show All Events
+            </button>
           </div>
         )}
 
@@ -603,127 +792,156 @@ const Events = () => {
               Participation Highlights
             </h2>
             <div style={{ width: '60px', height: '3px', backgroundColor: 'var(--secondary)', margin: '0 auto 16px' }}></div>
-            <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '600px', margin: '0 auto' }}>
-              Hear what student members have to say about our recent tech bootcamps
+            <p style={{ color: '#475569', fontSize: '14px', maxWidth: '600px', margin: '0 auto' }}>
+              Verified reflections from student participants of KEC IEEE SB events
             </p>
           </div>
 
-          <div style={{ position: 'relative', maxWidth: '800px', margin: '0 auto', padding: '0 40px' }}>
-            {highlightItems.length > 0 && (
-              <div className="card" style={{
-                position: 'relative',
-                padding: '40px',
-                borderRadius: '16px',
-                backgroundColor: '#ffffff',
-                border: '1px solid var(--border-subtle)',
-                boxShadow: 'var(--shadow-md)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                textAlign: 'center',
-                minHeight: '200px',
-                justifyContent: 'center'
-              }}>
-                <Quote size={40} style={{ color: 'rgba(var(--secondary-rgb), 0.15)', marginBottom: '16px' }} />
-                <p style={{
-                  fontSize: '15.5px',
-                  lineHeight: '1.7',
-                  color: 'var(--text-dark)',
-                  fontStyle: 'italic',
-                  marginBottom: '20px',
-                  fontWeight: '500'
+          <div
+            style={{ position: 'relative', maxWidth: '800px', margin: '0 auto', padding: highlightItems.length > 1 ? '0 40px' : '0' }}
+            role="region"
+            aria-roledescription={highlightItems.length > 0 ? 'carousel' : undefined}
+            aria-label="Participant reflections"
+            onKeyDown={(e) => {
+              if (highlightItems.length <= 1) return;
+              if (e.key === 'ArrowLeft') setCurrentHighlightIdx((prev) => (prev - 1 + highlightItems.length) % highlightItems.length);
+              if (e.key === 'ArrowRight') setCurrentHighlightIdx((prev) => (prev + 1) % highlightItems.length);
+            }}
+          >
+            {highlightItems.length > 0 ? (
+              <>
+                <div className="card" aria-live="polite" style={{
+                  position: 'relative',
+                  padding: '40px',
+                  borderRadius: '16px',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid var(--border-subtle)',
+                  boxShadow: 'var(--shadow-md)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                  minHeight: '200px',
+                  justifyContent: 'center'
                 }}>
-                  "{highlightItems[currentHighlightIdx].quote}"
-                </p>
-                <div>
-                  <h4 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--primary)', margin: '0 0 2px 0' }}>
-                    — {highlightItems[currentHighlightIdx].student}
-                  </h4>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                    {highlightItems[currentHighlightIdx].role}
-                  </span>
+                  <Quote size={40} aria-hidden="true" style={{ color: 'rgba(var(--secondary-rgb), 0.2)', marginBottom: '16px' }} />
+                  <p style={{
+                    fontSize: '15.5px',
+                    lineHeight: '1.7',
+                    color: 'var(--text-dark)',
+                    fontStyle: 'italic',
+                    marginBottom: '20px',
+                    fontWeight: '500'
+                  }}>
+                    "{highlightItems[currentHighlightIdx].quote || highlightItems[currentHighlightIdx].text}"
+                  </p>
+                  <div>
+                    <h4 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--primary)', margin: '0 0 2px 0' }}>
+                      — {highlightItems[currentHighlightIdx].student || highlightItems[currentHighlightIdx].author}
+                    </h4>
+                    {highlightItems[currentHighlightIdx].role && (
+                      <span style={{ fontSize: '12px', color: '#475569', fontWeight: '600' }}>
+                        {highlightItems[currentHighlightIdx].role}
+                      </span>
+                    )}
+                  </div>
                 </div>
+
+                {/* Carousel Navigation Buttons */}
+                {highlightItems.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentHighlightIdx((prev) => (prev - 1 + highlightItems.length) % highlightItems.length)}
+                      style={{
+                        position: 'absolute',
+                        left: '-10px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: '40px',
+                        height: '40px',
+                        borderRadius: '50%',
+                        backgroundColor: '#ffffff',
+                        border: '1px solid var(--border-subtle)',
+                        boxShadow: 'var(--shadow-sm)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        color: 'var(--primary)',
+                        zIndex: 2,
+                        transition: 'all 0.2s ease'
+                      }}
+                      className="carousel-btn"
+                      title="Previous reflection"
+                      aria-label="Previous participant reflection"
+                    >
+                      <ChevronLeft size={20} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentHighlightIdx((prev) => (prev + 1) % highlightItems.length)}
+                      style={{
+                        position: 'absolute',
+                        right: '-10px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: '40px',
+                        height: '40px',
+                        borderRadius: '50%',
+                        backgroundColor: '#ffffff',
+                        border: '1px solid var(--border-subtle)',
+                        boxShadow: 'var(--shadow-sm)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        color: 'var(--primary)',
+                        zIndex: 2,
+                        transition: 'all 0.2s ease'
+                      }}
+                      className="carousel-btn"
+                      title="Next reflection"
+                      aria-label="Next participant reflection"
+                    >
+                      <ChevronRight size={20} aria-hidden="true" />
+                    </button>
+
+                    {/* Dots indicator */}
+                    <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '24px' }}>
+                      {highlightItems.map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setCurrentHighlightIdx(idx)}
+                          style={{
+                            width: '10px',
+                            height: '10px',
+                            borderRadius: '50%',
+                            border: 'none',
+                            backgroundColor: idx === currentHighlightIdx ? 'var(--secondary)' : 'rgba(var(--secondary-rgb), 0.25)',
+                            cursor: 'pointer',
+                            padding: 0,
+                            transition: 'all 0.3s ease'
+                          }}
+                          aria-label={`Go to participant reflection ${idx + 1}`}
+                          aria-current={idx === currentHighlightIdx ? 'true' : undefined}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
+            ) : (
+              <div className="card" style={{ padding: '32px 24px', textAlign: 'center', backgroundColor: '#ffffff', border: '1px solid var(--border-subtle)' }}>
+                <p style={{ color: '#475569', fontSize: '14.5px', lineHeight: '1.6', marginBottom: '14px' }}>
+                  Verified participant reflections from KEC IEEE Student Branch workshops and bootcamps will appear here once approved and published.
+                </p>
+                <Link to="/contact" style={{ color: 'var(--secondary)', fontWeight: '700', fontSize: '13.5px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  Share Your Event Experience <ArrowRight size={14} aria-hidden="true" />
+                </Link>
               </div>
             )}
-
-            {/* Carousel Navigation Buttons */}
-            {highlightItems.length > 1 && (
-              <>
-                <button
-                  onClick={() => setCurrentHighlightIdx((prev) => (prev - 1 + highlightItems.length) % highlightItems.length)}
-                  style={{
-                    position: 'absolute',
-                    left: '-10px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '50%',
-                    backgroundColor: '#ffffff',
-                    border: '1px solid var(--border-subtle)',
-                    boxShadow: 'var(--shadow-sm)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: 'var(--primary)',
-                    zIndex: 2,
-                    transition: 'all 0.2s ease'
-                  }}
-                  className="carousel-btn"
-                  title="Previous highlight"
-                >
-                  <ChevronLeft size={20} />
-                </button>
-                <button
-                  onClick={() => setCurrentHighlightIdx((prev) => (prev + 1) % highlightItems.length)}
-                  style={{
-                    position: 'absolute',
-                    right: '-10px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '50%',
-                    backgroundColor: '#ffffff',
-                    border: '1px solid var(--border-subtle)',
-                    boxShadow: 'var(--shadow-sm)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: 'var(--primary)',
-                    zIndex: 2,
-                    transition: 'all 0.2s ease'
-                  }}
-                  className="carousel-btn"
-                  title="Next highlight"
-                >
-                  <ChevronRight size={20} />
-                </button>
-              </>
-            )}
-
-            {/* Dots indicator */}
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '24px' }}>
-              {highlightItems.map((_, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setCurrentHighlightIdx(idx)}
-                  style={{
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    border: 'none',
-                    backgroundColor: idx === currentHighlightIdx ? 'var(--secondary)' : 'rgba(var(--secondary-rgb), 0.2)',
-                    cursor: 'pointer',
-                    padding: 0,
-                    transition: 'all 0.3s ease'
-                  }}
-                  title={`Go to highlight ${idx + 1}`}
-                />
-              ))}
-            </div>
           </div>
         </div>
       </div>

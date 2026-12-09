@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Send } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, CheckCircle, AlertCircle } from 'lucide-react';
 import API from '../services/api';
 
 const ContactSection = ({ contact }) => {
@@ -7,19 +7,37 @@ const ContactSection = ({ contact }) => {
   const [formEmail, setFormEmail] = useState('');
   const [formMsg, setFormMsg] = useState('');
   const [formSent, setFormSent] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [submitStatus, setSubmitStatus] = useState(null); // { type: 'success' | 'error', text: string }
 
   if (!contact) return null;
 
+  const validateForm = () => {
+    const errs = {};
+    const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!formName.trim()) errs.name = 'Full name is required.';
+    if (!formEmail.trim()) errs.email = 'Email address is required.';
+    else if (!emailRe.test(formEmail.trim())) errs.email = 'Enter a valid email address.';
+    if (!formMsg.trim()) errs.message = 'Please enter your question or message.';
+    return errs;
+  };
+
   const handleEnquirySubmit = async (e) => {
     e.preventDefault();
-    if (!formName || !formEmail || !formMsg) return;
+    setSubmitStatus(null);
+    const errs = validateForm();
+    if (Object.keys(errs).length > 0) {
+      setFieldErrors(errs);
+      return;
+    }
+    setFieldErrors({});
     setFormSent(true);
-    
+
     try {
       const payload = {
-        name: formName,
-        email: formEmail,
-        feedback: formMsg,
+        name: formName.trim(),
+        email: formEmail.trim(),
+        feedback: formMsg.trim(),
         rating: 5
       };
 
@@ -33,13 +51,22 @@ const ContactSection = ({ contact }) => {
         setFormName('');
         setFormEmail('');
         setFormMsg('');
-        alert('Your enquiry has been successfully submitted! The society coordinators will contact you soon.');
+        setSubmitStatus({
+          type: 'success',
+          text: 'Your enquiry has been received. Society coordinators will respond shortly.'
+        });
       } else {
-        alert("Failed to submit feedback. Please try again.");
+        setSubmitStatus({
+          type: 'error',
+          text: 'Unable to send your enquiry right now. Please try again or email us directly.'
+        });
       }
     } catch (error) {
       console.error("Feedback submission error:", error);
-      alert("Error connecting to the backend server. Make sure it is running.");
+      setSubmitStatus({
+        type: 'error',
+        text: 'Could not reach the server. Please check your connection or use the listed email address.'
+      });
     } finally {
       setFormSent(false);
     }
@@ -104,30 +131,72 @@ const ContactSection = ({ contact }) => {
 
           <div className="quick-enquiry-box scroll-reveal slide-left">
             <h2>Quick Enquiry</h2>
-            <form onSubmit={handleEnquirySubmit} className="enquiry-form">
-              <input 
-                type="text" 
-                placeholder="Your Full Name"
-                required 
-                value={formName}
-                onChange={(e) => setFormName(e.target.value)}
-              />
-              <input 
-                type="email" 
-                placeholder="Your Email Address"
-                required 
-                value={formEmail}
-                onChange={(e) => setFormEmail(e.target.value)}
-              />
-              <textarea 
-                placeholder="How can we help you? Write your question here..." 
-                rows="5"
-                required
-                value={formMsg}
-                onChange={(e) => setFormMsg(e.target.value)}
-              />
+            {submitStatus && (
+              <div
+                role={submitStatus.type === 'error' ? 'alert' : 'status'}
+                style={{
+                  marginBottom: '14px',
+                  padding: '10px 12px',
+                  borderRadius: '8px',
+                  fontSize: '13.5px',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  backgroundColor: submitStatus.type === 'success' ? '#f0fdf4' : '#fef2f2',
+                  border: `1px solid ${submitStatus.type === 'success' ? '#bbf7d0' : '#fecaca'}`,
+                  color: submitStatus.type === 'success' ? '#166534' : '#b91c1c'
+                }}
+              >
+                {submitStatus.type === 'success' ? <CheckCircle size={16} aria-hidden="true" /> : <AlertCircle size={16} aria-hidden="true" />}
+                <span>{submitStatus.text}</span>
+              </div>
+            )}
+            <form onSubmit={handleEnquirySubmit} noValidate className="enquiry-form">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <label htmlFor="soc-enq-name" className="sr-only">Your Full Name</label>
+                <input
+                  id="soc-enq-name"
+                  type="text"
+                  placeholder="Your Full Name *"
+                  value={formName}
+                  aria-invalid={Boolean(fieldErrors.name)}
+                  aria-describedby={fieldErrors.name ? 'soc-enq-name-err' : undefined}
+                  onChange={(e) => { setFormName(e.target.value); if (fieldErrors.name) setFieldErrors(p => ({ ...p, name: '' })); }}
+                />
+                {fieldErrors.name && <span id="soc-enq-name-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px' }}>{fieldErrors.name}</span>}
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <label htmlFor="soc-enq-email" className="sr-only">Your Email Address</label>
+                <input
+                  id="soc-enq-email"
+                  type="email"
+                  placeholder="Your Email Address *"
+                  value={formEmail}
+                  aria-invalid={Boolean(fieldErrors.email)}
+                  aria-describedby={fieldErrors.email ? 'soc-enq-email-err' : undefined}
+                  onChange={(e) => { setFormEmail(e.target.value); if (fieldErrors.email) setFieldErrors(p => ({ ...p, email: '' })); }}
+                />
+                {fieldErrors.email && <span id="soc-enq-email-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px' }}>{fieldErrors.email}</span>}
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                <label htmlFor="soc-enq-msg" className="sr-only">Your Question or Message</label>
+                <textarea
+                  id="soc-enq-msg"
+                  placeholder="How can we help you? Write your question here... *"
+                  rows="5"
+                  value={formMsg}
+                  aria-invalid={Boolean(fieldErrors.message)}
+                  aria-describedby={fieldErrors.message ? 'soc-enq-msg-err' : undefined}
+                  onChange={(e) => { setFormMsg(e.target.value); if (fieldErrors.message) setFieldErrors(p => ({ ...p, message: '' })); }}
+                />
+                {fieldErrors.message && <span id="soc-enq-msg-err" role="alert" style={{ color: '#b91c1c', fontSize: '12px' }}>{fieldErrors.message}</span>}
+              </div>
+
               <button type="submit" className="btn btn-primary" style={{ gap: '8px', alignSelf: 'flex-start' }} disabled={formSent}>
-                <Send size={15} /> {formSent ? 'Sending...' : 'Send Message'}
+                <Send size={15} aria-hidden="true" /> {formSent ? 'Sending...' : 'Send Message'}
               </button>
             </form>
           </div>

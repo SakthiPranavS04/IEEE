@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { SITE_STATS_META } from '../data/siteConfig';
 
 // Sub-component for animated counter trigger
 const CountUpItem = ({ target }) => {
@@ -44,7 +45,7 @@ const CountUpItem = ({ target }) => {
     };
   }, [target]);
 
-  const suffix = typeof target === 'string' && target.includes('+') ? '+' : (typeof target === 'number' || !target.toString().endsWith('+') ? '+' : '');
+  const suffix = typeof target === 'string' && target.includes('+') ? '+' : '';
 
   return (
     <span ref={elementRef} className="stat-number colored">
@@ -77,6 +78,9 @@ const StatisticsSection = ({ statistics }) => {
             <span className="stat-label">Projects Guided</span>
           </div>
         </div>
+        <p style={{ textAlign: 'center', fontSize: '12px', color: 'var(--text-muted)', marginTop: '14px', marginBottom: 0 }}>
+          {statistics.asOfLabel || SITE_STATS_META.asOfLabel}
+        </p>
       </div>
     </section>
   );

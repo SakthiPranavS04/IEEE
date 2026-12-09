@@ -1,53 +1,26 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { NavLink, Link, useLocation } from 'react-router-dom';
 import { ChevronDown, ChevronRight, Menu, X } from 'lucide-react';
+import { DEFAULT_REQUEST_FORMS } from '../data/siteConfig';
+
+const CONFIGURED_ADMIN_URL = (import.meta.env.VITE_ADMIN_URL || '').trim();
+const HAS_PUBLIC_ADMIN_URL = Boolean(
+  CONFIGURED_ADMIN_URL &&
+  !CONFIGURED_ADMIN_URL.includes('localhost') &&
+  !CONFIGURED_ADMIN_URL.includes('127.0.0.1')
+);
 
 const Navbar = () => {
   const [isOpen, setIsOpen] = useState(false);
   const [activeDropdown, setActiveDropdown] = useState(null);
+  const [openDesktopDropdown, setOpenDesktopDropdown] = useState(null);
   const [activeSubDropdown, setActiveSubDropdown] = useState(null);
   const { pathname } = useLocation();
   const [requestForms, setRequestForms] = useState([]);
+  const navRef = useRef(null);
 
   useEffect(() => {
-    const defaultRequestForms = [
-      {
-        id: 1,
-        form_name: "Event Pre-Proposal",
-        route_slug: "event-pre-proposal",
-        google_form_url: "https://docs.google.com/forms/d/e/1FAIpQLSchXAD6IMgd7yYgQG4wLhIPiDScyktCw_h0NCeP5SiQrfFf7Q/viewform?embedded=true",
-        description: "Submit event details, dates, speakers, and budget estimates for verification and approval.",
-        category: "Event Management",
-        display_order: 1,
-        is_active: true,
-        updated_at: new Date().toLocaleDateString(),
-        updated_by: "Admin"
-      },
-      {
-        id: 2,
-        form_name: "Bill Settlement",
-        route_slug: "bill-settlement",
-        google_form_url: "https://docs.google.com/forms/d/e/1FAIpQLSe4rh67hrSDSVHx58-oBOGbOtNNiqi9R9dX_NyxHNOM1IEUgg/viewform?embedded=true",
-        description: "Submit final expense sheets, vouchers, invoice scans, and bank details for event accounts closure.",
-        category: "Finance",
-        display_order: 2,
-        is_active: true,
-        updated_at: new Date().toLocaleDateString(),
-        updated_by: "Admin"
-      },
-      {
-        id: 3,
-        form_name: "Membership",
-        route_slug: "membership",
-        google_form_url: "",
-        description: "Register for IEEE KEC SB membership. Fill in your personal details, department, year, and complete the payment via UPI.",
-        category: "Membership",
-        display_order: 3,
-        is_active: true,
-        updated_at: new Date().toLocaleDateString(),
-        updated_by: "Admin"
-      }
-    ];
+    const defaultRequestForms = DEFAULT_REQUEST_FORMS;
 
     const stored = localStorage.getItem('ieee_request_forms');
     if (stored) {
@@ -80,10 +53,38 @@ const Navbar = () => {
     };
 
     window.addEventListener('storage', handleStorage);
-    const interval = setInterval(handleStorage, 1000);
     return () => {
       window.removeEventListener('storage', handleStorage);
-      clearInterval(interval);
+    };
+  }, []);
+
+  // Close menus on route change or Escape key or outside click
+  useEffect(() => {
+    setIsOpen(false);
+    setOpenDesktopDropdown(null);
+    setActiveDropdown(null);
+    setActiveSubDropdown(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setIsOpen(false);
+        setOpenDesktopDropdown(null);
+        setActiveDropdown(null);
+        setActiveSubDropdown(null);
+      }
+    };
+    const handleClickOutside = (e) => {
+      if (navRef.current && !navRef.current.contains(e.target)) {
+        setOpenDesktopDropdown(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
     };
   }, []);
 
@@ -95,24 +96,14 @@ const Navbar = () => {
         return pathname.startsWith('/events');
       case 'Achievements':
         return pathname.startsWith('/achievements');
-      case 'About':
-        return (
-          pathname.startsWith('/about') ||
-          pathname === '/faculties' ||
-          pathname === '/committee'
-        );
+      case 'Societies':
+        return pathname.startsWith('/execomm/') || pathname === '/committee';
       case 'Execomm':
-        return (
-          pathname.startsWith('/execomm') ||
-          pathname.startsWith('/execcomm') ||
-          pathname.startsWith('/excomm')
-        );
+        return pathname === '/execomm';
       case 'Media':
         return pathname.startsWith('/media');
-      case 'Request':
-        return pathname.startsWith('/request');
-      case 'Documents':
-        return pathname.startsWith('/documents');
+      case 'Membership':
+        return pathname.includes('membership');
       case 'Contact':
         return pathname.startsWith('/contact');
       default:
@@ -145,26 +136,40 @@ const Navbar = () => {
     },
     {
       name: 'Achievements',
-      items: [
-        { 
-          name: 'Student Achievements', 
-          link: '/achievements',
-          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.45 1-1 1H4v2h16v-2h-5c-.55 0-1-.45-1-1v-2.34"/><path d="M12 2a5 5 0 0 0-5 5v3.34c0 .87.35 1.7 1 2.33l1.3 1.3a1 1 0 0 0 1.4 0l1.3-1.3c.65-.63 1-1.46 1-2.33V7a5 5 0 0 0-5-5z"/></svg>
-        },
-      ],
+      link: '/achievements'
     },
     {
-      name: 'About',
+      name: 'Societies',
       items: [
         { 
-          name: 'About IEEE KEC SB', 
-          link: '/about/ieee-kec-sb',
-          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          name: 'IEEE Antennas & Propagation Society (APS)', 
+          link: '/execomm/ap-s',
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="2"/><path d="M12 12v10"/><path d="M12 2a10 10 0 0 1 10 10"/><path d="M12 6a6 6 0 0 1 6 6"/><path d="M12 2a10 10 0 0 0-10 10"/><path d="M12 6a6 6 0 0 0-6 6"/></svg>
         },
         { 
-          name: 'About IEEE (Global)', 
-          link: '/about/ieee',
-          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>
+          name: 'IEEE Computer Society(CS)', 
+          link: '/execomm/computer-society',
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="12" x2="12" y1="2" y2="22"/></svg>
+        },
+        { 
+          name: 'IEEE Women in Engineering (WIE)', 
+          link: '/execomm/wie',
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22a7 7 0 0 0 5-12h-1.65a4 4 0 1 0-6.7 0H7a7 7 0 0 0 5 12z"/><path d="M12 2v2"/><path d="M12 8v2"/></svg>
+        },
+        { 
+          name: 'IEEE Robotics & Automation Society (RAS)', 
+          link: '/execomm/ras',
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="12" x="3" y="8" rx="2" ry="2"/><path d="M12 2v6"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></svg>
+        },
+        { 
+          name: 'IEEE Power & Energy Society (PES)', 
+          link: '/execomm/pes',
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+        },
+        { 
+          name: 'IEEE Communications Society (ComSoc)', 
+          link: '/execomm/comsoc',
+          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a10 10 0 0 1 10 10c0 2.4-1 4.7-2.6 6.4L18 16a6 6 0 0 0 0-8L16.4 6.4c2-2 4.6-3 6.6-3z"/><circle cx="12" cy="12" r="2"/></svg>
         },
         { 
           name: 'Operational Committees', 
@@ -173,95 +178,20 @@ const Navbar = () => {
         },
       ],
     },
-    {
-      name: 'Execomm',
-      items: [
-        {
-          name: 'Members & Coordinators',
-          subItems: [
-            { 
-              name: 'Faculty Members', 
-              link: '/execomm/faculties',
-              icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            },
-            { 
-              name: 'Student Members', 
-              link: '/execomm/students',
-              icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-            }
-          ]
-        },
-        {
-          name: 'Societies',
-          subItems: [
-            { 
-              name: 'IEEE Antennas & Propagation Society (APS)', 
-              link: '/execomm/ap-s',
-              icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="2"/><path d="M12 12v10"/><path d="M12 2a10 10 0 0 1 10 10"/><path d="M12 6a6 6 0 0 1 6 6"/><path d="M12 2a10 10 0 0 0-10 10"/><path d="M12 6a6 6 0 0 0-6 6"/></svg>
-            },
-            { 
-              name: 'IEEE Computer Society(CS)', 
-              link: '/execomm/computer-society',
-              icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/><line x1="12" x2="12" y1="2" y2="22"/></svg>
-            },
-            { 
-              name: 'IEEE Women in Engineering (WIE)', 
-              link: '/execomm/wie',
-              icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22a7 7 0 0 0 5-12h-1.65a4 4 0 1 0-6.7 0H7a7 7 0 0 0 5 12z"/><path d="M12 2v2"/><path d="M12 8v2"/></svg>
-            },
-            { 
-              name: 'IEEE Robotics & Automation Society (RAS)', 
-              link: '/execomm/ras',
-              icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="12" x="3" y="8" rx="2" ry="2"/><path d="M12 2v6"/><path d="M8 8V6a4 4 0 0 1 8 0v2"/><circle cx="8" cy="14" r="1"/><circle cx="16" cy="14" r="1"/></svg>
-            },
-            { 
-              name: 'IEEE Power & Energy Society (PES)', 
-              link: '/execomm/pes',
-              icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
-            },
-            { 
-              name: 'IEEE Communications Society (ComSoc)', 
-              link: '/execomm/comsoc',
-              icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 2a10 10 0 0 1 10 10c0 2.4-1 4.7-2.6 6.4L18 16a6 6 0 0 0 0-8L16.4 6.4c2-2 4.6-3 6.6-3z"/><path d="M12 6a6 6 0 0 1 6 6c0 1.5-.6 3-1.6 4L15 14a3 3 0 0 0 0-4l-1.6-1.6c1.2-1.2 2.8-1.8 3.8-1.8z"/><circle cx="12" cy="12" r="2"/></svg>
-            }
-          ]
-        }
-      ],
-    },
-    {
-      name: 'Media',
-      items: [
-        { 
-          name: 'Gallery', 
-          link: '/media/gallery',
-          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
-        },
-        { 
-          name: 'News', 
-          link: '/media/news',
-          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
-        },
-      ],
-    },
-    {
-      name: 'Request',
-      items: [
-        {
-          name: 'Request Forms',
-          link: '/request/forms',
-          icon: <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/><path d="M8 14h.01"/><path d="M12 14h.01"/><path d="M16 14h.01"/><path d="M8 18h.01"/><path d="M12 18h.01"/><path d="M16 18h.01"/></svg>
-        }
-      ],
-    },
-    { name: 'Documents', link: '/documents' },
+    { name: 'Execomm', link: '/execomm' },
+    { name: 'Media', link: '/media' },
+    { name: 'Membership', link: '/request/membership' },
     { name: 'Contact', link: '/contact' },
   ];
 
   const handleDropdownClick = (idx, e) => {
-    if (window.innerWidth <= 1200) {
+    if (window.innerWidth <= 1024) {
       e.preventDefault();
       setActiveDropdown(activeDropdown === idx ? null : idx);
       setActiveSubDropdown(null);
+    } else {
+      e.preventDefault();
+      setOpenDesktopDropdown(prev => (prev === idx ? null : idx));
     }
   };
 
@@ -326,24 +256,35 @@ const Navbar = () => {
       <div className="container" style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', padding: '0 16px' }}>
         
         {/* Left Side: Transparent Logo Banner */}
-        <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0 }}>
+        <Link to="/" aria-label="KEC IEEE Student Branch Home" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0, gap: '8px' }}>
           <img 
-            src="/assets/ieee_logo_white.png" 
-            alt="IEEE Logo" 
-            style={{ height: '52px', display: 'block', maxWidth: '100%' }} 
+            src="/assets/ieee_kec_logo.png" 
+            alt="IEEE Kongu Engineering College Student Branch emblem" 
+            onError={(e) => { e.target.onerror = null; e.target.src = '/assets/ieee_logo_white.png'; }}
+            style={{ height: '48px', display: 'block', maxWidth: '100%', objectFit: 'contain' }} 
           />
         </Link>
 
         {/* Center: Navigation Menu */}
-        <nav className="header-nav" style={{ display: 'flex', alignItems: 'center', gap: '4px', flex: 1, justifyContent: 'center', marginRight: '16px' }}>
+        <nav ref={navRef} aria-label="Primary navigation" className="header-nav" style={{ display: 'flex', alignItems: 'center', gap: '4px', flex: 1, justifyContent: 'center', marginRight: '16px' }}>
           {menuItems.map((item, idx) => {
             const active = isItemActive(item.name);
             if (item.items) {
               const isExecomm = item.name === 'Execomm';
+              const isDropdownOpen = openDesktopDropdown === idx;
               return (
-                <div key={idx} className="dropdown-parent" style={{ position: 'relative' }}>
+                <div
+                  key={idx}
+                  className={`dropdown-parent ${isDropdownOpen ? 'dropdown-open' : ''}`}
+                  style={{ position: 'relative' }}
+                  onMouseEnter={() => setOpenDesktopDropdown(idx)}
+                  onMouseLeave={() => setOpenDesktopDropdown(null)}
+                >
                   <button
+                    type="button"
                     onClick={(e) => handleDropdownClick(idx, e)}
+                    aria-expanded={isDropdownOpen}
+                    aria-haspopup="true"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -351,7 +292,7 @@ const Navbar = () => {
                       padding: active ? '8px 12px 6px 12px' : '8px 12px',
                       fontSize: '13px',
                       fontWeight: '600',
-                      color: active ? '#ffffff' : '#c2d5e3',
+                      color: active ? '#ffffff' : '#dbeafe',
                       background: 'transparent',
                       border: 'none',
                       borderBottom: active ? '2px solid var(--accent-cyan)' : '2px solid transparent',
@@ -363,16 +304,16 @@ const Navbar = () => {
                     className={active ? '' : 'nav-link-hover'}
                   >
                     {item.name}
-                    <ChevronDown size={12} style={{ opacity: 0.7 }} />
+                    <ChevronDown size={12} aria-hidden="true" style={{ opacity: 0.8, transform: isDropdownOpen ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s ease' }} />
                   </button>
                   <div className="dropdown-menu" style={{ 
-                    backgroundColor: 'rgba(255, 255, 255, 0.95)', 
+                    backgroundColor: 'rgba(255, 255, 255, 0.98)', 
                     backdropFilter: 'blur(12px)', 
                     borderColor: 'var(--border-subtle)', 
                     borderRadius: '12px', 
                     boxShadow: 'var(--shadow-lg)', 
                     overflow: 'visible',
-                    minWidth: isExecomm ? '260px' : (item.name === 'About' ? '250px' : '220px')
+                    minWidth: isExecomm ? '260px' : (item.name === 'Societies' ? '300px' : '220px')
                   }}>
                     {item.items.map((subItem, sIdx) => {
                       if (subItem.subItems) {
@@ -504,83 +445,105 @@ const Navbar = () => {
           })}
         </nav>
 
-        {/* Right Side: Logos & Admin */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }} className="header-right">
+        {/* Right Side: Optional Deployed Admin Portal & KEC College Logo */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexShrink: 0 }} className="header-right">
+          {HAS_PUBLIC_ADMIN_URL && (
+            <a 
+              href={CONFIGURED_ADMIN_URL} 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="portal-nav-btn"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '7px 16px',
+                borderRadius: '20px',
+                background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                color: '#ffffff',
+                fontSize: '12.5px',
+                fontWeight: '700',
+                textDecoration: 'none',
+                boxShadow: '0 2px 10px rgba(2, 132, 199, 0.4)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                transition: 'all 0.25s ease',
+                letterSpacing: '0.3px',
+                whiteSpace: 'nowrap'
+              }}
+            >
+              Portal ↗
+            </a>
+          )}
+
           {/* KEC logo */}
           <div style={{ display: 'flex', alignItems: 'center' }}>
             <a 
               href="https://kongu.ac.in/aboutkec" 
               target="_blank" 
               rel="noopener noreferrer"
+              aria-label="Kongu Engineering College Official Website (opens in a new tab)"
               style={{ display: 'block' }}
             >
               <img 
                 src="/assets/kec_logo.png" 
-                alt="Kongu Engineering College Logo" 
+                alt="Kongu Engineering College emblem" 
                 style={{ 
-                  height: '32px', 
+                  height: '34px', 
                   display: 'block',
                   cursor: 'pointer'
                 }} 
               />
             </a>
           </div>
-
-          {/* Admin Dashboard link */}
-          <Link
-            to="/admin"
-            style={{
-              border: '1.5px solid rgba(255, 255, 255, 0.4)',
-              borderRadius: '20px',
-              padding: '8px 16px',
-              fontSize: '11px',
-              fontWeight: '750',
-              color: '#ffffff',
-              background: 'transparent',
-              textDecoration: 'none',
-              transition: 'var(--transition-fast)',
-              whiteSpace: 'nowrap'
-            }}
-            className="admin-btn-hover"
-          >
-            Admin
-          </Link>
         </div>
 
         {/* Mobile Hamburger menu */}
         <button
+          type="button"
           onClick={toggleMenu}
           className="menu-hamburger-btn"
+          aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
+          aria-expanded={isOpen}
+          aria-controls="mobile-nav-drawer"
           style={{
             display: 'none',
             background: 'transparent',
-            border: 'none',
+            border: '1px solid rgba(255,255,255,0.2)',
+            borderRadius: '8px',
             color: '#ffffff',
             cursor: 'pointer',
             padding: '8px',
-            flexShrink: 0
+            flexShrink: 0,
+            minWidth: '44px',
+            minHeight: '44px',
+            alignItems: 'center',
+            justifyContent: 'center'
           }}
         >
-          {isOpen ? <X size={24} /> : <Menu size={24} />}
+          {isOpen ? <X size={24} aria-hidden="true" /> : <Menu size={24} aria-hidden="true" />}
         </button>
       </div>
 
       {/* Mobile Drawer Panel */}
       {isOpen && (
-        <div style={{
-          position: 'absolute',
-          top: '80px',
-          left: 0,
-          right: 0,
-          background: 'linear-gradient(180deg, #0f172a 0%, #030712 100%)',
-          backdropFilter: 'blur(16px)',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-          padding: '16px',
-          maxHeight: 'calc(100vh - 80px)',
-          overflowY: 'auto',
-          zIndex: 999,
-          width: '100%'
-        }}>
+        <nav
+          id="mobile-nav-drawer"
+          aria-label="Mobile navigation"
+          style={{
+            position: 'absolute',
+            top: '80px',
+            left: 0,
+            right: 0,
+            background: 'linear-gradient(180deg, #0f172a 0%, #030712 100%)',
+            backdropFilter: 'blur(16px)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            padding: '16px',
+            maxHeight: 'calc(100vh - 80px)',
+            overflowY: 'auto',
+            zIndex: 999,
+            width: '100%'
+          }}
+        >
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {menuItems.map((item, idx) => {
               if (item.items) {
@@ -739,43 +702,57 @@ const Navbar = () => {
                 </NavLink>
               );
             })}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #0f4875' }}>
-              <Link
-                to="/admin"
-                onClick={() => setIsOpen(false)}
-                style={{
-                  border: '1.5px solid rgba(255, 255, 255, 0.3)',
-                  background: 'transparent',
-                  color: '#ffffff',
-                  borderRadius: '20px',
-                  padding: '12px',
-                  textAlign: 'center',
-                  fontSize: '13px',
-                  fontWeight: '700',
-                  textDecoration: 'none'
-                }}
-              >
-                Admin
-              </Link>
-            </div>
+            {HAS_PUBLIC_ADMIN_URL && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: '16px', paddingTop: '16px', borderTop: '1px solid #0f4875' }}>
+                <a
+                  href={CONFIGURED_ADMIN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => setIsOpen(false)}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    padding: '12px',
+                    borderRadius: '12px',
+                    background: 'linear-gradient(135deg, #0284c7 0%, #0369a1 100%)',
+                    color: '#ffffff',
+                    fontSize: '14px',
+                    fontWeight: '700',
+                    textDecoration: 'none'
+                  }}
+                >
+                  Access Admin Portal ↗
+                </a>
+              </div>
+            )}
           </div>
-        </div>
+        </nav>
       )}
 
       <style>{`
+        .dropdown-parent.dropdown-open .dropdown-menu,
+        .dropdown-parent:focus-within .dropdown-menu {
+          opacity: 1 !important;
+          visibility: visible !important;
+          transform: translateY(0) !important;
+        }
         .nav-link-hover:hover {
           background-color: rgba(255,255,255,0.08) !important;
           color: #ffffff !important;
         }
-        .dropdown-parent:hover > button {
+        .dropdown-parent:hover > button,
+        .dropdown-parent.dropdown-open > button {
           border-bottom: 2px solid var(--accent-cyan) !important;
           color: #ffffff !important;
           border-radius: 0px !important;
           padding-bottom: 6px !important;
           background-color: transparent !important;
         }
-        .dropdown-item-hover-light:hover {
-          background-color: #f5faff !important;
+        .dropdown-item-hover-light:hover,
+        .dropdown-item-hover-light:focus-visible {
+          background-color: #f0f9ff !important;
           color: #02619a !important;
         }
         .rec-btn-hover:hover {
@@ -808,7 +785,7 @@ const Navbar = () => {
             display: none !important;
           }
           .menu-hamburger-btn {
-            display: block !important;
+            display: inline-flex !important;
           }
         }
 

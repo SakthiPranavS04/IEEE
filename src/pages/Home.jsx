@@ -1,8 +1,19 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import API from '../services/api';
-import { Award, BookOpen, Calendar, Users, ArrowRight, ShieldCheck, Flame, Zap, ChevronLeft, ChevronRight, Quote, MessageSquare, Globe, Target, Compass, Landmark, Cpu, Heart, CheckCircle2, Sparkles, Shield } from 'lucide-react';
+import { Award, BookOpen, Calendar, Users, ArrowRight, Flame, Zap, ChevronLeft, ChevronRight, Quote, MessageSquare, Globe, Target, Compass, Cpu, Sparkles, Shield, MapPin, Pause, Play, Layers, Info } from 'lucide-react';
 import { societiesData } from '../data/societiesData';
+import { BRANCH_INFO, DEFAULT_TICKER_NOTICES, DEFAULT_MEMBERSHIP_CONFIG, PORTAL_ABOUT_INFO } from '../data/siteConfig';
+import {
+  parseEventDate,
+  isEventCompleted,
+  isValidEvent,
+  sanitizeRegistrationLink,
+  filterActiveAnnouncements,
+  isVerifiedTestimonial,
+  isPlaceholderText,
+} from '../utils/contentUtils';
+import { useSiteStats } from '../hooks/useSiteStats';
 
 const hexToRgb = (hex) => {
   if (!hex) return "15, 76, 92";
@@ -46,32 +57,24 @@ const AnimatedCounter = ({ value, duration = 1500 }) => {
 const Home = () => {
   const [activeTab, setActiveTab] = useState('mission');
   const [currentBgIndex, setCurrentBgIndex] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+  const [tickerPaused, setTickerPaused] = useState(false);
+
+  // Unified statistics from single source of truth
+  const siteStats = useSiteStats();
 
   // Dynamic state hooks for admin-editable components
   const [heroImages, setHeroImages] = useState(['/assets/kec_gate.jpg', '/assets/kec_itpark.jpg', '/assets/kec_admin.jpg']);
   const [aboutImage, setAboutImage] = useState('/assets/kec_gate.jpg');
   const [keystonesVideoUrl, setKeystonesVideoUrl] = useState('https://youtu.be/_90Hd1qMDGM');
-  const [impactStats, setImpactStats] = useState([
-    { id: 1, value: "45+", label: "Active Members" },
-    { id: 2, value: "75+", label: "Technical Events Organized" },
-    { id: 3, value: "18+", label: "National Awards" },
-    { id: 4, value: "3+", label: "Research Publications" },
-    { id: 5, value: "20+", label: "Workshops Conducted" },
-    { id: 6, value: "10+", label: "Industry Collaborations" }
-  ]);
-  const [testimonials, setTestimonials] = useState([
-    { id: 1, text: "IEEE helped me improve my leadership skills and technical confidence through hands-on event organization.", author: "Student Member", role: "KEC IEEE SB" },
-    { id: 2, text: "The networking opportunities and workshops provided valuable industry exposure and practical knowledge.", author: "IEEE Alumni", role: "KEC IEEE SB" },
-    { id: 3, text: "Being part of IEEE motivated me to explore research, innovation, and professional development beyond academics.", author: "IEEE Graduate", role: "KEC IEEE SB" }
-  ]);
-  const [memberCount, setMemberCount] = useState('45');
-  const [eventsCount, setEventsCount] = useState('75+');
-  const [awardsCount, setAwardsCount] = useState('18+');
-  const [papersCount, setPapersCount] = useState('15');
+  const [testimonials, setTestimonials] = useState([]);
+  const [membershipFee, setMembershipFee] = useState(DEFAULT_MEMBERSHIP_CONFIG.feeDisplay);
 
   const [currentTestimonialIdx, setCurrentTestimonialIdx] = useState(0);
-
   const [societiesList, setSocietiesList] = useState([]);
+  const [nextUpcomingEvent, setNextUpcomingEvent] = useState(null);
+  const [recentPastEvent, setRecentPastEvent] = useState(null);
+  const [eventsLoaded, setEventsLoaded] = useState(false);
 
   useEffect(() => {
     const fetchSocieties = async () => {
@@ -96,135 +99,157 @@ const Home = () => {
   }, []);
 
   useEffect(() => {
-    // Check localStorage first for instant client synchronization with Admin Panel
-    const localMember = localStorage.getItem('ieee_member_count');
-    if (localMember) setMemberCount(localMember);
-    const localEvents = localStorage.getItem('ieee_events_count');
-    if (localEvents) setEventsCount(localEvents);
-    const localAwards = localStorage.getItem('ieee_awards_count');
-    if (localAwards) setAwardsCount(localAwards);
-    const localPapers = localStorage.getItem('ieee_papers_count');
-    if (localPapers) setPapersCount(localPapers);
     const localMission = localStorage.getItem('ieee_mission') || localStorage.getItem('ieee_mission_statement');
-    if (localMission) setMission(localMission);
+    if (localMission && !isPlaceholderText(localMission)) setMission(localMission);
     const localVision = localStorage.getItem('ieee_vision') || localStorage.getItem('ieee_vision_statement');
-    if (localVision) setVision(localVision);
+    if (localVision && !isPlaceholderText(localVision)) setVision(localVision);
     const localHero = localStorage.getItem('ieee_hero_images');
     if (localHero) {
-      try { setHeroImages(typeof localHero === 'string' ? JSON.parse(localHero) : localHero); } catch(e){}
-    }
-    const localNotices = localStorage.getItem('ieee_ticker_notices');
-    if (localNotices) {
-      try { setTickerNotices(typeof localNotices === 'string' ? JSON.parse(localNotices) : localNotices); } catch(e){}
+      try {
+        const parsed = typeof localHero === 'string' ? JSON.parse(localHero) : localHero;
+        if (Array.isArray(parsed) && parsed.length > 0) setHeroImages(parsed);
+      } catch {}
     }
 
-    const fetchStats = async () => {
+    const loadNotices = () => {
+      const localNotices = localStorage.getItem('ieee_ticker_notices');
+      if (localNotices) {
+        try {
+          const parsed = typeof localNotices === 'string' ? JSON.parse(localNotices) : localNotices;
+          const active = filterActiveAnnouncements(parsed);
+          setTickerNotices(active.length > 0 ? active : filterActiveAnnouncements(DEFAULT_TICKER_NOTICES));
+          return;
+        } catch {}
+      }
+      setTickerNotices(filterActiveAnnouncements(DEFAULT_TICKER_NOTICES));
+    };
+    loadNotices();
+
+    const fetchSettingsAndAnnouncements = async () => {
       try {
-        const response = await fetch(`${API}/settings`);
-        if (response.ok) {
-          const settings = await response.json();
+        const [settingsRes, annRes] = await Promise.allSettled([
+          fetch(`${API}/settings`),
+          fetch(`${API}/announcements`),
+        ]);
+
+        if (settingsRes.status === 'fulfilled' && settingsRes.value.ok) {
+          const settings = await settingsRes.value.json();
           const getVal = (key) => {
-            const s = settings.find(s => s.key === key);
+            const s = settings.find((item) => item.key === key);
             return s ? s.value : null;
           };
-          
-          const mCount = getVal('ieee_member_count');
-          if (mCount) setMemberCount(mCount);
-          
-          const eCount = getVal('ieee_events_count');
-          if (eCount) setEventsCount(eCount);
-          
-          const aCount = getVal('ieee_awards_count');
-          if (aCount) setAwardsCount(aCount);
-          
-          const pCount = getVal('ieee_papers_count');
-          if (pCount) setPapersCount(pCount);
-          
+
           const m = getVal('ieee_mission');
-          if (m) setMission(m);
-          
+          if (m && !isPlaceholderText(m)) setMission(m);
+
           const v = getVal('ieee_vision');
-          if (v) setVision(v);
-          
+          if (v && !isPlaceholderText(v)) setVision(v);
+
           const hImgs = getVal('ieee_hero_images');
           if (hImgs) {
-            try { setHeroImages(typeof hImgs === 'string' ? JSON.parse(hImgs) : hImgs); } catch(e){}
+            try {
+              const parsed = typeof hImgs === 'string' ? JSON.parse(hImgs) : hImgs;
+              if (Array.isArray(parsed) && parsed.length > 0) setHeroImages(parsed);
+            } catch {}
           }
-          
+
           const aImg = getVal('ieee_about_image');
           if (aImg) setAboutImage(aImg);
-          
+
           const kVid = getVal('ieee_keystones_video_url_v2');
           if (kVid) setKeystonesVideoUrl(kVid);
-          
-          const iStats = getVal('ieee_impact_stats');
-          if (iStats) {
-            try { setImpactStats(typeof iStats === 'string' ? JSON.parse(iStats) : iStats); } catch(e){}
+
+          const memCfg = getVal('ieee_membership_config');
+          if (memCfg) {
+            try {
+              const parsedCfg = typeof memCfg === 'string' ? JSON.parse(memCfg) : memCfg;
+              if (parsedCfg?.feeDisplay) setMembershipFee(parsedCfg.feeDisplay);
+            } catch {}
           }
-          
+
           const tmonials = getVal('ieee_testimonials');
           if (tmonials) {
-            try { setTestimonials(typeof tmonials === 'string' ? JSON.parse(tmonials) : tmonials); } catch(e){}
+            try {
+              const parsed = typeof tmonials === 'string' ? JSON.parse(tmonials) : tmonials;
+              if (Array.isArray(parsed)) {
+                setTestimonials(parsed.filter(isVerifiedTestimonial));
+              }
+            } catch {}
           }
 
           const notices = getVal('ieee_ticker_notices');
           if (notices) {
-            try { setTickerNotices(typeof notices === 'string' ? JSON.parse(notices) : notices); } catch(e){}
+            try {
+              const parsed = typeof notices === 'string' ? JSON.parse(notices) : notices;
+              const activeSettingsNotices = filterActiveAnnouncements(parsed);
+              if (activeSettingsNotices.length > 0) {
+                setTickerNotices(activeSettingsNotices);
+              }
+            } catch {}
+          }
+        }
+
+        if (annRes.status === 'fulfilled' && annRes.value.ok) {
+          const annData = await annRes.value.json();
+          if (Array.isArray(annData) && annData.length > 0) {
+            const activeAnns = filterActiveAnnouncements(annData);
+            if (activeAnns.length > 0) {
+              setTickerNotices((prev) => {
+                const seen = new Set(prev.map((p) => p.text.toLowerCase()));
+                const merged = [...prev];
+                activeAnns.forEach((a) => {
+                  if (!seen.has(a.text.toLowerCase())) merged.push(a);
+                });
+                return merged;
+              });
+            }
           }
         }
       } catch (err) {
-        console.error('Failed to load stats', err);
+        console.error('Failed to load site settings', err);
       }
     };
-    fetchStats();
+
+    fetchSettingsAndAnnouncements();
 
     const handleStorageChange = () => {
-      const lm = localStorage.getItem('ieee_member_count');
-      if (lm) setMemberCount(lm);
-      const le = localStorage.getItem('ieee_events_count');
-      if (le) setEventsCount(le);
-      const la = localStorage.getItem('ieee_awards_count');
-      if (la) setAwardsCount(la);
-      const lp = localStorage.getItem('ieee_papers_count');
-      if (lp) setPapersCount(lp);
       const lmis = localStorage.getItem('ieee_mission') || localStorage.getItem('ieee_mission_statement');
-      if (lmis) setMission(lmis);
+      if (lmis && !isPlaceholderText(lmis)) setMission(lmis);
       const lvis = localStorage.getItem('ieee_vision') || localStorage.getItem('ieee_vision_statement');
-      if (lvis) setVision(lvis);
+      if (lvis && !isPlaceholderText(lvis)) setVision(lvis);
       const lhero = localStorage.getItem('ieee_hero_images');
       if (lhero) {
-        try { setHeroImages(typeof lhero === 'string' ? JSON.parse(lhero) : lhero); } catch(e){}
+        try {
+          const parsed = typeof lhero === 'string' ? JSON.parse(lhero) : lhero;
+          if (Array.isArray(parsed) && parsed.length > 0) setHeroImages(parsed);
+        } catch {}
       }
-      const lnotices = localStorage.getItem('ieee_ticker_notices');
-      if (lnotices) {
-        try { setTickerNotices(typeof lnotices === 'string' ? JSON.parse(lnotices) : lnotices); } catch(e){}
-      }
+      loadNotices();
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
   }, []);
 
   useEffect(() => {
+    if (heroPaused || heroImages.length <= 1) return;
     const timer = setInterval(() => {
       setCurrentBgIndex((prev) => (prev + 1) % heroImages.length);
-    }, 5000);
+    }, 5500);
     return () => clearInterval(timer);
-  }, [heroImages.length]);
+  }, [heroImages.length, heroPaused]);
 
   const [mission, setMission] = useState("To cultivate a culture of innovation, foster teamwork, and enhance student capability in research and design through seminars, hands-on workshops, student-led projects, and professional networking.");
   const [vision, setVision] = useState("To build a world-class center of technical learning and professional excellence that empowers young minds to create engineering solutions for a sustainable and technologically advanced society.");
-  const [tickerNotices, setTickerNotices] = useState([
-    "🌿 IEEE KEC Student Branch membership drive 2026 is now live! Sign up today.",
-    "🏆 KEC Student Branch recognized as one of the most active branches in the Madras Section.",
-    "🚀 Register for 'CodeSprint 2026' - National level Hackathon organized by KEC IEEE Computer Society.",
-    "📢 Guest Lecture on 'AI & Edge Computing' scheduled for June 15, 2026."
-  ]);
+  const [tickerNotices, setTickerNotices] = useState(() => filterActiveAnnouncements(DEFAULT_TICKER_NOTICES));
 
-  const stats = [
-    { icon: <Users size={32} style={{ color: 'var(--secondary)' }} />, value: memberCount, label: 'Active Members' },
-    { icon: <Calendar size={32} style={{ color: 'var(--accent-cyan)' }} />, value: eventsCount, label: 'Events Yearly' },
-    { icon: <Award size={32} style={{ color: '#f59e0b' }} />, value: awardsCount, label: 'National Awards' },
-    { icon: <BookOpen size={32} style={{ color: 'var(--accent)' }} />, value: papersCount, label: 'Research Papers & Projects' },
+  // Derived unified impact stats from single source of truth
+  const impactStats = [
+    { id: 'members', value: siteStats.members, label: 'Active Members' },
+    { id: 'events', value: siteStats.events, label: 'Technical Events' },
+    { id: 'awards', value: siteStats.awards, label: 'Recognitions & Awards' },
+    { id: 'papers', value: siteStats.papers, label: 'Research Publications' },
+    { id: 'chapters', value: siteStats.chapters, label: 'Technical Societies' },
+    { id: 'years', value: `${siteStats.yearsActive}+`, label: `Years Since ${BRANCH_INFO.charteredYear}` },
   ];
 
   const tabContent = {
@@ -250,32 +275,6 @@ const Home = () => {
     }
   };
 
-  const isEventCompleted = (dateStr) => {
-    try {
-      const today = new Date("2026-06-04");
-      let normalized = dateStr;
-      if (normalized.includes('-')) {
-        const parts = normalized.split('-');
-        const yearMatch = normalized.match(/\d{4}/);
-        const year = yearMatch ? yearMatch[0] : "2026";
-        const dayMatch = parts[1].match(/\d+/);
-        const monthMatch = normalized.match(/[a-zA-Z]+/);
-        if (dayMatch && monthMatch) {
-          normalized = `${monthMatch[0]} ${dayMatch[0]}, ${year}`;
-        }
-      } else {
-        const words = normalized.trim().split(/\s+/);
-        if (words.length === 2) {
-          normalized = `${words[0]} 28, ${words[1]}`;
-        }
-      }
-      const parsedDate = new Date(normalized);
-      return parsedDate < today;
-    } catch (e) {
-      return false;
-    }
-  };
-
   const [highlights, setHighlights] = useState([]);
   const [carouselIndex, setCarouselIndex] = useState(0);
 
@@ -289,13 +288,13 @@ const Home = () => {
 
   const getEventIcon = (tag) => {
     const t = (tag || '').toLowerCase();
-    if (t.includes('sps') || t.includes('signal') || t.includes('iot')) return <Zap size={44} color="#ffffff" style={{ opacity: 0.9, zIndex: 1 }} />;
-    if (t.includes('wie') || t.includes('women') || t.includes('group')) return <Users size={44} color="#ffffff" style={{ opacity: 0.9, zIndex: 1 }} />;
-    if (t.includes('conference') || t.includes('symposium') || t.includes('award')) return <Award size={44} color="#ffffff" style={{ opacity: 0.9, zIndex: 1 }} />;
-    if (t.includes('workshop') || t.includes('bootcamp') || t.includes('hands')) return <BookOpen size={44} color="#ffffff" style={{ opacity: 0.9, zIndex: 1 }} />;
-    if (t.includes('hackathon') || t.includes('code')) return <Flame size={44} color="#ffffff" style={{ opacity: 0.9, zIndex: 1 }} />;
-    if (t.includes('lecture') || t.includes('seminar') || t.includes('talk')) return <MessageSquare size={44} color="#ffffff" style={{ opacity: 0.9, zIndex: 1 }} />;
-    return <Calendar size={44} color="#ffffff" style={{ opacity: 0.9, zIndex: 1 }} />;
+    if (t.includes('sps') || t.includes('signal') || t.includes('iot')) return <Zap size={44} color="#ffffff" aria-hidden="true" style={{ opacity: 0.9, zIndex: 1 }} />;
+    if (t.includes('wie') || t.includes('women') || t.includes('group')) return <Users size={44} color="#ffffff" aria-hidden="true" style={{ opacity: 0.9, zIndex: 1 }} />;
+    if (t.includes('conference') || t.includes('symposium') || t.includes('award')) return <Award size={44} color="#ffffff" aria-hidden="true" style={{ opacity: 0.9, zIndex: 1 }} />;
+    if (t.includes('workshop') || t.includes('bootcamp') || t.includes('hands')) return <BookOpen size={44} color="#ffffff" aria-hidden="true" style={{ opacity: 0.9, zIndex: 1 }} />;
+    if (t.includes('hackathon') || t.includes('code')) return <Flame size={44} color="#ffffff" aria-hidden="true" style={{ opacity: 0.9, zIndex: 1 }} />;
+    if (t.includes('lecture') || t.includes('seminar') || t.includes('talk')) return <MessageSquare size={44} color="#ffffff" aria-hidden="true" style={{ opacity: 0.9, zIndex: 1 }} />;
+    return <Calendar size={44} color="#ffffff" aria-hidden="true" style={{ opacity: 0.9, zIndex: 1 }} />;
   };
 
   const autoplayRef = useRef(null);
@@ -334,34 +333,47 @@ const Home = () => {
   };
 
   useEffect(() => {
-    const fetchHighlights = async () => {
+    const fetchEventsAndHighlights = async () => {
       try {
         const response = await fetch(`${API}/events`);
         if (response.ok) {
           const data = await response.json();
-          const eventsList = Array.isArray(data) ? data : (data.events || []);
-          
-          let filtered = eventsList.filter(evt => evt.isHighlighted);
-          
+          const rawList = Array.isArray(data) ? data : (data.events || []);
+          const validList = rawList.filter(isValidEvent);
+
+          const upcoming = validList
+            .filter((evt) => !isEventCompleted(evt.date, evt))
+            .sort((a, b) => (parseEventDate(a.date, 'start')?.getTime() ?? Number.MAX_SAFE_INTEGER) - (parseEventDate(b.date, 'start')?.getTime() ?? Number.MAX_SAFE_INTEGER));
+
+          const past = validList
+            .filter((evt) => isEventCompleted(evt.date, evt))
+            .sort((a, b) => (parseEventDate(b.date, 'end')?.getTime() ?? 0) - (parseEventDate(a.date, 'end')?.getTime() ?? 0));
+
+          setNextUpcomingEvent(upcoming[0] || null);
+          setRecentPastEvent(past[0] || null);
+
+          let filtered = validList.filter((evt) => evt.isHighlighted);
           if (filtered.length === 0) {
-            filtered = eventsList.slice(0, 3).map((evt, idx) => ({
+            filtered = validList.slice(0, 3).map((evt, idx) => ({
               ...evt,
               isHighlighted: true,
               highlightOrder: idx + 1,
-              highlightDescription: evt.highlightDescription || evt.desc || '',
-              highlightTheme: idx === 0 ? 'Purple' : idx === 1 ? 'Cyan' : 'IEEE Blue'
+              highlightDescription: evt.highlightDescription || evt.desc || evt.description || '',
+              highlightTheme: idx === 0 ? 'Purple' : idx === 1 ? 'Cyan' : 'IEEE Blue',
             }));
           }
-          
+
           filtered.sort((a, b) => (a.highlightOrder || 0) - (b.highlightOrder || 0));
           setHighlights(filtered);
         }
       } catch (err) {
-        console.error("Failed to fetch highlighted events:", err);
+        console.error('Failed to fetch highlighted events:', err);
+      } finally {
+        setEventsLoaded(true);
       }
     };
-    
-    fetchHighlights();
+
+    fetchEventsAndHighlights();
   }, []);
 
   const getStatIconAndColor = (label, index) => {
@@ -458,31 +470,82 @@ const Home = () => {
 
   return (
     <div className="animate-fade-in">
-      {/* Custom notice marquee */}
-      <div className="ticker-wrap">
-        <div className="ticker">
-          {tickerNotices.map((notice, idx) => (
-            <span key={idx} className="ticker-item">{notice}</span>
-          ))}
-          {/* Double map for continuous marquee loop */}
-          {tickerNotices.map((notice, idx) => (
-            <span key={`dup-${idx}`} className="ticker-item">{notice}</span>
-          ))}
+      {/* Custom notice marquee (expired notices filtered automatically) */}
+      {tickerNotices.length > 0 && (
+        <div className="ticker-wrap" role="region" aria-label="Branch announcements" style={{ display: 'flex', alignItems: 'center', position: 'relative' }}>
+          <div style={{ flex: 1, overflow: 'hidden' }}>
+            <div className="ticker" style={{ animationPlayState: tickerPaused ? 'paused' : 'running' }}>
+              {tickerNotices.map((notice, idx) => (
+                <span key={notice.id || idx} className="ticker-item">
+                  {notice.link ? (
+                    <RouterLink to={notice.link} style={{ color: '#ffffff', textDecoration: 'underline', textUnderlineOffset: '3px' }}>
+                      {notice.text}
+                    </RouterLink>
+                  ) : (
+                    notice.text
+                  )}
+                </span>
+              ))}
+              {/* Duplicate track for continuous marquee loop, hidden from assistive tech */}
+              <span aria-hidden="true" style={{ display: 'inline-flex' }}>
+                {tickerNotices.map((notice, idx) => (
+                  <span key={`dup-${notice.id || idx}`} className="ticker-item">
+                    {notice.text}
+                  </span>
+                ))}
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setTickerPaused((p) => !p)}
+            aria-label={tickerPaused ? 'Resume announcement ticker' : 'Pause announcement ticker'}
+            title={tickerPaused ? 'Resume announcements' : 'Pause announcements'}
+            style={{
+              background: 'rgba(255, 255, 255, 0.14)',
+              border: '1px solid rgba(255, 255, 255, 0.25)',
+              color: '#ffffff',
+              borderRadius: '6px',
+              padding: '4px 8px',
+              marginRight: '12px',
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+              zIndex: 2
+            }}
+          >
+            {tickerPaused ? <Play size={13} aria-hidden="true" /> : <Pause size={13} aria-hidden="true" />}
+          </button>
         </div>
-      </div>
+      )}
 
-      {/* Hero Section */}
-      <section style={{
-        position: 'relative',
-        padding: '100px 0 120px',
-        color: '#ffffff',
-        textAlign: 'center',
-        overflow: 'hidden'
-      }}>
+      {/* Hero Section (compact so first screen surfaces key CTAs + next event/activities) */}
+      <section
+        aria-label="IEEE KEC Student Branch Hero Banner"
+        aria-roledescription="carousel"
+        onMouseEnter={() => setHeroPaused(true)}
+        onMouseLeave={() => setHeroPaused(false)}
+        onKeyDown={(e) => {
+          if (heroImages.length <= 1) return;
+          if (e.key === 'ArrowLeft') setCurrentBgIndex((prev) => (prev - 1 + heroImages.length) % heroImages.length);
+          if (e.key === 'ArrowRight') setCurrentBgIndex((prev) => (prev + 1) % heroImages.length);
+        }}
+        style={{
+          position: 'relative',
+          padding: '48px 0 54px',
+          color: '#ffffff',
+          textAlign: 'center',
+          overflow: 'hidden',
+          backgroundColor: '#0f172a'
+        }}
+      >
         {/* Carousel Background Images with smooth transition */}
         {heroImages.map((img, idx) => (
           <div
             key={idx}
+            aria-hidden="true"
             style={{
               position: 'absolute',
               top: 0,
@@ -493,114 +556,357 @@ const Home = () => {
               backgroundSize: 'cover',
               backgroundPosition: 'center',
               opacity: idx === currentBgIndex ? 1 : 0,
-              transition: 'opacity 1.5s ease-in-out',
+              transition: 'opacity 1.2s ease-in-out',
               zIndex: 0
             }}
           />
         ))}
+        {/* Consistent dark readability scrim */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.82) 0%, rgba(15, 76, 92, 0.72) 55%, rgba(15, 23, 42, 0.85) 100%)',
+            zIndex: 1
+          }}
+        />
 
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
-          
-          {/* Centered Row with IEEE Logo */}
           <div className="hero-emblems-row" style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            marginBottom: '36px'
+            gap: '14px',
+            flexWrap: 'wrap',
+            marginBottom: '18px'
           }}>
             <img 
               src="/assets/ieee_logo_white.png" 
-              alt="IEEE Logo" 
+              alt="IEEE Kongu Engineering College Student Branch emblem" 
               style={{ 
-                height: '110px', 
+                height: '66px', 
                 display: 'block',
-                filter: 'drop-shadow(0 4px 16px rgba(0, 0, 0, 0.75))'
+                filter: 'drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6))'
               }} 
             />
+            <span style={{
+              padding: '5px 14px',
+              backgroundColor: 'rgba(45, 185, 163, 0.22)',
+              border: '1px solid rgba(45, 185, 163, 0.55)',
+              color: '#e0f2fe',
+              borderRadius: '20px',
+              fontSize: '12px',
+              fontWeight: '700',
+              letterSpacing: '0.6px',
+              textTransform: 'uppercase'
+            }}>
+              Branch Code: {BRANCH_INFO.branchCode} • {BRANCH_INFO.section}
+            </span>
           </div>
 
-          {/* Centered Large Bold Title */}
           <h1 style={{
-            fontSize: 'calc(20px + 1.5vw)',
-            lineHeight: '1.3',
+            fontSize: 'clamp(24px, 3.2vw, 40px)',
+            lineHeight: '1.22',
             color: '#ffffff',
-            marginBottom: '36px',
+            marginBottom: '12px',
             fontWeight: '800',
-            maxWidth: '1200px',
+            maxWidth: '900px',
             marginInline: 'auto',
-            textTransform: 'uppercase',
-            letterSpacing: '1px',
-            textShadow: '0 2px 12px rgba(0, 0, 0, 0.95), 0 4px 30px rgba(0, 0, 0, 0.95)',
+            letterSpacing: '0.4px',
+            textShadow: '0 2px 12px rgba(0, 0, 0, 0.65)',
             fontFamily: 'var(--font-sans)'
           }}>
-            IEEE Student Branch
-            <br />
-            Kongu Engineering College
+            IEEE Student Branch — Kongu Engineering College
           </h1>
 
-          {/* Centered Join button */}
-          <div style={{ display: 'flex', gap: '20px', justifyContent: 'center', flexWrap: 'wrap', marginTop: '16px' }}>
+          <p style={{
+            fontSize: '15.5px',
+            color: '#e2e8f0',
+            maxWidth: '680px',
+            margin: '0 auto 24px',
+            lineHeight: '1.6'
+          }}>
+            Technical workshops, student research, 6 specialized IEEE chapters, and campus innovation at Perundurai, Erode.
+          </p>
+
+          {/* Primary & Secondary Calls to Action */}
+          <div style={{ display: 'flex', gap: '12px', justifyContent: 'center', flexWrap: 'wrap' }}>
             <RouterLink
               to="/request/membership"
               style={{
-                backgroundColor: 'rgba(var(--secondary-rgb), 0.3)',
-                backdropFilter: 'blur(12px)',
-                border: '1.5px solid rgba(255, 255, 255, 0.4)',
+                background: 'var(--gradient-cyber)',
+                border: '1.5px solid rgba(255, 255, 255, 0.35)',
                 color: '#ffffff',
                 fontWeight: '700',
-                padding: '14px 36px',
+                padding: '12px 26px',
                 borderRadius: '30px',
-                fontSize: '15px',
+                fontSize: '14.5px',
                 textDecoration: 'none',
-                transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
-                boxShadow: '0 4px 15px rgba(0, 0, 0, 0.25)'
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                transition: 'all 0.25s ease',
+                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.28)'
               }}
               className="hero-btn-hover"
             >
-              Join KEC IEEE SB
+              Register for Membership <ArrowRight size={15} aria-hidden="true" />
+            </RouterLink>
+            <RouterLink
+              to="/events/upcoming"
+              style={{
+                backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                backdropFilter: 'blur(10px)',
+                border: '1.5px solid rgba(255, 255, 255, 0.45)',
+                color: '#ffffff',
+                fontWeight: '700',
+                padding: '12px 24px',
+                borderRadius: '30px',
+                fontSize: '14.5px',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '8px',
+                transition: 'all 0.25s ease'
+              }}
+              className="hero-btn-hover"
+            >
+              <Calendar size={15} aria-hidden="true" /> Upcoming Events
+            </RouterLink>
+            <RouterLink
+              to="/events/past"
+              style={{
+                backgroundColor: 'rgba(15, 23, 42, 0.55)',
+                border: '1px solid rgba(255, 255, 255, 0.3)',
+                color: '#f1f5f9',
+                fontWeight: '600',
+                padding: '12px 22px',
+                borderRadius: '30px',
+                fontSize: '14px',
+                textDecoration: 'none',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                transition: 'all 0.25s ease'
+              }}
+              className="hero-btn-hover"
+            >
+              Past Activities
             </RouterLink>
           </div>
 
-          {/* Slide indicator dots */}
-          <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '40px' }}>
-            {heroImages.map((_, idx) => (
+          {/* Accessible Hero Slide Controls */}
+          {heroImages.length > 1 && (
+            <div style={{ display: 'flex', gap: '10px', justifyContent: 'center', alignItems: 'center', marginTop: '24px' }}>
               <button
-                key={idx}
-                onClick={() => setCurrentBgIndex(idx)}
+                type="button"
+                onClick={() => setCurrentBgIndex((prev) => (prev - 1 + heroImages.length) % heroImages.length)}
+                aria-label="Previous campus banner image"
                 style={{
-                  width: '10px',
-                  height: '10px',
+                  background: 'rgba(255,255,255,0.16)',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                  color: '#ffffff',
                   borderRadius: '50%',
-                  border: 'none',
-                  backgroundColor: idx === currentBgIndex ? '#ffffff' : 'rgba(255, 255, 255, 0.4)',
-                  cursor: 'pointer',
-                  padding: 0,
-                  transition: 'all 0.3s ease'
+                  width: '28px',
+                  height: '28px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
                 }}
-                className="hero-dot"
-                title={`Go to slide ${idx + 1}`}
-              />
-            ))}
-          </div>
+              >
+                <ChevronLeft size={14} aria-hidden="true" />
+              </button>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                {heroImages.map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setCurrentBgIndex(idx)}
+                    style={{
+                      width: idx === currentBgIndex ? '22px' : '10px',
+                      height: '10px',
+                      borderRadius: '999px',
+                      border: 'none',
+                      backgroundColor: idx === currentBgIndex ? '#ffffff' : 'rgba(255, 255, 255, 0.45)',
+                      cursor: 'pointer',
+                      padding: 0,
+                      transition: 'all 0.3s ease'
+                    }}
+                    className="hero-dot"
+                    aria-label={`Show campus banner slide ${idx + 1} of ${heroImages.length}`}
+                    aria-current={idx === currentBgIndex ? 'true' : undefined}
+                  />
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setCurrentBgIndex((prev) => (prev + 1) % heroImages.length)}
+                aria-label="Next campus banner image"
+                style={{
+                  background: 'rgba(255,255,255,0.16)',
+                  border: '1px solid rgba(255,255,255,0.3)',
+                  color: '#ffffff',
+                  borderRadius: '50%',
+                  width: '28px',
+                  height: '28px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer'
+                }}
+              >
+                <ChevronRight size={14} aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
 
         <style>{`
           .hero-btn-hover:hover {
-            background-color: rgba(var(--secondary-rgb), 0.45) !important;
-            border-color: rgba(255, 255, 255, 0.5) !important;
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(var(--secondary-rgb), 0.35) !important;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35) !important;
           }
           .hero-dot:hover {
             background-color: #ffffff !important;
-            transform: scale(1.2);
-          }
-          @media (max-width: 768px) {
-            .hero-emblems-row {
-              gap: 16px !important;
-            }
           }
         `}</style>
+      </section>
+
+      {/* =========================================================================
+          ABOVE-THE-FOLD QUICK ACCESS: NEXT EVENT, RECENT ACTIVITY & MEMBERSHIP
+      ========================================================================= */}
+      <section aria-label="Quick access to events and membership" style={{ backgroundColor: 'var(--bg-light)', padding: '28px 0 36px', borderBottom: '1px solid var(--border-subtle)' }}>
+        <div className="container">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '20px' }}>
+            {/* Card 1: Next Upcoming Event */}
+            <div className="card" style={{ padding: '24px', borderTop: '4px solid var(--secondary)', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', gap: '8px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--secondary)', backgroundColor: 'rgba(var(--secondary-rgb), 0.1)', padding: '4px 10px', borderRadius: '14px' }}>
+                    Next Event
+                  </span>
+                  <Calendar size={16} aria-hidden="true" style={{ color: 'var(--secondary)' }} />
+                </div>
+                {!eventsLoaded ? (
+                  <p style={{ color: '#475569', fontSize: '13.5px', margin: '10px 0' }}>Checking upcoming schedule...</p>
+                ) : nextUpcomingEvent ? (
+                  <>
+                    <h2 style={{ fontSize: '17px', fontWeight: '800', color: 'var(--primary)', marginBottom: '8px', lineHeight: '1.35' }}>
+                      {nextUpcomingEvent.title}
+                    </h2>
+                    <p style={{ fontSize: '13px', color: '#475569', marginBottom: '6px' }}>
+                      <strong>Date:</strong> {nextUpcomingEvent.date}
+                      {nextUpcomingEvent.venue || nextUpcomingEvent.location ? ` • ${nextUpcomingEvent.venue || nextUpcomingEvent.location}` : ''}
+                    </p>
+                    {(nextUpcomingEvent.description || nextUpcomingEvent.desc) && (
+                      <p style={{ fontSize: '13px', color: '#475569', lineHeight: '1.5', marginBottom: '14px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                        {nextUpcomingEvent.description || nextUpcomingEvent.desc}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <h2 style={{ fontSize: '17px', fontWeight: '800', color: 'var(--primary)', marginBottom: '8px' }}>
+                      No Upcoming Event Scheduled Yet
+                    </h2>
+                    <p style={{ fontSize: '13.5px', color: '#475569', lineHeight: '1.55', marginBottom: '14px' }}>
+                      New workshops and chapter sessions will be listed as soon as dates are finalized.
+                    </p>
+                  </>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', alignItems: 'center', marginTop: 'auto', paddingTop: '8px' }}>
+                {nextUpcomingEvent && sanitizeRegistrationLink(nextUpcomingEvent.link) ? (
+                  <a
+                    href={sanitizeRegistrationLink(nextUpcomingEvent.link)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ fontSize: '13.5px', fontWeight: '700', color: 'var(--secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                  >
+                    Register Now <ArrowRight size={14} aria-hidden="true" />
+                  </a>
+                ) : (
+                  <RouterLink to="/events/upcoming" style={{ fontSize: '13.5px', fontWeight: '700', color: 'var(--secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                    View Upcoming Events <ArrowRight size={14} aria-hidden="true" />
+                  </RouterLink>
+                )}
+              </div>
+            </div>
+
+            {/* Card 2: Recent Activity */}
+            <div className="card" style={{ padding: '24px', borderTop: '4px solid var(--accent)', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', gap: '8px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.8px', color: '#0f766e', backgroundColor: '#ccfbf1', padding: '4px 10px', borderRadius: '14px' }}>
+                    Recent Activity
+                  </span>
+                  <Flame size={16} aria-hidden="true" style={{ color: '#0f766e' }} />
+                </div>
+                {!eventsLoaded ? (
+                  <p style={{ color: '#475569', fontSize: '13.5px', margin: '10px 0' }}>Loading recent branch activity...</p>
+                ) : recentPastEvent ? (
+                  <>
+                    <h2 style={{ fontSize: '17px', fontWeight: '800', color: 'var(--primary)', marginBottom: '8px', lineHeight: '1.35' }}>
+                      {recentPastEvent.title}
+                    </h2>
+                    <p style={{ fontSize: '13px', color: '#475569', marginBottom: '6px' }}>
+                      <strong>Held:</strong> {recentPastEvent.date}
+                      {recentPastEvent.venue || recentPastEvent.location ? ` • ${recentPastEvent.venue || recentPastEvent.location}` : ''}
+                    </p>
+                    <p style={{ fontSize: '13px', color: '#475569', lineHeight: '1.5', marginBottom: '14px', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                      {recentPastEvent.highlights || recentPastEvent.description || recentPastEvent.desc}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <h2 style={{ fontSize: '17px', fontWeight: '800', color: 'var(--primary)', marginBottom: '8px' }}>
+                      Branch Activities & Media
+                    </h2>
+                    <p style={{ fontSize: '13.5px', color: '#475569', lineHeight: '1.55', marginBottom: '14px' }}>
+                      Explore our society newsletters, technical gallery albums, and student research papers.
+                    </p>
+                  </>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', alignItems: 'center', marginTop: 'auto', paddingTop: '8px' }}>
+                <RouterLink to="/events/past" style={{ fontSize: '13.5px', fontWeight: '700', color: '#0f766e', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  Past Events Archive <ArrowRight size={14} aria-hidden="true" />
+                </RouterLink>
+                <RouterLink to="/media/newsletters" style={{ fontSize: '13px', fontWeight: '600', color: '#475569', textDecoration: 'none' }}>
+                  Newsletters →
+                </RouterLink>
+              </div>
+            </div>
+
+            {/* Card 3: Membership Registration */}
+            <div className="card" style={{ padding: '24px', borderTop: '4px solid var(--primary)', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '10px', gap: '8px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: '800', textTransform: 'uppercase', letterSpacing: '0.8px', color: 'var(--primary)', backgroundColor: 'rgba(var(--primary-rgb), 0.08)', padding: '4px 10px', borderRadius: '14px' }}>
+                    Membership
+                  </span>
+                  <Users size={16} aria-hidden="true" style={{ color: 'var(--primary)' }} />
+                </div>
+                <h2 style={{ fontSize: '17px', fontWeight: '800', color: 'var(--primary)', marginBottom: '8px', lineHeight: '1.35' }}>
+                  Join KEC IEEE Student Branch
+                </h2>
+                <p style={{ fontSize: '13.5px', color: '#475569', lineHeight: '1.55', marginBottom: '14px' }}>
+                  Open to Kongu Engineering College students across all departments. Configured fee: <strong>{membershipFee}</strong> (verify current cycle tariff on the registration page).
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: '14px', flexWrap: 'wrap', alignItems: 'center', marginTop: 'auto', paddingTop: '8px' }}>
+                <RouterLink to="/request/membership" style={{ fontSize: '13.5px', fontWeight: '700', color: 'var(--primary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                  Apply Online <ArrowRight size={14} aria-hidden="true" />
+                </RouterLink>
+                <RouterLink to="/request/forms" style={{ fontSize: '13px', fontWeight: '600', color: '#475569', textDecoration: 'none' }}>
+                  All Request Forms →
+                </RouterLink>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       {/* =========================================================================
@@ -1007,11 +1313,14 @@ const Home = () => {
       {/* Our Impact In Numbers Section */}
       <section className="section-padding scroll-reveal" style={{ backgroundColor: '#ffffff', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="container">
-          <div style={{ textAlign: 'center', marginBottom: '48px' }}>
+          <div style={{ textAlign: 'center', marginBottom: '40px' }}>
             <h2 style={{ fontSize: '32px', marginBottom: '12px', fontWeight: '800', color: 'var(--primary)' }}>Our Impact in Numbers</h2>
-            <div style={{ width: '60px', height: '3px', backgroundColor: 'var(--secondary)', margin: '0 auto 16px' }}></div>
-            <p style={{ color: 'var(--text-muted)', maxWidth: '600px', marginInline: 'auto' }}>
-              Discover our accomplishments and active role in driving technical education.
+            <div style={{ width: '60px', height: '3px', backgroundColor: 'var(--secondary)', margin: '0 auto 14px' }}></div>
+            <p style={{ color: '#475569', maxWidth: '620px', marginInline: 'auto', marginBottom: '6px' }}>
+              Consistent branch-wide figures shared across our portal.
+            </p>
+            <p style={{ fontSize: '12.5px', color: '#475569', fontWeight: '600' }}>
+              {siteStats.asOfLabel}
             </p>
           </div>
           <div className="home-stats-grid">
@@ -1019,7 +1328,7 @@ const Home = () => {
               const { icon, color, bgColor } = getStatIconAndColor(stat.label, idx);
               return (
                 <div key={stat.id || idx} className="stat-card-hover home-stat-item">
-                  <div className="home-stat-icon-wrapper" style={{
+                  <div className="home-stat-icon-wrapper" aria-hidden="true" style={{
                     width: '60px',
                     height: '60px',
                     borderRadius: '12px',
@@ -1036,7 +1345,7 @@ const Home = () => {
                     <div className="home-stat-value" style={{ fontSize: '28px', fontWeight: '800', color: 'var(--primary)', lineHeight: '1.2' }}>
                       <AnimatedCounter value={stat.value} />
                     </div>
-                    <div className="home-stat-label" style={{ fontSize: '14px', color: 'var(--text-muted)', fontWeight: '500' }}>{stat.label}</div>
+                    <div className="home-stat-label" style={{ fontSize: '14px', color: '#475569', fontWeight: '600' }}>{stat.label}</div>
                   </div>
                 </div>
               );
@@ -1093,7 +1402,7 @@ const Home = () => {
             {/* Right Column: Mission / Vision Tabs & Content */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
               {/* Tab Navigation */}
-              <div style={{
+              <div role="tablist" aria-label="Mission and Vision" style={{
                 display: 'flex',
                 gap: '12px',
                 borderBottom: '2px solid var(--border-subtle)',
@@ -1105,6 +1414,11 @@ const Home = () => {
                 ].map(tab => (
                   <button
                     key={tab.id}
+                    type="button"
+                    role="tab"
+                    id={`tab-${tab.id}`}
+                    aria-selected={activeTab === tab.id}
+                    aria-controls={`tabpanel-${tab.id}`}
                     onClick={() => setActiveTab(tab.id)}
                     style={{
                       padding: '10px 24px',
@@ -1114,7 +1428,7 @@ const Home = () => {
                       border: 'none',
                       cursor: 'pointer',
                       background: activeTab === tab.id ? 'var(--gradient-cyber)' : '#ffffff',
-                      color: activeTab === tab.id ? '#ffffff' : 'var(--text-muted)',
+                      color: activeTab === tab.id ? '#ffffff' : '#475569',
                       boxShadow: activeTab === tab.id ? '0 4px 12px rgba(6, 182, 212, 0.35)' : 'var(--shadow-sm)',
                       transition: 'var(--transition-fast)'
                     }}
@@ -1126,16 +1440,22 @@ const Home = () => {
               </div>
 
               {/* Tab Content Card */}
-              <div className="card animate-fade-in" style={{ 
-                key: activeTab, 
-                padding: '36px', 
-                minHeight: '220px', 
-                display: 'flex', 
-                flexDirection: 'column', 
-                justifyContent: 'center',
-                margin: 0,
-                border: '1px solid var(--border-subtle)'
-              }}>
+              <div
+                key={activeTab}
+                role="tabpanel"
+                id={`tabpanel-${activeTab}`}
+                aria-labelledby={`tab-${activeTab}`}
+                className="card animate-fade-in"
+                style={{ 
+                  padding: '36px', 
+                  minHeight: '220px', 
+                  display: 'flex', 
+                  flexDirection: 'column', 
+                  justifyContent: 'center',
+                  margin: 0,
+                  border: '1px solid var(--border-subtle)'
+                }}
+              >
                 <h3 style={{ fontSize: '20px', marginBottom: '12px', color: 'var(--primary)', borderLeft: '4px solid var(--secondary)', paddingLeft: '12px', fontWeight: '800' }}>
                   {tabContent[activeTab].title}
                 </h3>
@@ -1152,126 +1472,160 @@ const Home = () => {
       <section className="section-padding scroll-reveal" style={{ backgroundColor: 'var(--bg-light)', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '44px' }}>
-            <h2 style={{ fontSize: '32px', marginBottom: '12px', fontWeight: '800', color: 'var(--primary)' }}>What Our Members Say</h2>
-            <div style={{ width: '60px', height: '3px', backgroundColor: 'var(--secondary)', margin: '0 auto' }}></div>
+            <h2 style={{ fontSize: '32px', marginBottom: '12px', fontWeight: '800', color: 'var(--primary)' }}>Member Voices</h2>
+            <div style={{ width: '60px', height: '3px', backgroundColor: 'var(--secondary)', margin: '0 auto 12px' }}></div>
+            <p style={{ color: '#475569', fontSize: '14.5px', maxWidth: '580px', marginInline: 'auto' }}>
+              Verified experiences shared by KEC IEEE Student Branch members and alumni.
+            </p>
           </div>
 
-          <div style={{ position: 'relative', maxWidth: '800px', margin: '0 auto', padding: '0 40px' }}>
-            {testimonials.length > 0 && (
-              <div className="card" style={{
-                position: 'relative',
-                padding: '40px',
-                borderRadius: '16px',
-                backgroundColor: '#ffffff',
-                border: '1px solid var(--border-subtle)',
-                boxShadow: 'var(--shadow-md)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                textAlign: 'center',
-                minHeight: '220px',
-                justifyContent: 'center'
-              }}>
-                <Quote size={40} style={{ color: 'rgba(var(--secondary-rgb), 0.15)', marginBottom: '16px' }} />
-                <p style={{
-                  fontSize: '16px',
-                  lineHeight: '1.7',
-                  color: 'var(--text-dark)',
-                  fontStyle: 'italic',
-                  marginBottom: '20px',
-                  fontWeight: '500'
+          <div
+            style={{ position: 'relative', maxWidth: '800px', margin: '0 auto', padding: testimonials.length > 1 ? '0 40px' : '0' }}
+            role="region"
+            aria-roledescription={testimonials.length > 0 ? 'carousel' : undefined}
+            aria-label="Member testimonials"
+            onKeyDown={(e) => {
+              if (testimonials.length <= 1) return;
+              if (e.key === 'ArrowLeft') setCurrentTestimonialIdx((prev) => (prev - 1 + testimonials.length) % testimonials.length);
+              if (e.key === 'ArrowRight') setCurrentTestimonialIdx((prev) => (prev + 1) % testimonials.length);
+            }}
+          >
+            {testimonials.length > 0 ? (
+              <>
+                <div className="card" aria-live="polite" style={{
+                  position: 'relative',
+                  padding: '40px',
+                  borderRadius: '16px',
+                  backgroundColor: '#ffffff',
+                  border: '1px solid var(--border-subtle)',
+                  boxShadow: 'var(--shadow-md)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  textAlign: 'center',
+                  minHeight: '220px',
+                  justifyContent: 'center'
                 }}>
-                  "{testimonials[currentTestimonialIdx].text}"
-                </p>
-                <div>
-                  <h4 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--primary)' }}>
-                    {testimonials[currentTestimonialIdx].author}
-                  </h4>
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                    {testimonials[currentTestimonialIdx].role}
-                  </span>
+                  <Quote size={40} aria-hidden="true" style={{ color: 'rgba(var(--secondary-rgb), 0.2)', marginBottom: '16px' }} />
+                  <p style={{
+                    fontSize: '16px',
+                    lineHeight: '1.7',
+                    color: 'var(--text-dark)',
+                    fontStyle: 'italic',
+                    marginBottom: '20px',
+                    fontWeight: '500'
+                  }}>
+                    "{testimonials[currentTestimonialIdx].text}"
+                  </p>
+                  <div>
+                    <h4 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--primary)' }}>
+                      {testimonials[currentTestimonialIdx].author}
+                    </h4>
+                    <span style={{ fontSize: '12.5px', color: '#475569', fontWeight: '600' }}>
+                      {testimonials[currentTestimonialIdx].role}
+                    </span>
+                  </div>
                 </div>
+
+                {/* Carousel Navigation Buttons */}
+                {testimonials.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentTestimonialIdx((prev) => (prev - 1 + testimonials.length) % testimonials.length)}
+                      style={{
+                        position: 'absolute',
+                        left: '-10px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: '40px',
+                        height: '40px',
+                        borderRadius: '50%',
+                        backgroundColor: '#ffffff',
+                        border: '1px solid var(--border-subtle)',
+                        boxShadow: 'var(--shadow-sm)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        color: 'var(--primary)',
+                        zIndex: 2,
+                        transition: 'all 0.2s ease'
+                      }}
+                      className="carousel-btn"
+                      title="Previous testimonial"
+                      aria-label="Previous member testimonial"
+                    >
+                      <ChevronLeft size={20} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentTestimonialIdx((prev) => (prev + 1) % testimonials.length)}
+                      style={{
+                        position: 'absolute',
+                        right: '-10px',
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        width: '40px',
+                        height: '40px',
+                        borderRadius: '50%',
+                        backgroundColor: '#ffffff',
+                        border: '1px solid var(--border-subtle)',
+                        boxShadow: 'var(--shadow-sm)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                        color: 'var(--primary)',
+                        zIndex: 2,
+                        transition: 'all 0.2s ease'
+                      }}
+                      className="carousel-btn"
+                      title="Next testimonial"
+                      aria-label="Next member testimonial"
+                    >
+                      <ChevronRight size={20} aria-hidden="true" />
+                    </button>
+
+                    {/* Dots indicator */}
+                    <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '24px' }}>
+                      {testimonials.map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => setCurrentTestimonialIdx(idx)}
+                          style={{
+                            width: '10px',
+                            height: '10px',
+                            borderRadius: '50%',
+                            border: 'none',
+                            backgroundColor: idx === currentTestimonialIdx ? 'var(--secondary)' : 'rgba(var(--secondary-rgb), 0.25)',
+                            cursor: 'pointer',
+                            padding: 0,
+                            transition: 'all 0.3s ease'
+                          }}
+                          aria-label={`Go to testimonial ${idx + 1} of ${testimonials.length}`}
+                          aria-current={idx === currentTestimonialIdx ? 'true' : undefined}
+                        />
+                      ))}
+                    </div>
+                  </>
+                )}
+              </>
+            ) : (
+              <div className="card" style={{ padding: '36px 28px', textAlign: 'center', backgroundColor: '#ffffff', border: '1px solid var(--border-subtle)' }}>
+                <MessageSquare size={32} aria-hidden="true" style={{ color: 'var(--secondary)', marginBottom: '12px', opacity: 0.75 }} />
+                <h3 style={{ fontSize: '18px', fontWeight: '750', color: 'var(--primary)', marginBottom: '8px' }}>
+                  Verified Member Stories Coming Soon
+                </h3>
+                <p style={{ fontSize: '14px', color: '#475569', lineHeight: '1.6', maxWidth: '520px', margin: '0 auto 18px' }}>
+                  Attributed testimonials from KEC IEEE Student Branch members and alumni will appear here once reviewed and approved by the editorial board.
+                </p>
+                <RouterLink to="/contact" style={{ fontSize: '13.5px', fontWeight: '700', color: 'var(--secondary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  Share Your Branch Story <ArrowRight size={14} aria-hidden="true" />
+                </RouterLink>
               </div>
             )}
-
-            {/* Carousel Navigation Buttons */}
-            {testimonials.length > 1 && (
-              <>
-                <button
-                  onClick={() => setCurrentTestimonialIdx((prev) => (prev - 1 + testimonials.length) % testimonials.length)}
-                  style={{
-                    position: 'absolute',
-                    left: '-10px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '50%',
-                    backgroundColor: '#ffffff',
-                    border: '1px solid var(--border-subtle)',
-                    boxShadow: 'var(--shadow-sm)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: 'var(--primary)',
-                    zIndex: 2,
-                    transition: 'all 0.2s ease'
-                  }}
-                  className="carousel-btn"
-                  title="Previous testimonial"
-                >
-                  <ChevronLeft size={20} />
-                </button>
-                <button
-                  onClick={() => setCurrentTestimonialIdx((prev) => (prev + 1) % testimonials.length)}
-                  style={{
-                    position: 'absolute',
-                    right: '-10px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: '40px',
-                    height: '40px',
-                    borderRadius: '50%',
-                    backgroundColor: '#ffffff',
-                    border: '1px solid var(--border-subtle)',
-                    boxShadow: 'var(--shadow-sm)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    color: 'var(--primary)',
-                    zIndex: 2,
-                    transition: 'all 0.2s ease'
-                  }}
-                  className="carousel-btn"
-                  title="Next testimonial"
-                >
-                  <ChevronRight size={20} />
-                </button>
-              </>
-            )}
-
-            {/* Dots indicator */}
-            <div style={{ display: 'flex', gap: '8px', justifyContent: 'center', marginTop: '24px' }}>
-              {testimonials.map((_, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setCurrentTestimonialIdx(idx)}
-                  style={{
-                    width: '8px',
-                    height: '8px',
-                    borderRadius: '50%',
-                    border: 'none',
-                    backgroundColor: idx === currentTestimonialIdx ? 'var(--secondary)' : 'rgba(var(--secondary-rgb), 0.2)',
-                    cursor: 'pointer',
-                    padding: 0,
-                    transition: 'all 0.3s ease'
-                  }}
-                  title={`Go to testimonial ${idx + 1}`}
-                />
-              ))}
-            </div>
           </div>
         </div>
       </section>
@@ -1282,29 +1636,43 @@ const Home = () => {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '48px', flexWrap: 'wrap', gap: '20px' }}>
             <div>
               <h2 style={{ fontSize: '32px', marginBottom: '12px' }}>Event Highlights</h2>
-              <p style={{ color: 'var(--text-muted)' }}>Catch up with our flagship initiatives and activities.</p>
+              <p style={{ color: '#475569' }}>Catch up with our featured workshops, conferences, and chapter initiatives.</p>
             </div>
             <RouterLink to="/events/past" className="btn btn-outline" style={{ display: 'flex', gap: '8px', padding: '10px 20px', fontSize: '14px' }}>
-              View All Events <ArrowRight size={16} />
+              View All Events <ArrowRight size={16} aria-hidden="true" />
             </RouterLink>
           </div>
 
           {highlights.length > 0 ? (
-            <div style={{ position: 'relative', width: '100%', margin: '0 auto', paddingBottom: '20px' }}>
+            <div
+              role="region"
+              aria-roledescription="carousel"
+              aria-label="Event highlights"
+              onKeyDown={(e) => {
+                if (highlights.length <= 1) return;
+                if (e.key === 'ArrowLeft') handlePrevSlide();
+                if (e.key === 'ArrowRight') handleNextSlide();
+              }}
+              style={{ position: 'relative', width: '100%', margin: '0 auto', paddingBottom: '20px' }}
+            >
               {/* Navigation Arrows */}
               {highlights.length > 1 && (
                 <>
                   <button
+                    type="button"
                     onClick={handlePrevSlide}
                     className="event-slider-arrow left"
                     title="Previous Slide"
+                    aria-label="Previous highlighted event"
                   >
                     ‹
                   </button>
                   <button
+                    type="button"
                     onClick={handleNextSlide}
                     className="event-slider-arrow right"
                     title="Next Slide"
+                    aria-label="Next highlighted event"
                   >
                     ›
                   </button>
@@ -1327,10 +1695,11 @@ const Home = () => {
                   const isCenter = offset === 1 || highlights.length === 1;
                   
                   if (!evt) return null;
+                  const isPastEvt = isEventCompleted(evt.date, evt);
                   
                   return (
                     <div
-                      key={`${evt.id}-${offset}`}
+                      key={`${evt._id || evt.id || itemIndex}-${offset}`}
                       className={`event-slide-card ${isCenter ? 'center' : 'side'}`}
                       onClick={() => {
                         if (!isCenter && highlights.length > 1) {
@@ -1346,8 +1715,8 @@ const Home = () => {
                     >
                       {/* Cover Image or pre-defined Gradient Theme */}
                       <div className="event-slide-cover">
-                        {evt.highlightImage ? (
-                          <img src={evt.highlightImage} alt={evt.title} className="event-slide-cover-img" />
+                        {evt.highlightImage || evt.banner ? (
+                          <img src={evt.highlightImage || evt.banner} alt={`${evt.title} cover image`} className="event-slide-cover-img" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
                         ) : (
                           <div className="event-slide-cover-gradient" style={{
                             background: THEME_GRADIENTS[evt.highlightTheme] || THEME_GRADIENTS['Purple']
@@ -1358,29 +1727,30 @@ const Home = () => {
                         )}
 
                         {/* Event Category Tag */}
-                        <span className="event-card-badge">
-                          {evt.tag}
-                        </span>
+                        {evt.tag && (
+                          <span className="event-card-badge">
+                            {evt.tag}
+                          </span>
+                        )}
                       </div>
 
                       {/* Content Section */}
                       <div className="event-slide-content">
                         <div>
-                          {/* Date & Completed status */}
                           <div className="event-slide-meta" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                            <span style={{ fontSize: '11.5px', color: 'var(--text-muted)', fontWeight: '500' }}>{evt.date}</span>
+                            <span style={{ fontSize: '12px', color: '#475569', fontWeight: '600' }}>{evt.date}</span>
                             <span style={{
                               fontSize: '10px',
                               fontWeight: '750',
-                              color: '#166534',
-                              backgroundColor: '#f0fdf4',
-                              border: '1px solid #bbf7d0',
+                              color: isPastEvt ? '#334155' : '#0369a1',
+                              backgroundColor: isPastEvt ? '#f1f5f9' : '#e0f2fe',
+                              border: `1px solid ${isPastEvt ? '#cbd5e1' : '#bae6fd'}`,
                               padding: '2px 8px',
                               borderRadius: '20px',
                               textTransform: 'uppercase',
                               letterSpacing: '0.5px'
                             }}>
-                              Completed
+                              {isPastEvt ? 'Completed' : 'Upcoming'}
                             </span>
                           </div>
                           
@@ -1390,14 +1760,14 @@ const Home = () => {
                           
                           {isCenter && (
                             <p className="event-slide-snippet" style={{ marginTop: '8px' }}>
-                              {evt.highlightDescription || evt.desc}
+                              {evt.highlightDescription || evt.desc || evt.description}
                             </p>
                           )}
                         </div>
 
                         {isCenter && (
-                          <RouterLink to="/events/past" className="event-slide-link">
-                            Learn more →
+                          <RouterLink to={isPastEvt ? '/events/past' : '/events/upcoming'} className="event-slide-link">
+                            {isPastEvt ? 'View Event Archive →' : 'View Event Details →'}
                           </RouterLink>
                         )}
                       </div>
@@ -1412,19 +1782,92 @@ const Home = () => {
                   {highlights.map((_, idx) => (
                     <button
                       key={idx}
+                      type="button"
                       onClick={() => handleDotClick(idx)}
                       className={`event-slider-dot ${carouselIndex === idx ? 'active' : ''}`}
-                      title={`Go to slide ${idx + 1}`}
+                      aria-label={`Go to highlighted event ${idx + 1} of ${highlights.length}`}
+                      aria-current={carouselIndex === idx ? 'true' : undefined}
                     />
                   ))}
                 </div>
               )}
             </div>
           ) : (
-            <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
-              <p style={{ fontSize: '16px', fontWeight: '600' }}>No highlighted events found.</p>
+            <div className="card" style={{ textAlign: 'center', padding: '44px 20px', color: '#475569', backgroundColor: '#ffffff' }}>
+              <p style={{ fontSize: '15.5px', fontWeight: '600', marginBottom: '12px' }}>
+                No highlighted events are currently listed.
+              </p>
+              <RouterLink to="/events/upcoming" style={{ color: 'var(--secondary)', fontWeight: '700', textDecoration: 'none' }}>
+                Browse Events Calendar →
+              </RouterLink>
             </div>
           )}
+        </div>
+      </section>
+
+      {/* Concise About This Website Portal Section */}
+      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'var(--bg-light)', borderTop: '1px solid var(--border-subtle)', padding: '56px 0' }}>
+        <div className="container">
+          <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+            <span style={{
+              padding: '5px 14px',
+              backgroundColor: 'rgba(var(--secondary-rgb), 0.1)',
+              color: 'var(--secondary)',
+              borderRadius: '20px',
+              fontSize: '11.5px',
+              fontWeight: '700',
+              textTransform: 'uppercase',
+              letterSpacing: '0.8px',
+              display: 'inline-block',
+              marginBottom: '10px'
+            }}>
+              Portal Overview
+            </span>
+            <h2 style={{ fontSize: '28px', fontWeight: '800', color: 'var(--primary)', marginBottom: '10px' }}>
+              {PORTAL_ABOUT_INFO.title}
+            </h2>
+            <p style={{ color: '#475569', maxWidth: '720px', marginInline: 'auto', fontSize: '14.5px', lineHeight: '1.65' }}>
+              {PORTAL_ABOUT_INFO.purpose}
+            </p>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '24px' }}>
+            <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff', borderTop: '3px solid var(--primary)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                <Users size={18} aria-hidden="true" style={{ color: 'var(--primary)' }} />
+                <h3 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--primary)', margin: 0 }}>Intended Users</h3>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', color: '#475569', fontSize: '13.5px', lineHeight: '1.65' }}>
+                {PORTAL_ABOUT_INFO.intendedUsers.map((u, idx) => (
+                  <li key={idx} style={{ marginBottom: '6px' }}>{u}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff', borderTop: '3px solid var(--secondary)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                <Layers size={18} aria-hidden="true" style={{ color: 'var(--secondary)' }} />
+                <h3 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--primary)', margin: 0 }}>Key Features</h3>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', color: '#475569', fontSize: '13.5px', lineHeight: '1.65' }}>
+                {PORTAL_ABOUT_INFO.features.map((f, idx) => (
+                  <li key={idx} style={{ marginBottom: '6px' }}>{f}</li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="card" style={{ padding: '24px', backgroundColor: '#ffffff', borderTop: '3px solid var(--accent)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
+                <Info size={18} aria-hidden="true" style={{ color: 'var(--accent)' }} />
+                <h3 style={{ fontSize: '16px', fontWeight: '800', color: 'var(--primary)', margin: 0 }}>Built With</h3>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '18px', color: '#475569', fontSize: '13.5px', lineHeight: '1.65' }}>
+                {PORTAL_ABOUT_INFO.technologies.map((t, idx) => (
+                  <li key={idx} style={{ marginBottom: '6px' }}>{t}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1484,8 +1927,8 @@ const Home = () => {
         }
         .home-stats-grid {
           display: grid;
-          grid-template-columns: repeat(4, 1fr);
-          gap: 30px;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 24px;
         }
         .home-stat-item {
           display: flex;

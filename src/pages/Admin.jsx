@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Unlock, LogOut, Check, Trash2, Edit3, Plus, Image as ImageIcon, BarChart3, Database, X, Calendar, Award, Users, Target, Settings, Link as LinkIcon, AlertCircle, FileText, Compass, Layers, Save, RefreshCw, MessageSquare, ArrowUp, ArrowDown, Flame, Bell, ChevronDown, ChevronUp, ChevronRight, Menu, Home as HomeIcon, Folder, Eye, EyeOff, CheckCircle2, RotateCcw, UploadCloud, ExternalLink, Shield, BookOpen, Download } from 'lucide-react';
+import { Lock, Unlock, LogOut, Check, Trash2, Edit3, Plus, Image as ImageIcon, BarChart3, Database, X, Calendar, Award, Users, Target, Settings, Link as LinkIcon, AlertCircle, FileText, Compass, Layers, Save, RefreshCw, MessageSquare, ArrowUp, ArrowDown, Flame, Bell, ChevronDown, ChevronUp, ChevronRight, Menu, Home as HomeIcon, Folder, Eye, EyeOff, CheckCircle2, RotateCcw, UploadCloud, ExternalLink, BookOpen, Download } from 'lucide-react';
 import API from '../services/api';
 import './Admin.css';
 import { apsData } from '../data/aps';
@@ -1700,6 +1700,13 @@ const Admin = () => {
     sessionStorage.removeItem('ieee_admin_session');
     setEmail('');
     setPassword('');
+  };
+
+  const handleSwitchAccount = () => {
+    setIsLoggedIn(false);
+    sessionStorage.removeItem('ieee_admin_session');
+    setPassword('');
+    setLoginError('');
   };
 
   const handleAddNewFormClick = () => {
@@ -3972,30 +3979,12 @@ const Admin = () => {
                     <button
                       type="button"
                       className="admin-user-dropdown-item"
-                      onClick={() => { setActiveTab('stats'); setProfileMenuOpen(false); }}
-                    >
-                      <Settings size={14} /> Site Overview & Stats
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-user-dropdown-item"
-                      onClick={() => { setActiveTab('execomm'); setProfileMenuOpen(false); }}
-                    >
-                      <Users size={14} /> Execomm SB Leaders
-                    </button>
-                    <button
-                      type="button"
-                      className="admin-user-dropdown-item"
                       onClick={() => {
-                        setActiveTab('stats');
                         setProfileMenuOpen(false);
-                        setTimeout(() => {
-                          const el = document.getElementById('confidential-settings-anchor');
-                          if (el) el.scrollIntoView({ behavior: 'smooth' });
-                        }, 120);
+                        handleSwitchAccount();
                       }}
                     >
-                      <Shield size={14} /> Security & Access PIN
+                      <RefreshCw size={14} /> Switch Account
                     </button>
                     <a
                       href="/"

@@ -71,18 +71,20 @@
   overflow-y: auto;
   overflow-x: hidden;
   z-index: 100;
-  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1), transform 0.25s ease;
+  flex-shrink: 0;
+  transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1), transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.25s ease;
   box-shadow: 2px 0 14px rgba(0, 0, 0, 0.18);
 }
 
 .admin-sidebar.collapsed {
-  width: 0 !important;
-  min-width: 0 !important;
-  margin-left: -265px !important;
-  transform: translateX(-100%);
+  margin-left: -265px;
   opacity: 0;
   pointer-events: none;
-  visibility: hidden;
+}
+
+/* Dark backdrop shown behind the drawer on small screens */
+.admin-sidebar-overlay {
+  display: none;
 }
 
 .admin-sidebar::-webkit-scrollbar {
@@ -1266,10 +1268,34 @@
 @media (max-width: 768px) {
   .admin-sidebar {
     position: fixed;
+    left: 0;
+    top: 0;
+    margin-left: 0;
+    opacity: 1;
     transform: translateX(-100%);
   }
   .admin-sidebar.open {
     transform: translateX(0);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  .admin-sidebar.collapsed {
+    margin-left: 0;
+    opacity: 1;
+    transform: translateX(-100%);
+    pointer-events: none;
+  }
+  .admin-sidebar-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 99;
+    animation: adminFadeIn 0.2s ease;
+  }
+  @keyframes adminFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
   }
   .admin-top-header {
     padding: 0 16px;

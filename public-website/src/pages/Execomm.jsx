@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Users, Phone, User, Award, Shield, BookOpen, Layers, X, Mail } from 'lucide-react';
+import { Users, Phone, User, Award, Shield, BookOpen, Layers, X, Mail, RefreshCw } from 'lucide-react';
+import API from '../services/api';
 
 const Linkedin = ({ size = 16, ...props }) => (
   <svg 
@@ -698,279 +699,109 @@ const Execomm = () => {
   const [societies, setSocieties] = useState([]);
   const [students, setStudents] = useState([]);
   const [selectedMember, setSelectedMember] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
 
-  useEffect(() => {
-    // 1. Fallback / Default Societies
-    const defaultSocieties = [
-      {
-        id: 1,
-        name: "Computer Society (CS Society)",
-        faculty1: { name: "Dr. S. Varadhaganapathy", position: "Society Chairman", phone: "+91 98427 21111", image: "/assets/faculty_male_1.png" },
-        faculty2: { name: "Dr. P. Natesan", position: "Society Vice Chairman", phone: "+91 98427 22222", image: "/assets/faculty_male_2.png" }
-      },
-      {
-        id: 2,
-        name: "Robotics and Automation Society (RAS)",
-        faculty1: { name: "Dr. R. Murugesan", position: "Society Chairman", phone: "+91 98427 23333", image: "/assets/faculty_male_3.png" },
-        faculty2: { name: "Mr. S. Albert Alexander", position: "Society Vice Chairman", phone: "+91 98427 24444", image: "/assets/faculty_male_4.png" }
-      },
-      {
-        id: 3,
-        name: "Women in Engineering (WIE)",
-        faculty1: { name: "Dr. J. Premalatha", position: "Society Chairman", phone: "+91 98427 25555", image: "/assets/faculty_female_1.png" },
-        faculty2: { name: "Dr. S. Kalaiselvi", position: "Society Vice Chairman", phone: "+91 98427 26666", image: "/assets/faculty_female_2.png" }
-      },
-      {
-        id: 4,
-        name: "Power & Energy Society (PES)",
-        faculty1: { name: "Dr. N. Nithyadevi", position: "Society Chairman", phone: "+91 98427 27777", image: "/assets/faculty_female_3.png" },
-        faculty2: { name: "Dr. A. Sheela", position: "Society Vice Chairman", phone: "+91 98427 28888", image: "/assets/faculty_female_4.png" }
-      },
-      {
-        id: 5,
-        name: "Communications Society (ComSoc)",
-        faculty1: { name: "Dr. K. Senthil Kumar", position: "Society Chairman", phone: "+91 98427 29999", image: "/assets/faculty_male.png" },
-        faculty2: { name: "Dr. G. Murugesan", position: "Society Vice Chairman", phone: "+91 98427 20000", image: "/assets/faculty_male_1.png" }
-      },
-      {
-        id: 6,
-        name: "AP-S (Antennas and Propagation Society)",
-        faculty1: { name: "Dr. T. Meeradevi", position: "Society Chairman", phone: "+91 98427 21122", image: "/assets/faculty_female.png" },
-        faculty2: { name: "Dr. K. Albert", position: "Society Vice Chairman", phone: "+91 98427 33344", image: "/assets/faculty_male_2.png" }
+  const fetchExecommData = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const [teamRes, settingsRes] = await Promise.all([
+        fetch(`${API}/team`),
+        fetch(`${API}/settings`)
+      ]);
+
+      let dbSocieties = [];
+      let dbStudents = [];
+
+      if (teamRes.ok) {
+        const teamList = await teamRes.json();
+        const activeTeam = (Array.isArray(teamList) ? teamList : []).filter(m => m.isActive !== false);
+
+        const faculties = activeTeam.filter(m => (m.type || '').toLowerCase() === 'faculty');
+        const studentMembers = activeTeam.filter(m => (m.type || '').toLowerCase() !== 'faculty');
+
+        if (faculties.length > 0) {
+          const grouped = new Map();
+          faculties.forEach((f, idx) => {
+            const socName = f.category || 'IEEE KEC Student Branch';
+            if (!grouped.has(socName)) {
+              grouped.set(socName, { id: idx + 1, name: socName, faculty1: null, faculty2: null });
+            }
+            const entry = grouped.get(socName);
+            const mappedFac = {
+              name: f.name,
+              position: f.role || 'Faculty Advisor',
+              phone: f.phone || '',
+              email: f.email || '',
+              linkedin: f.linkedin || '',
+              image: f.image || ''
+            };
+            if (!entry.faculty1) entry.faculty1 = mappedFac;
+            else if (!entry.faculty2) entry.faculty2 = mappedFac;
+          });
+          dbSocieties = Array.from(grouped.values());
+        }
+
+        if (studentMembers.length > 0) {
+          dbStudents = studentMembers.map((s, idx) => ({
+            id: s._id || idx + 1,
+            name: s.name,
+            department: s.department || '',
+            yearOfStudy: s.year || '',
+            ieeeNumber: s.ieeeNumber || '',
+            position: s.role || 'Member',
+            society: s.category || 'IEEE KEC SB',
+            image: s.image || '',
+            email: s.email || '',
+            phone: s.phone || '',
+            linkedin: s.linkedin || ''
+          }));
+        }
       }
-    ];
 
-    // 2. Fallback / Default Students
-    const defaultStudents = [
-      {
-        id: 1,
-        name: "Abhishek M.",
-        department: "Computer Science and Engineering",
-        yearOfStudy: "IV",
-        ieeeNumber: "92837482",
-        position: "Chairman",
-        society: "IEEE KEC SB",
-        image: "/assets/student_male.png"
-      },
-      {
-        id: 2,
-        name: "Sneha R.",
-        department: "Electronics and Communication Engineering",
-        yearOfStudy: "IV",
-        ieeeNumber: "92837483",
-        position: "Vice Chairman",
-        society: "IEEE KEC SB",
-        image: "/assets/student_female.png"
-      },
-      {
-        id: 3,
-        name: "Rajesh Kumar K.",
-        department: "Computer Science and Engineering",
-        yearOfStudy: "IV",
-        ieeeNumber: "92837494",
-        position: "Student Branch Chair",
-        society: "IEEE KEC SB",
-        image: "/assets/student_male_1.png"
-      },
-      {
-        id: 4,
-        name: "Karthik Raja V.",
-        department: "Electrical and Electronics Engineering",
-        yearOfStudy: "IV",
-        ieeeNumber: "92837484",
-        position: "Society Chairman",
-        society: "Computer Society (CS Society)",
-        image: "/assets/student_male_1.png"
-      },
-      {
-        id: 5,
-        name: "Priyanka S.",
-        department: "Information Technology",
-        yearOfStudy: "IV",
-        ieeeNumber: "92837485",
-        position: "Society Vice Chairman",
-        society: "Women in Engineering (WIE)",
-        image: "/assets/faculty_female_4.png"
-      },
-      {
-        id: 6,
-        name: "Manoj Prabhakar S.",
-        department: "Mechanical Engineering",
-        yearOfStudy: "IV",
-        ieeeNumber: "92837495",
-        position: "Society Chairman",
-        society: "Robotics and Automation Society (RAS)",
-        image: "/assets/student_male_2.png"
-      },
-      {
-        id: 7,
-        name: "Harish K.",
-        department: "Electronics and Instrumentation Engineering",
-        yearOfStudy: "III",
-        ieeeNumber: "92837486",
-        position: "Additional Secretary",
-        society: "IEEE KEC SB",
-        image: "/assets/student_male_2.png"
-      },
-      {
-        id: 8,
-        name: "Deepa N.",
-        department: "Electronics and Communication Engineering",
-        yearOfStudy: "III",
-        ieeeNumber: "92837496",
-        position: "Additional Secretary",
-        society: "IEEE KEC SB",
-        image: "/assets/student_female.png"
-      },
-      {
-        id: 9,
-        name: "Vijay Anand R.",
-        department: "Information Technology",
-        yearOfStudy: "III",
-        ieeeNumber: "92837497",
-        position: "Additional Secretary",
-        society: "IEEE KEC SB",
-        image: "/assets/student_male_3.png"
-      },
-      {
-        id: 10,
-        name: "Naveen S.",
-        department: "Mechanical Engineering",
-        yearOfStudy: "III",
-        ieeeNumber: "92837487",
-        position: "Joint Secretary",
-        society: "IEEE KEC SB",
-        image: "/assets/student_male_3.png"
-      },
-      {
-        id: 11,
-        name: "Keerthana M.",
-        department: "Electrical and Electronics Engineering",
-        yearOfStudy: "III",
-        ieeeNumber: "92837498",
-        position: "Joint Secretary",
-        society: "IEEE KEC SB",
-        image: "/assets/student_female.png"
-      },
-      {
-        id: 12,
-        name: "Rahul E.",
-        department: "Electronics and Instrumentation Engineering",
-        yearOfStudy: "III",
-        ieeeNumber: "92837499",
-        position: "Joint Secretary",
-        society: "IEEE KEC SB",
-        image: "/assets/student_male_4.png"
-      },
-      {
-        id: 13,
-        name: "Dharini P.",
-        department: "Computer Science and Engineering",
-        yearOfStudy: "III",
-        ieeeNumber: "92837488",
-        position: "Web Team Chairman",
-        society: "IEEE KEC SB",
-        image: "/assets/faculty_female_3.png"
-      },
-      {
-        id: 14,
-        name: "Arun Kumar S.",
-        department: "Chemical Engineering",
-        yearOfStudy: "III",
-        ieeeNumber: "92837489",
-        position: "Event Team Chairman",
-        society: "IEEE KEC SB",
-        image: "/assets/student_male_4.png"
-      },
-      {
-        id: 15,
-        name: "Sanjay B.",
-        department: "Information Technology",
-        yearOfStudy: "III",
-        ieeeNumber: "92837500",
-        position: "Media Team Chairman",
-        society: "IEEE KEC SB",
-        image: "/assets/student_male_1.png"
-      },
-      {
-        id: 16,
-        name: "Divya K.",
-        department: "Food Technology",
-        yearOfStudy: "II",
-        ieeeNumber: "92837490",
-        position: "Office Bearer",
-        society: "Women in Engineering (WIE)",
-        image: "/assets/faculty_female_2.png"
-      },
-      {
-        id: 17,
-        name: "Vignesh S.",
-        department: "Electrical and Electronics Engineering",
-        yearOfStudy: "II",
-        ieeeNumber: "92837501",
-        position: "Executive Member",
-        society: "Power & Energy Society (PES)",
-        image: "/assets/student_male.png"
-      },
-      {
-        id: 18,
-        name: "Sandhya R.",
-        department: "Electronics and Communication Engineering",
-        yearOfStudy: "II",
-        ieeeNumber: "92837502",
-        position: "Executive Member",
-        society: "Communications Society (ComSoc)",
-        image: "/assets/student_female.png"
-      },
-      {
-        id: 19,
-        name: "Kavya R.",
-        department: "Electronics and Communication Engineering",
-        yearOfStudy: "II",
-        ieeeNumber: "92837491",
-        position: "Member",
-        society: "Robotics and Automation Society (RAS)",
-        image: "/assets/faculty_female_1.png"
-      },
-      {
-        id: 20,
-        name: "Surya K.",
-        department: "Electronics and Communication Engineering",
-        yearOfStudy: "II",
-        ieeeNumber: "92837503",
-        position: "Student Member",
-        society: "AP-S (Antennas and Propagation Society)",
-        image: "/assets/student_male.png"
-      },
-      {
-        id: 21,
-        name: "Shalini D.",
-        department: "Computer Science and Engineering",
-        yearOfStudy: "II",
-        ieeeNumber: "92837504",
-        position: "Student Member",
-        society: "Computer Society (CS Society)",
-        image: "/assets/student_female.png"
+      if (settingsRes.ok && (dbSocieties.length === 0 || dbStudents.length === 0)) {
+        const settings = await settingsRes.json();
+        const getVal = (key) => {
+          const s = settings.find(item => item.key === key);
+          return s ? s.value : null;
+        };
+        if (dbSocieties.length === 0) {
+          const socVal = getVal('ieee_execomm_societies_v3');
+          if (socVal) {
+            try {
+              const parsed = typeof socVal === 'string' ? JSON.parse(socVal) : socVal;
+              if (Array.isArray(parsed)) dbSocieties = parsed;
+            } catch {}
+          }
+        }
+        if (dbStudents.length === 0) {
+          const studVal = getVal('ieee_execomm_students_v3');
+          if (studVal) {
+            try {
+              const parsed = typeof studVal === 'string' ? JSON.parse(studVal) : studVal;
+              if (Array.isArray(parsed)) dbStudents = parsed;
+            } catch {}
+          }
+        }
+      } else if (!teamRes.ok && !settingsRes.ok) {
+        throw new Error('Unable to load Executive Committee records from the database.');
       }
-    ];
 
-    // Load from localStorage, version 3 keys
-    const storedSocieties = localStorage.getItem('ieee_execomm_societies_v3');
-    if (storedSocieties) {
-      setSocieties(JSON.parse(storedSocieties));
-    } else {
-      localStorage.setItem('ieee_execomm_societies_v3', JSON.stringify(defaultSocieties));
-      setSocieties(defaultSocieties);
-    }
-
-    const storedStudents = localStorage.getItem('ieee_execomm_students_v3');
-    if (storedStudents) {
-      setStudents(JSON.parse(storedStudents));
-    } else {
-      localStorage.setItem('ieee_execomm_students_v3', JSON.stringify(defaultStudents));
-      setStudents(defaultStudents);
+      setSocieties(dbSocieties);
+      setStudents(dbStudents);
+    } catch (err) {
+      setError(err.message || 'Failed to load Executive Committee profiles.');
+      setSocieties([]);
+      setStudents([]);
+    } finally {
+      setLoading(false);
     }
   }, []);
+
+  useEffect(() => {
+    fetchExecommData();
+  }, [fetchExecommData]);
 
   // Sort societies according to requested order
   const societyOrderMap = {
@@ -1070,6 +901,27 @@ const Execomm = () => {
       {/* ExeComm Content Container */}
       <div className="container">
         <div key={activeTab} className="animate-fade-in">
+          {loading ? (
+            <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+              Loading Executive Committee profiles...
+            </div>
+          ) : error ? (
+            <div className="card" style={{ padding: '48px', textAlign: 'center', color: '#b91c1c' }}>
+              <p style={{ marginBottom: '14px', fontWeight: 600 }}>{error}</p>
+              <button
+                type="button"
+                onClick={fetchExecommData}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: '8px',
+                  padding: '10px 20px', borderRadius: '8px', border: 'none',
+                  backgroundColor: 'var(--secondary)', color: '#ffffff', fontWeight: 700, cursor: 'pointer'
+                }}
+              >
+                <RefreshCw size={15} /> Retry
+              </button>
+            </div>
+          ) : (
+          <>
           {activeTab === 'faculties' && (
             <div>
               <div style={{ textAlign: 'center', marginBottom: '40px' }}>
@@ -1082,6 +934,11 @@ const Execomm = () => {
                 </p>
               </div>
 
+              {sortedSocieties.length === 0 ? (
+                <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  No faculty advisor profiles are currently available in the database.
+                </div>
+              ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '48px' }}>
                 {sortedSocieties.map((soc) => {
                   const fac1Level = getHierarchyLevel(soc.faculty1?.position);
@@ -1151,6 +1008,7 @@ const Execomm = () => {
                   );
                 })}
               </div>
+              )}
             </div>
           )}
 
@@ -1178,6 +1036,11 @@ const Execomm = () => {
                   </p>
                 </div>
 
+                {sortedStudents.length === 0 ? (
+                  <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                    No student office bearer profiles are currently available in the database.
+                  </div>
+                ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '48px' }}>
                   {levels.map(level => {
                     const levelStudents = sortedStudents.filter(stud => getHierarchyLevel(stud.position) === level);
@@ -1237,9 +1100,12 @@ const Execomm = () => {
                     );
                   })}
                 </div>
+                )}
               </div>
             );
           })()}
+          </>
+          )}
         </div>
 
         {/* Modal Portal/Conditional rendering */}

@@ -5,7 +5,9 @@ import Event from '../models/Event.js';
 // @access  Public
 export const getEvents = async (req, res) => {
   try {
-    const events = await Event.find({}).sort({ date: -1 });
+    const includeUnpublished = req.query.includeUnpublished === 'true';
+    const filter = includeUnpublished ? {} : { isPublished: { $ne: false } };
+    const events = await Event.find(filter).sort({ createdAt: -1 });
     res.json(events);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -33,7 +35,7 @@ export const getEventById = async (req, res) => {
 // @access  Private/Admin
 export const createEvent = async (req, res) => {
   try {
-    const { title, description, desc, date, location, venue, banner, isPublished, isRegistrationOpen, gallery, tag, highlights, isHighlighted, highlightOrder, highlightDescription, highlightImage, highlightTheme, link, time, isUpcoming } = req.body;
+    const { title, description, desc, date, location, venue, banner, society, isPublished, isRegistrationOpen, gallery, tag, highlights, isHighlighted, highlightOrder, highlightDescription, highlightImage, highlightTheme, link, time, isUpcoming } = req.body;
 
     const event = new Event({
       title,
@@ -43,6 +45,7 @@ export const createEvent = async (req, res) => {
       location,
       venue,
       banner,
+      society,
       isPublished,
       isRegistrationOpen,
       gallery,
@@ -70,7 +73,7 @@ export const createEvent = async (req, res) => {
 // @access  Private/Admin
 export const updateEvent = async (req, res) => {
   try {
-    const { title, description, desc, date, location, venue, banner, isPublished, isRegistrationOpen, gallery, tag, highlights, isHighlighted, highlightOrder, highlightDescription, highlightImage, highlightTheme, link, time, isUpcoming } = req.body;
+    const { title, description, desc, date, location, venue, banner, society, isPublished, isRegistrationOpen, gallery, tag, highlights, isHighlighted, highlightOrder, highlightDescription, highlightImage, highlightTheme, link, time, isUpcoming } = req.body;
 
     const event = await Event.findById(req.params.id);
 
@@ -82,6 +85,7 @@ export const updateEvent = async (req, res) => {
       event.location = location || event.location;
       event.venue = venue !== undefined ? venue : event.venue;
       event.banner = banner || event.banner;
+      event.society = society !== undefined ? society : event.society;
       event.isPublished = isPublished !== undefined ? isPublished : event.isPublished;
       event.isRegistrationOpen = isRegistrationOpen !== undefined ? isRegistrationOpen : event.isRegistrationOpen;
       event.gallery = gallery || event.gallery;

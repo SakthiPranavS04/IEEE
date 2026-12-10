@@ -33,7 +33,7 @@ export const getGalleryItemById = async (req, res) => {
 // @access  Private/Admin
 export const createGalleryItem = async (req, res) => {
   try {
-    const { title, images, description, eventId, category, isFeatured, displayOrder } = req.body;
+    const { title, images, description, eventId, category, society, societyColor, isFeatured, displayOrder } = req.body;
 
     const item = new Gallery({
       title,
@@ -41,6 +41,8 @@ export const createGalleryItem = async (req, res) => {
       description,
       eventId,
       category,
+      society,
+      societyColor,
       isFeatured,
       displayOrder
     });
@@ -57,7 +59,7 @@ export const createGalleryItem = async (req, res) => {
 // @access  Private/Admin
 export const updateGalleryItem = async (req, res) => {
   try {
-    const { title, images, description, eventId, category, isFeatured, displayOrder } = req.body;
+    const { title, images, description, eventId, category, society, societyColor, isFeatured, displayOrder } = req.body;
 
     const item = await Gallery.findById(req.params.id);
 
@@ -67,6 +69,8 @@ export const updateGalleryItem = async (req, res) => {
       item.description = description !== undefined ? description : item.description;
       item.eventId = eventId !== undefined ? eventId : item.eventId;
       item.category = category !== undefined ? category : item.category;
+      item.society = society !== undefined ? society : item.society;
+      item.societyColor = societyColor !== undefined ? societyColor : item.societyColor;
       item.isFeatured = isFeatured !== undefined ? isFeatured : item.isFeatured;
       item.displayOrder = displayOrder !== undefined ? displayOrder : item.displayOrder;
 

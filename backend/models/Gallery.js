@@ -5,6 +5,8 @@ const gallerySchema = mongoose.Schema(
     title: { type: String, required: true },
     description: { type: String },
     category: { type: String },
+    society: { type: String, default: '' },
+    societyColor: { type: String, default: '' },
     images: [{ type: String }], // Updated from imageUrl to array of images to match frontend
     uploadedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin' },
     isFeatured: { type: Boolean, default: false },

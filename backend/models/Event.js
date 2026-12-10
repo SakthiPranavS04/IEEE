@@ -9,6 +9,7 @@ const eventSchema = mongoose.Schema(
     location: { type: String },
     venue: { type: String },
     banner: { type: String }, // Image URL
+    society: { type: String, default: '' },
     isPublished: { type: Boolean, default: true },
     isRegistrationOpen: { type: Boolean, default: false },
     gallery: [{ type: String }], // Array of Image URLs

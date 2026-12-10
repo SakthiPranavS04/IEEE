@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import API from '../services/api';
+import { isValidDatabaseEvent, isAnnouncementActive } from '../utils/dbHelpers';
 import { Award, BookOpen, Calendar, Users, ArrowRight, ShieldCheck, Flame, Zap, ChevronLeft, ChevronRight, Quote, MessageSquare, Globe, Target, Compass, Landmark, Cpu, Heart, CheckCircle2, Sparkles, Shield } from 'lucide-react';
 import { societiesData } from '../data/societiesData';
 
@@ -120,60 +121,91 @@ const Home = () => {
 
     const fetchStats = async () => {
       try {
-        const response = await fetch(`${API}/settings`);
-        if (response.ok) {
-          const settings = await response.json();
-          const getVal = (key) => {
-            const s = settings.find(s => s.key === key);
-            return s ? s.value : null;
+        const [settingsRes, announcementsRes] = await Promise.all([
+          fetch(`${API}/settings`),
+          fetch(`${API}/announcements`).catch(() => null)
+        ]);
+
+        let mergedNotices = [];
+
+        if (announcementsRes && announcementsRes.ok) {
+          const annData = await announcementsRes.json();
+          if (Array.isArray(annData)) {
+            mergedNotices = annData
+              .filter(isAnnouncementActive)
+              .map(a => a.title || a.content || '')
+              .filter(Boolean);
+          }
+        }
+
+        if (settingsRes.ok) {
+          const settings = await settingsRes.json();
+          const getVal = (...keys) => {
+            for (const key of keys) {
+              const s = settings.find(item => item.key === key);
+              if (s && s.value !== undefined && s.value !== null && s.value !== '') return s.value;
+            }
+            return null;
           };
-          
-          const mCount = getVal('ieee_member_count');
+
+          const mCount = getVal('ieee_member_count', 'memberCount');
           if (mCount) setMemberCount(mCount);
-          
-          const eCount = getVal('ieee_events_count');
+
+          const eCount = getVal('ieee_events_count', 'eventsCount');
           if (eCount) setEventsCount(eCount);
-          
-          const aCount = getVal('ieee_awards_count');
+
+          const aCount = getVal('ieee_awards_count', 'awardsCount');
           if (aCount) setAwardsCount(aCount);
-          
-          const pCount = getVal('ieee_papers_count');
+
+          const pCount = getVal('ieee_papers_count', 'papersCount');
           if (pCount) setPapersCount(pCount);
-          
-          const m = getVal('ieee_mission');
+
+          const m = getVal('ieee_mission', 'mission');
           if (m) setMission(m);
-          
-          const v = getVal('ieee_vision');
+
+          const v = getVal('ieee_vision', 'vision');
           if (v) setVision(v);
-          
-          const hImgs = getVal('ieee_hero_images');
+
+          const hImgs = getVal('ieee_hero_images', 'heroImages');
           if (hImgs) {
             try { setHeroImages(typeof hImgs === 'string' ? JSON.parse(hImgs) : hImgs); } catch(e){}
           }
-          
-          const aImg = getVal('ieee_about_image');
+
+          const aImg = getVal('ieee_about_image', 'aboutImage');
           if (aImg) setAboutImage(aImg);
-          
-          const kVid = getVal('ieee_keystones_video_url_v2');
+
+          const kVid = getVal('ieee_keystones_video_url_v2', 'keystonesVideoUrl');
           if (kVid) setKeystonesVideoUrl(kVid);
-          
-          const iStats = getVal('ieee_impact_stats');
+
+          const iStats = getVal('ieee_impact_stats', 'impactStats');
           if (iStats) {
             try { setImpactStats(typeof iStats === 'string' ? JSON.parse(iStats) : iStats); } catch(e){}
           }
-          
-          const tmonials = getVal('ieee_testimonials');
+
+          const tmonials = getVal('ieee_testimonials', 'testimonials');
           if (tmonials) {
             try { setTestimonials(typeof tmonials === 'string' ? JSON.parse(tmonials) : tmonials); } catch(e){}
           }
 
           const notices = getVal('ieee_ticker_notices');
           if (notices) {
-            try { setTickerNotices(typeof notices === 'string' ? JSON.parse(notices) : notices); } catch(e){}
+            try {
+              const parsedNotices = typeof notices === 'string' ? JSON.parse(notices) : notices;
+              if (Array.isArray(parsedNotices)) {
+                parsedNotices.forEach(n => {
+                  const text = typeof n === 'string' ? n : (isAnnouncementActive(n) ? (n.text || n.title || '') : '');
+                  if (text && !mergedNotices.includes(text)) mergedNotices.push(text);
+                });
+              }
+            } catch(e){}
           }
         }
+
+        if (mergedNotices.length > 0) {
+          setTickerNotices(mergedNotices);
+        }
       } catch (err) {
-        console.error('Failed to load stats', err);
+        console.error('Failed to load stats and announcements', err);
       }
     };
     fetchStats();
@@ -339,8 +371,9 @@ const Home = () => {
         const response = await fetch(`${API}/events`);
         if (response.ok) {
           const data = await response.json();
-          const eventsList = Array.isArray(data) ? data : (data.events || []);
-          
+          const rawEvents = Array.isArray(data) ? data : (data.events || []);
+          const eventsList = rawEvents.filter(isValidDatabaseEvent);
+
           let filtered = eventsList.filter(evt => evt.isHighlighted);
           
           if (filtered.length === 0) {
@@ -472,7 +505,7 @@ const Home = () => {
       </div>
 
       {/* Hero Section */}
-      <section style={{
+      <section className="home-hero" style={{
         position: 'relative',
         padding: '100px 0 120px',
         color: '#ffffff',
@@ -498,6 +531,8 @@ const Home = () => {
             }}
           />
         ))}
+
+        <div className="home-hero-shade" aria-hidden="true" />
 
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
           
@@ -585,11 +620,23 @@ const Home = () => {
         </div>
 
         <style>{`
+          .home-hero-shade {
+            position: absolute;
+            inset: 0;
+            z-index: 1;
+            pointer-events: none;
+            background:
+              radial-gradient(ellipse at 50% 38%, rgba(15, 76, 92, 0.12), rgba(3, 13, 24, 0.42) 72%),
+              linear-gradient(180deg, rgba(3, 13, 24, 0.22) 0%, rgba(3, 13, 24, 0.58) 100%);
+          }
+          .home-hero {
+            isolation: isolate;
+          }
           .hero-btn-hover:hover {
-            background-color: rgba(var(--secondary-rgb), 0.45) !important;
-            border-color: rgba(255, 255, 255, 0.5) !important;
+            background-color: rgba(var(--secondary-rgb), 0.62) !important;
+            border-color: rgba(255, 255, 255, 0.75) !important;
             transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(var(--secondary-rgb), 0.35) !important;
+            box-shadow: 0 10px 28px rgba(var(--secondary-rgb), 0.42) !important;
           }
           .hero-dot:hover {
             background-color: #ffffff !important;

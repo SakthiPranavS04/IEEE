@@ -6,10 +6,11 @@ import {
   updateContactMessage,
   deleteContactMessage,
 } from '../controllers/contactController.js';
+import { protect } from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
 
-router.route('/').get(getContactMessages).post(createContactMessage);
-router.route('/:id').get(getContactMessageById).put(updateContactMessage).delete(deleteContactMessage);
+router.route('/').get(protect, getContactMessages).post(createContactMessage);
+router.route('/:id').get(protect, getContactMessageById).put(protect, updateContactMessage).delete(protect, deleteContactMessage);
 
 export default router;

@@ -13,9 +13,11 @@ import {
   Sparkles,
   Layers,
   ChevronRight,
-  Filter
+  Filter,
+  RefreshCw
 } from 'lucide-react';
 import API from '../services/api';
+import { resolveGallerySociety } from '../utils/dbHelpers';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
@@ -107,6 +109,12 @@ const Media = () => {
   const [newsletters, setNewsletters] = useState([]);
   const [selectedSocietyFilter, setSelectedSocietyFilter] = useState('All');
   const [selectedNewsletter, setSelectedNewsletter] = useState(null);
+  const [galleryLoading, setGalleryLoading] = useState(true);
+  const [galleryError, setGalleryError] = useState('');
+  const [newslettersLoading, setNewslettersLoading] = useState(true);
+  const [newslettersError, setNewslettersError] = useState('');
+  const [researchLoading, setResearchLoading] = useState(true);
+  const [researchError, setResearchError] = useState('');
 
   useEffect(() => {
     if (location.pathname.includes('/newsletters') || location.pathname.includes('/news')) {
@@ -175,18 +183,18 @@ const Media = () => {
         const res = await fetch(`${API}/videos`);
         if (res.ok) {
           const data = await res.json();
-          const mappedVideos = data.map(v => ({
+          const mappedVideos = (Array.isArray(data) ? data : []).map(v => ({
             id: v._id,
             title: v.title,
             url: v.url,
             desc: v.description || v.desc || ''
           }));
-          setMediaVideos(mappedVideos.length > 0 ? mappedVideos : defaultMediaVideos);
+          setMediaVideos(mappedVideos);
         } else {
-          setMediaVideos(defaultMediaVideos);
+          setMediaVideos([]);
         }
       } catch (err) {
-        setMediaVideos(defaultMediaVideos);
+        setMediaVideos([]);
       }
     };
     fetchVideos();
@@ -496,83 +504,81 @@ const Media = () => {
     window.addEventListener('storage', handleStorageChange);
 
     const fetchMediaData = async () => {
+      setGalleryLoading(true);
+      setGalleryError('');
+      setNewslettersLoading(true);
+      setNewslettersError('');
       try {
         const [galleryRes, newslettersRes] = await Promise.all([
           fetch(`${API}/gallery`),
           fetch(`${API}/newsletters`)
         ]);
-        
+
         if (galleryRes.ok) {
           const gData = await galleryRes.json();
-          const mappedGallery = gData.map(g => ({
-            id: g._id,
-            title: g.title,
-            cat: g.category || 'KEC IEEE SB',
-            text: g.description,
-            images: g.images && g.images.length > 0 ? g.images : []
-          }));
-          setGalleryItems(mappedGallery.length > 0 ? mappedGallery : defaultGallery);
+          const mappedGallery = (Array.isArray(gData) ? gData : []).map(g => {
+            const soc = resolveGallerySociety(g);
+            return {
+              id: g._id,
+              title: g.title,
+              cat: soc.society || g.category || 'KEC IEEE SB',
+              society: soc.society,
+              societyColor: soc.societyColor,
+              text: g.description || '',
+              images: Array.isArray(g.images) ? g.images : []
+            };
+          });
+          setGalleryItems(mappedGallery);
         } else {
-          setGalleryItems(defaultGallery);
+          setGalleryItems([]);
+          setGalleryError(`Unable to load photo gallery (status ${galleryRes.status}).`);
         }
 
         if (newslettersRes.ok) {
           const nData = await newslettersRes.json();
-          if (nData && nData.length > 0) {
-            const mappedNews = nData.filter(n => n.isActive !== false).map(n => ({
+          const mappedNews = (Array.isArray(nData) ? nData : [])
+            .filter(n => n.isActive !== false)
+            .map(n => ({
               id: n._id || n.id,
               title: n.title,
               society: n.society || 'KEC IEEE SB',
               volume: n.volume || 'Volume 1 • Issue 1',
-              date: n.date || '2026',
-              cover: n.cover || 'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?q=80&w=800&auto=format&fit=max',
+              date: n.date || '',
+              cover: n.cover || '',
               editorial: n.editorial || '',
-              highlights: n.highlights && n.highlights.length > 0 ? n.highlights : [
-                "Technical contributions under IEEE Madras Section",
-                "Full project and research write-up inside"
-              ],
-              pages: n.pages || 20,
+              highlights: Array.isArray(n.highlights) ? n.highlights : [],
+              pages: n.pages || 0,
               editor: n.editor || 'Student Branch Editorial Board',
               fileUrl: n.fileUrl || ''
             }));
-            setNewsletters(mappedNews);
-            localStorage.setItem('ieee_newsletters_v1', JSON.stringify(mappedNews));
-          } else {
-            const cached = localStorage.getItem('ieee_newsletters_v1');
-            if (cached) {
-              try { setNewsletters(JSON.parse(cached)); } catch(e) { setNewsletters(defaultNewsletters); }
-            } else {
-              setNewsletters(defaultNewsletters);
-            }
-          }
+          setNewsletters(mappedNews);
+          localStorage.setItem('ieee_newsletters_v1', JSON.stringify(mappedNews));
         } else {
-          const cached = localStorage.getItem('ieee_newsletters_v1');
-          if (cached) {
-            try { setNewsletters(JSON.parse(cached)); } catch(e) { setNewsletters(defaultNewsletters); }
-          } else {
-            setNewsletters(defaultNewsletters);
-          }
+          setNewsletters([]);
+          setNewslettersError(`Unable to load newsletters (status ${newslettersRes.status}).`);
         }
       } catch (err) {
-        setGalleryItems(defaultGallery);
-        const cached = localStorage.getItem('ieee_newsletters_v1');
-        if (cached) {
-          try { setNewsletters(JSON.parse(cached)); } catch(e) { setNewsletters(defaultNewsletters); }
-        } else {
-          setNewsletters(defaultNewsletters);
-        }
+        setGalleryItems([]);
+        setNewsletters([]);
+        setGalleryError('Unable to reach the gallery database. Please try again.');
+        setNewslettersError('Unable to reach the newsletters database. Please try again.');
+      } finally {
+        setGalleryLoading(false);
+        setNewslettersLoading(false);
       }
     };
-    
+
     fetchMediaData();
 
     // Load Research Papers
     const fetchResearch = async () => {
+      setResearchLoading(true);
+      setResearchError('');
       try {
         const res = await fetch(`${API}/research`);
         if (res.ok) {
           const data = await res.json();
-          const mappedPapers = data.map(p => ({
+          const mappedPapers = (Array.isArray(data) ? data : []).map(p => ({
             id: p._id,
             title: p.title,
             authors: p.authors,
@@ -584,9 +590,13 @@ const Media = () => {
           setResearchPapers(mappedPapers);
         } else {
           setResearchPapers([]);
+          setResearchError(`Unable to load research papers (status ${res.status}).`);
         }
       } catch (err) {
         setResearchPapers([]);
+        setResearchError('Unable to reach the research database. Please try again.');
+      } finally {
+        setResearchLoading(false);
       }
     };
     fetchResearch();
@@ -852,12 +862,24 @@ const Media = () => {
               </div>
             ) : (
               <>
-                {galleryItems.length > 0 ? (
+                {galleryLoading ? (
+                  <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                    Loading photo albums...
+                  </div>
+                ) : galleryError ? (
+                  <div className="card" style={{ padding: '48px', textAlign: 'center', color: '#b91c1c' }}>
+                    {galleryError}
+                  </div>
+                ) : filteredGallery.length > 0 ? (
                   <div className="gallery-bento-grid">
-                    {galleryItems.map((item, idx) => (
+                    {filteredGallery.map((item, idx) => {
+                      const socMeta = getSocietyMeta(item.society || item.cat);
+                      const badgeColor = item.societyColor || socMeta.color;
+                      return (
                       <div
                         key={item.id}
                         className={`gallery-bento-card ${idx === 4 ? 'span-3' : 'span-1'}`}
+                        style={{ borderTop: `3px solid ${badgeColor}` }}
                         onClick={() => {
                           setActiveFolder(item);
                         }}
@@ -881,8 +903,13 @@ const Media = () => {
                           </div>
                         )}
 
-                        {/* Category Tag */}
-                        <span className="gallery-bento-card-badge">{item.cat}</span>
+                        {/* Society & Category Tag */}
+                        <span
+                          className="gallery-bento-card-badge"
+                          style={{ background: badgeColor, color: '#ffffff' }}
+                        >
+                          {item.society || item.cat}
+                        </span>
 
                         {/* Overlay Content */}
                         <div className="gallery-bento-card-overlay">
@@ -890,7 +917,8 @@ const Media = () => {
                           <p className="gallery-bento-card-text">{item.text}</p>
                         </div>
                       </div>
-                    ))}
+                    );
+                    })}
                   </div>
                 ) : (
                   <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b' }}>
@@ -975,7 +1003,15 @@ const Media = () => {
               </p>
             </div>
 
-            {filteredNewsletters.length > 0 ? (
+            {newslettersLoading ? (
+              <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                Loading newsletters...
+              </div>
+            ) : newslettersError ? (
+              <div className="card" style={{ padding: '48px', textAlign: 'center', color: '#b91c1c' }}>
+                {newslettersError}
+              </div>
+            ) : filteredNewsletters.length > 0 ? (
               <div style={{
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
@@ -1209,7 +1245,15 @@ const Media = () => {
             gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))',
             gap: '24px'
           }}>
-            {researchPapers.length > 0 ? (
+            {researchLoading ? (
+              <div className="card" style={{ gridColumn: '1 / -1', padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+                Loading research papers...
+              </div>
+            ) : researchError ? (
+              <div className="card" style={{ gridColumn: '1 / -1', padding: '48px', textAlign: 'center', color: '#b91c1c' }}>
+                {researchError}
+              </div>
+            ) : researchPapers.length > 0 ? (
               researchPapers.map(paper => (
                 <div key={paper.id} className="card" style={{
                   padding: '28px',

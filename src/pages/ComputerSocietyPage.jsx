@@ -1,21 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { computerSocietyData } from '../data/computerSociety';
+import { useSocietyData } from '../hooks/useSocietyData';
 import SocietyPageLayout from '../components/SocietyPageLayout';
 
 const ComputerSocietyPage = () => {
-  const [data, setData] = useState(computerSocietyData);
-
-  useEffect(() => {
-    const stored = localStorage.getItem('ieee_society_data_computer-society_v5');
-    if (stored) {
-      try {
-        setData(JSON.parse(stored));
-      } catch (e) {
-        console.error("Error parsing computer-society data:", e);
-      }
-    }
-  }, []);
-
+  const data = useSocietyData('ieee_society_data_computer-society_v5', ['computer society', 'cs society'], computerSocietyData);
   return <SocietyPageLayout data={data} />;
 };
 

@@ -1,22 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import API from '../services/api';
+import React from 'react';
 import { wieData } from '../data/wie';
+import { useSocietyData } from '../hooks/useSocietyData';
 import SocietyPageLayout from '../components/SocietyPageLayout';
 
 const WIEPage = () => {
-  const [data, setData] = useState(wieData);
-
-  useEffect(() => {
-    const stored = localStorage.getItem('ieee_society_data_wie_v5');
-    if (stored) {
-      try {
-        setData(JSON.parse(stored));
-      } catch (e) {
-        console.error("Error parsing wie data:", e);
-      }
-    }
-  }, []);
-
+  const data = useSocietyData('ieee_society_data_wie_v5', ['women in engineering', 'wie'], wieData);
   return <SocietyPageLayout data={data} />;
 };
 

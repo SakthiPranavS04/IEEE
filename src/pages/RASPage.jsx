@@ -1,21 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { rasData } from '../data/ras';
+import { useSocietyData } from '../hooks/useSocietyData';
 import SocietyPageLayout from '../components/SocietyPageLayout';
 
 const RASPage = () => {
-  const [data, setData] = useState(rasData);
-
-  useEffect(() => {
-    const stored = localStorage.getItem('ieee_society_data_ras_v5');
-    if (stored) {
-      try {
-        setData(JSON.parse(stored));
-      } catch (e) {
-        console.error("Error parsing ras data:", e);
-      }
-    }
-  }, []);
-
+  const data = useSocietyData('ieee_society_data_ras_v5', ['robotics', 'ras'], rasData);
   return <SocietyPageLayout data={data} />;
 };
 

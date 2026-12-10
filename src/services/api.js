@@ -45,7 +45,11 @@ export const committeesService = {
 };
 
 export const teamService = {
-  getAll: () => fetchWrapper(`${API}/teams`),
+  getAll: () => fetchWrapper(`${API}/team`),
+};
+
+export const newsletterPublicationService = {
+  getAll: () => fetchWrapper(`${API}/newsletters`),
 };
 
 export const sponsorService = {

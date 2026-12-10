@@ -6,10 +6,11 @@ import {
   updateRegistration,
   deleteRegistration,
 } from '../controllers/joinController.js';
+import { protect } from '../middlewares/authMiddleware.js';
 
 const router = express.Router();
 
-router.route('/').get(getRegistrations).post(createRegistration);
-router.route('/:id').get(getRegistrationById).put(updateRegistration).delete(deleteRegistration);
+router.route('/').get(protect, getRegistrations).post(createRegistration);
+router.route('/:id').get(protect, getRegistrationById).put(protect, updateRegistration).delete(protect, deleteRegistration);
 
 export default router;

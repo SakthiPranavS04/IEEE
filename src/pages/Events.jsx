@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, Link } from 'react-router-dom';
-import { Calendar, MapPin, Clock, ExternalLink, CheckCircle2, Sparkles, Quote, ChevronLeft, ChevronRight } from 'lucide-react';
+import API from '../services/api';
+import { isEventCompleted as checkEventCompleted, isValidDatabaseEvent, getEventSociety, parseDateSafe } from '../utils/dbHelpers';
+import { Calendar, MapPin, Clock, ExternalLink, CheckCircle2, Sparkles, Quote, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #0a385b 0%, #0369a1 50%, #0f172a 100%)',
     color: '#ffffff',
-    padding: '70px 0',
+    padding: '75px 0',
     textAlign: 'center',
     marginBottom: '40px',
     position: 'relative',
@@ -22,16 +24,39 @@ const PageHeader = ({ title, subtitle }) => (
       background: 'var(--gradient-colorful)',
       zIndex: 2
     }} />
+
+    {/* Floating Animated Geometric Objects */}
     <div style={{
-      position: 'absolute', top: '-10%', right: '-8%',
-      width: '320px', height: '320px', borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(var(--secondary-rgb), 0.12) 0%, transparent 70%)', pointerEvents: 'none'
+      position: 'absolute', top: '15%', left: '8%',
+      width: '45px', height: '45px', borderRadius: '12px',
+      border: '2px solid rgba(56, 189, 248, 0.3)',
+      animation: 'float-slow-1 7s infinite ease-in-out',
+      pointerEvents: 'none'
     }} />
     <div style={{
-      position: 'absolute', bottom: '-20%', left: '-5%',
-      width: '260px', height: '260px', borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(6, 182, 212, 0.12) 0%, transparent 70%)', pointerEvents: 'none'
+      position: 'absolute', top: '25%', right: '12%',
+      width: '60px', height: '60px', borderRadius: '50%',
+      border: '2px dashed rgba(244, 63, 94, 0.25)',
+      animation: 'float-slow-2 9s infinite ease-in-out',
+      pointerEvents: 'none'
     }} />
+    <div style={{
+      position: 'absolute', bottom: '20%', left: '20%',
+      width: '30px', height: '30px', borderRadius: '6px',
+      backgroundColor: 'rgba(139, 92, 246, 0.15)',
+      transform: 'rotate(45deg)',
+      animation: 'float-slow-3 8s infinite ease-in-out',
+      pointerEvents: 'none'
+    }} />
+    <div style={{
+      position: 'absolute', bottom: '30%', right: '25%',
+      width: '16px', height: '16px', borderRadius: '50%',
+      backgroundColor: 'rgba(6, 182, 212, 0.4)',
+      boxShadow: '0 0 12px rgba(6, 182, 212, 0.6)',
+      animation: 'float-slow-1 6s infinite ease-in-out',
+      pointerEvents: 'none'
+    }} />
+
     <div className="container" style={{ position: 'relative', zIndex: 1 }}>
       <h1 className="font-serif" style={{ fontSize: '38px', color: '#ffffff', marginBottom: '12px', fontWeight: '800' }}>
         {title}
@@ -42,14 +67,53 @@ const PageHeader = ({ title, subtitle }) => (
         </p>
       )}
     </div>
+
     {/* Decorative Wave Bottom */}
     <div style={{ position: 'absolute', bottom: 0, left: 0, width: '100%', overflow: 'hidden', lineHeight: 0, transform: 'translateY(1px)', zIndex: 2 }}>
       <svg viewBox="0 0 1200 120" preserveAspectRatio="none" style={{ position: 'relative', display: 'block', width: 'calc(100% + 1.3px)', height: '40px' }}>
         <path d="M321.39,56.44c58-10.79,114.16-30.13,172-41.86,82.39-16.72,168.19-17.73,250.45-.39C823.78,31,906.67,72,985.66,92.83c70.05,18.48,146.53,26.09,214.34,3V120H0V95.8C59.71,118,152.47,101.4,227.14,83.56,258.14,76.22,290.41,68.22,321.39,56.44Z" fill="var(--bg-light)"></path>
       </svg>
     </div>
+
+    <style>{`
+      @keyframes float-slow-1 {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(-14px) rotate(25deg); }
+      }
+      @keyframes float-slow-2 {
+        0%, 100% { transform: translateY(0px) rotate(0deg); }
+        50% { transform: translateY(16px) rotate(-35deg); }
+      }
+      @keyframes float-slow-3 {
+        0%, 100% { transform: translateY(0px) rotate(45deg); }
+        50% { transform: translateY(-10px) rotate(90deg); }
+      }
+    `}</style>
   </div>
 );
+
+const getSocietyHashtag = (evt) => {
+  const text = `${evt.society || ''} ${evt.title || ''} ${evt.description || ''} ${evt.desc || ''} ${evt.tag || ''}`.toLowerCase();
+  if (text.includes('antenna') || text.includes('ap-s') || text.includes('aps') || text.includes('rf') || text.includes('propagation')) {
+    return { name: '#APS', label: 'Antennas & Propagation', bg: '#eff6ff', color: '#1e3a8a', border: '#bfdbfe' };
+  }
+  if (text.includes('computer') || text.includes('cs') || text.includes('code') || text.includes('software') || text.includes('ai') || text.includes('hackathon') || text.includes('flutter')) {
+    return { name: '#ComputerSociety', label: 'Computer Society', bg: '#fff7ed', color: '#c2410c', border: '#fed7aa' };
+  }
+  if (text.includes('wie') || text.includes('women') || text.includes('girl')) {
+    return { name: '#WIE', label: 'Women in Engineering', bg: '#fdf2f8', color: '#9d174d', border: '#fbcfe8' };
+  }
+  if (text.includes('robot') || text.includes('ras') || text.includes('automation') || text.includes('arduino') || text.includes('iot')) {
+    return { name: '#RAS', label: 'Robotics & Automation', bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' };
+  }
+  if (text.includes('power') || text.includes('pes') || text.includes('energy') || text.includes('solar') || text.includes('grid')) {
+    return { name: '#PES', label: 'Power & Energy', bg: '#f0fdf4', color: '#15803d', border: '#bbf7d0' };
+  }
+  if (text.includes('comsoc') || text.includes('communication') || text.includes('5g') || text.includes('network')) {
+    return { name: '#ComSoc', label: 'Communications Society', bg: '#f0f9ff', color: '#0369a1', border: '#bae6fd' };
+  }
+  return { name: '#KECIEEESB', label: 'KEC IEEE SB', bg: '#f8fafc', color: '#0284c7', border: '#cbd5e1' };
+};
 
 const TAG_COLORS = {
   'Workshop':      { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' },
@@ -64,58 +128,16 @@ const TAG_COLORS = {
 const getTagStyle = (tag) => TAG_COLORS[tag] || { bg: 'var(--accent-light)', color: 'var(--primary)', border: '#c3d9ea' };
 
 const Events = () => {
-  const isEventCompleted = (dateStr) => {
-    try {
-      const today = new Date("2026-06-04");
-      let normalized = dateStr;
-      if (normalized.includes('-')) {
-        const parts = normalized.split('-');
-        const yearMatch = normalized.match(/\d{4}/);
-        const year = yearMatch ? yearMatch[0] : "2026";
-        const dayMatch = parts[1].match(/\d+/);
-        const monthMatch = normalized.match(/[a-zA-Z]+/);
-        if (dayMatch && monthMatch) {
-          normalized = `${monthMatch[0]} ${dayMatch[0]}, ${year}`;
-        }
-      } else {
-        const words = normalized.trim().split(/\s+/);
-        if (words.length === 2) {
-          normalized = `${words[0]} 28, ${words[1]}`;
-        }
-      }
-      const parsedDate = new Date(normalized);
-      return parsedDate < today;
-    } catch (e) {
-      return false;
-    }
-  };
+  const isEventCompleted = (dateStr, isUpcomingFlag) => checkEventCompleted(dateStr, isUpcomingFlag);
 
   const isEventNear = (dateStr) => {
-    try {
-      const today = new Date("2026-06-04");
-      let normalized = dateStr;
-      if (normalized.includes('-')) {
-        const parts = normalized.split('-');
-        const yearMatch = normalized.match(/\d{4}/);
-        const year = yearMatch ? yearMatch[0] : "2026";
-        const dayMatch = parts[0].match(/\d+/);
-        const monthMatch = normalized.match(/[a-zA-Z]+/);
-        if (dayMatch && monthMatch) {
-          normalized = `${monthMatch[0]} ${dayMatch[0]}, ${year}`;
-        }
-      } else {
-        const words = normalized.trim().split(/\s+/);
-        if (words.length === 2) {
-          normalized = `${words[0]} 28, ${words[1]}`;
-        }
-      }
-      const parsedDate = new Date(normalized);
-      const diffTime = parsedDate - today;
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays >= 0 && diffDays <= 10;
-    } catch (e) {
-      return false;
-    }
+    const parsedDate = parseDateSafe(dateStr);
+    if (!parsedDate) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diffTime = parsedDate - today;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays >= 0 && diffDays <= 10;
   };
 
   const location = useLocation();
@@ -123,141 +145,68 @@ const Events = () => {
 
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [pastEvents, setPastEvents] = useState([]);
+  const [highlightedEvents, setHighlightedEvents] = useState([]);
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     setShowAll(false);
   }, [isUpcoming]);
 
-  useEffect(() => {
-    const defaultUpcoming = [
-      {
-        id: 1,
-        title: "Hands-on Workshop: Flutter Application Development",
-        desc: "Learn to build cross-platform mobile applications from scratch. Topics include widgets, state management, and API integration. Open to all branches.",
-        date: "June 12, 2026",
-        time: "09:00 AM - 04:30 PM",
-        venue: "Advanced Computing Lab, KEC",
-        tag: "Workshop",
-        link: "https://forms.gle/mockregister"
-      },
-      {
-        id: 2,
-        title: "GreenTech Hackathon 2026",
-        desc: "A 24-hour national hackathon challenging student groups to solve sustainability problems using hardware prototypes or intelligent software.",
-        date: "June 26-27, 2026",
-        time: "Starting 10:00 AM",
-        venue: "KEC Technology Business Incubator",
-        tag: "Hackathon",
-        link: "https://forms.gle/mockregister"
-      },
-      {
-        id: 3,
-        title: "IEEE Membership Awareness Drive",
-        desc: "Learn about the benefits of IEEE student membership, research databases access, grants, societies, and international networking events.",
-        date: "July 03, 2026",
-        time: "02:00 PM - 04:00 PM",
-        venue: "Seminar Hall, CSE Dept, KEC",
-        tag: "Seminar",
-        link: "https://forms.gle/mockregister"
-      }
-    ];
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-    const defaultPast = [
-      {
-        id: 101,
-        title: "Workshop on Digital Signal Processing & IoT",
-        desc: "A 3-day practical bootcamp focusing on capturing and processing real-time sensor waveforms using ESP32 and DSP filtering algorithms.",
-        date: "May 18, 2026",
-        venue: "DSP Lab, ECE Dept, KEC",
-        tag: "SPS Chapter",
-        highlights: "50+ participants built smart ECG filter prototypes.",
-        isHighlighted: true,
-        highlightOrder: 1,
-        highlightDescription: "A 3-day practical bootcamp focusing on capturing and processing real-time sensor waveforms using ESP32 and DSP filtering algorithms. 50+ participants built smart ECG filter prototypes.",
-        highlightImage: null,
-        highlightTheme: "Purple"
-      },
-      {
-        id: 102,
-        title: "WIE CodeQuest: Coding Bootcamp for Girls",
-        desc: "A bootcamp dedicated to teaching web building, database structure, and frontend hosting to young female engineers.",
-        date: "April 24, 2026",
-        venue: "Internet Lab, KEC",
-        tag: "WIE Group",
-        highlights: "Participated by 80 girls, 5 projects were selected for incubation support.",
-        isHighlighted: true,
-        highlightOrder: 2,
-        highlightDescription: "A bootcamp dedicated to teaching web building, database structure, and frontend hosting to young female engineers. Participated by 80 girls, 5 projects were selected for incubation support.",
-        highlightImage: null,
-        highlightTheme: "Cyan"
-      },
-      {
-        id: 103,
-        title: "National Conference on Computing & Communication (NCCC 2026)",
-        desc: "Flagship paper presentation event featuring research papers from student groups across the region, judged by Anna University faculty.",
-        date: "March 15, 2026",
-        venue: "Maharaja Auditorium, KEC",
-        tag: "Conference",
-        highlights: "30+ research papers published in local IEEE digital archives.",
-        isHighlighted: true,
-        highlightOrder: 3,
-        highlightDescription: "Flagship paper presentation event featuring research papers from student groups across the region, judged by Anna University faculty. 30+ research papers published in local IEEE digital archives.",
-        highlightImage: null,
-        highlightTheme: "IEEE Blue"
-      },
-      {
-        id: 104,
-        title: "Guest Lecture: Opportunities in Edge AI & TinyML",
-        desc: "A seminar on running micro neural-network models directly on resource-constrained microcontrollers.",
-        date: "February 12, 2026",
-        venue: "Mechanical Dept Seminar Hall, KEC",
-        tag: "Guest Lecture",
-        highlights: "Delivered by senior R&D engineer from Intel India.",
-        isHighlighted: false,
-        highlightOrder: 4,
-        highlightDescription: "A seminar on running micro neural-network models directly on resource-constrained microcontrollers. Delivered by senior R&D engineer from Intel India.",
-        highlightImage: null,
-        highlightTheme: "Green"
-      }
-    ];
+  const fetchEvents = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetch(`${API}/events`);
+      if (!response.ok) throw new Error(`Server returned ${response.status}`);
 
-    const storedUpcoming = localStorage.getItem('ieee_events_upcoming');
-    if (storedUpcoming) {
-      setUpcomingEvents(JSON.parse(storedUpcoming));
-    } else {
-      localStorage.setItem('ieee_events_upcoming', JSON.stringify(defaultUpcoming));
-      setUpcomingEvents(defaultUpcoming);
-    }
+      const data = await response.json();
+      const rawEvents = Array.isArray(data) ? data : (data.events || []);
+      const validEvents = rawEvents.filter(isValidDatabaseEvent);
 
-    const storedPast = localStorage.getItem('ieee_events_past');
-    if (storedPast) {
-      setPastEvents(JSON.parse(storedPast));
-    } else {
-      localStorage.setItem('ieee_events_past', JSON.stringify(defaultPast));
-      setPastEvents(defaultPast);
+      const upcoming = [];
+      const past = [];
+
+      validEvents.forEach(evt => {
+        if (isEventCompleted(evt.date, evt.isUpcoming)) {
+          past.push(evt);
+        } else {
+          upcoming.push(evt);
+        }
+      });
+
+      setUpcomingEvents(upcoming);
+      setPastEvents(past);
+      setHighlightedEvents(
+        validEvents
+          .filter(evt => evt.isHighlighted && (evt.highlightDescription || evt.highlights || evt.description || evt.desc))
+          .map(evt => ({
+            quote: evt.highlightDescription || evt.highlights || evt.description || evt.desc,
+            student: evt.title,
+            role: `${getEventSociety(evt)} • ${evt.date}`,
+          }))
+      );
+    } catch (err) {
+      setError(err.message || 'Unable to load events from the database.');
+    } finally {
+      setLoading(false);
     }
   }, []);
 
-  const defaultEventsStats = [
-    { label: "Total Events Conducted", count: "80+" },
-    { label: "Technical Workshops", count: "45" },
-    { label: "Hackathons Conducted", count: "15" },
-    { label: "Total Participants", count: "3000+" }
-  ];
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
 
   const [selectedTag, setSelectedTag] = useState('All');
-  const [eventsStats, setEventsStats] = useState(defaultEventsStats);
+  const [eventsStats, setEventsStats] = useState([]);
   const [currentHighlightIdx, setCurrentHighlightIdx] = useState(0);
-
-  const highlightItems = [
-    { quote: "The Edge AI seminar gave me the exact code model I needed to deploy on my final year Arduino project.", student: "Abirami R.", role: "IV Year CSE" },
-    { quote: "Flutter bootcamp was extremely hands-on. We deployed a live app to our devices by the end of the day.", student: "Gautham V.", role: "III Year IT" },
-    { quote: "Winning the GreenTech expo provided us with ₹10,000 seed funding and SRC incubation office workspace.", student: "Vijay R.", role: "IV Year ECE" }
-  ];
+  const [settingsHighlights, setSettingsHighlights] = useState([]);
+  const highlightItems = settingsHighlights.length > 0 ? settingsHighlights : highlightedEvents;
   const [eventPhilosophy, setEventPhilosophy] = useState({
     title: "Learn, Create & Collaborate",
-    description: "At IEEE KEC SB, our events are designed around practical engineering experience. We bridge the gap between academic theory and active technology deployment through hands-on hackathons, research publications, and peer-to-peer programming."
+    description: "At IEEE KEC SB, our events focus on practical engineering experience across workshops, technical seminars, hackathons, and student-led projects."
   });
 
   useEffect(() => {
@@ -265,22 +214,42 @@ const Events = () => {
   }, [isUpcoming]);
 
   useEffect(() => {
-    const storedStats = localStorage.getItem('ieee_events_stats_v1');
-    if (storedStats) {
-      setEventsStats(JSON.parse(storedStats));
-    } else {
-      localStorage.setItem('ieee_events_stats_v1', JSON.stringify(defaultEventsStats));
-    }
+    const fetchSettings = async () => {
+      try {
+        const response = await fetch(`${API}/settings`);
+        if (response.ok) {
+          const settings = await response.json();
+          const getVal = (key) => {
+            const s = settings.find(s => s.key === key);
+            return s ? s.value : null;
+          };
+          
+          const stats = getVal('ieee_events_stats_v1');
+          if (stats) {
+            try {
+              const parsedStats = typeof stats === 'string' ? JSON.parse(stats) : stats;
+              if (Array.isArray(parsedStats)) setEventsStats(parsedStats);
+            } catch(e){}
+          }
 
-    const storedPhilosophy = localStorage.getItem('ieee_events_philosophy_v1');
-    if (storedPhilosophy) {
-      setEventPhilosophy(JSON.parse(storedPhilosophy));
-    } else {
-      localStorage.setItem('ieee_events_philosophy_v1', JSON.stringify({
-        title: "Learn, Create & Collaborate",
-        description: "At IEEE KEC SB, our events are designed around practical engineering experience. We bridge the gap between academic theory and active technology deployment through hands-on hackathons, research publications, and peer-to-peer programming."
-      }));
-    }
+          const highlightsVal = getVal('ieee_event_highlights_v1');
+          if (highlightsVal) {
+            try {
+              const parsedH = typeof highlightsVal === 'string' ? JSON.parse(highlightsVal) : highlightsVal;
+              if (Array.isArray(parsedH)) setSettingsHighlights(parsedH);
+            } catch(e){}
+          }
+          
+          const philosophy = getVal('ieee_events_philosophy_v1');
+          if (philosophy) {
+            try { setEventPhilosophy(typeof philosophy === 'string' ? JSON.parse(philosophy) : philosophy); } catch(e){}
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load event settings', err);
+      }
+    };
+    fetchSettings();
   }, []);
 
   const currentEvents = isUpcoming ? upcomingEvents : pastEvents;
@@ -300,8 +269,8 @@ const Events = () => {
 
       <div className="container">
 
-        {/* Toggle Tabs */}
-        <div style={{ display: 'flex', gap: '12px', marginBottom: '28px', justifyContent: 'center' }}>
+        {/* Toggle Tabs & Explore Societies Button */}
+        <div style={{ display: 'flex', gap: '12px', marginBottom: '28px', justifyContent: 'center', flexWrap: 'wrap', alignItems: 'center' }}>
           {[
             { to: '/events/upcoming', label: 'Upcoming Events', active: isUpcoming },
             { to: '/events/past',     label: 'Past Events',     active: !isUpcoming },
@@ -329,6 +298,28 @@ const Events = () => {
               {label}
             </Link>
           ))}
+          <Link
+            to="/execomm/ap-s"
+            style={{
+              padding: '10px 24px',
+              fontSize: '14px',
+              fontWeight: '700',
+              borderRadius: '30px',
+              textDecoration: 'none',
+              cursor: 'pointer',
+              letterSpacing: '0.3px',
+              transition: 'all 0.25s ease',
+              background: '#ffffff',
+              color: '#0284c7',
+              border: '1.5px solid #0284c7',
+              boxShadow: '0 2px 8px rgba(2, 132, 199, 0.15)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}
+          >
+            Explore Societies ↗
+          </Link>
         </div>
 
 
@@ -389,17 +380,42 @@ const Events = () => {
         </div>
 
         {/* Event Cards Grid */}
-        {filteredEvents.length > 0 ? (
+        {loading ? (
+          <div style={{ textAlign: 'center', padding: '40px' }}>
+            <div style={{ width: '40px', height: '40px', border: '3px solid #f3f3f3', borderTop: '3px solid var(--primary)', borderRadius: '50%', animation: 'spin 1s linear infinite', margin: '0 auto' }} />
+            <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+            <p style={{ marginTop: '16px', color: 'var(--text-muted)' }}>Loading events...</p>
+          </div>
+        ) : error ? (
+          <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--error)' }}>
+            <p style={{ marginBottom: '16px', fontWeight: 600 }}>Unable to load events: {error}</p>
+            <button
+              type="button"
+              onClick={fetchEvents}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '8px',
+                padding: '10px 20px', borderRadius: '8px', border: 'none',
+                backgroundColor: 'var(--secondary)', color: '#ffffff', fontWeight: 700, cursor: 'pointer'
+              }}
+            >
+              <RefreshCw size={15} /> Retry
+            </button>
+          </div>
+        ) : filteredEvents.length > 0 ? (
           <div style={{
             display: 'grid',
             gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
             gap: '28px'
           }}>
             {displayedEvents.map((evt, idx) => {
-              const isPast = isEventCompleted(evt.date);
+              const isPast = isEventCompleted(evt.date, evt.isUpcoming);
               const isNear = isEventNear(evt.date);
               const shouldShowNewBadge = !isPast && (evt.showNewBadge || isNear);
               const tagStyle = getTagStyle(evt.tag);
+              const hashtag = getEventSociety(evt) !== 'KEC IEEE SB' && evt.society
+                ? { ...getSocietyHashtag(evt), label: evt.society }
+                : getSocietyHashtag(evt);
+              const eventImage = evt.banner || evt.highlightImage || (Array.isArray(evt.gallery) ? evt.gallery[0] : '');
               return (
                 <div
                   key={idx}
@@ -441,22 +457,51 @@ const Events = () => {
                       : 'var(--gradient-colorful)'
                   }} />
 
+                  {eventImage && (
+                    <div style={{ width: '100%', height: '180px', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
+                      <img
+                        src={eventImage}
+                        alt={evt.title}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                        onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }}
+                      />
+                    </div>
+                  )}
+
                   <div style={{ padding: '28px', display: 'flex', flexDirection: 'column', flex: 1, gap: '0' }}>
-                    {/* Tag + Status Row */}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-                      <span style={{
-                        backgroundColor: tagStyle.bg,
-                        color: tagStyle.color,
-                        border: `1px solid ${tagStyle.border}`,
-                        padding: '4px 12px',
-                        borderRadius: '20px',
-                        fontSize: '11px',
-                        fontWeight: '700',
-                        textTransform: 'uppercase',
-                        letterSpacing: '0.5px'
-                      }}>
-                        {evt.tag}
-                      </span>
+                    {/* Tag + Hashtag + Status Row */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                        <span style={{
+                          backgroundColor: tagStyle.bg,
+                          color: tagStyle.color,
+                          border: `1px solid ${tagStyle.border}`,
+                          padding: '4px 12px',
+                          borderRadius: '20px',
+                          fontSize: '11px',
+                          fontWeight: '700',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.5px'
+                        }}>
+                          {evt.tag}
+                        </span>
+
+                        {/* Society Hashtag Badge */}
+                        <span style={{
+                          backgroundColor: hashtag.bg,
+                          color: hashtag.color,
+                          border: `1px solid ${hashtag.border}`,
+                          padding: '4px 10px',
+                          borderRadius: '20px',
+                          fontSize: '11px',
+                          fontWeight: '800',
+                          letterSpacing: '0.3px',
+                          display: 'inline-flex',
+                          alignItems: 'center'
+                        }} title={`Organized by ${hashtag.label}`}>
+                          {hashtag.name}
+                        </span>
+                      </div>
                       {isPast && (
                         <span style={{
                           display: 'flex', alignItems: 'center', gap: '4px',
@@ -491,7 +536,7 @@ const Events = () => {
                       lineHeight: '1.65',
                       flex: 1
                     }}>
-                      {evt.desc}
+                      {evt.description || evt.desc}
                     </p>
 
                     {/* Meta Info */}
@@ -512,30 +557,39 @@ const Events = () => {
                       )}
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: 'var(--text-muted)' }}>
                         <MapPin size={13} style={{ color: isPast ? '#94a3b8' : 'var(--secondary)', flexShrink: 0 }} />
-                        <span>{evt.venue}</span>
+                        <span>{evt.location || evt.venue}</span>
                       </div>
                     </div>
 
                     {/* CTA or Highlight */}
                     {isUpcoming ? (
-                      <a
-                         href={evt.link}
-                         target="_blank"
-                         rel="noopener noreferrer"
-                         style={{
-                           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                           background: 'var(--gradient-colorful)', color: '#ffffff',
-                           padding: '11px 20px', borderRadius: '8px',
-                           fontSize: '14px', fontWeight: '700',
-                           textDecoration: 'none',
-                           transition: 'all 0.25s ease',
-                           letterSpacing: '0.3px',
-                           boxShadow: '0 4px 12px rgba(var(--secondary-rgb), 0.25)'
-                         }}
-                         className="event-register-btn"
-                       >
-                         Register Now <ExternalLink size={14} />
-                       </a>
+                      evt.link && evt.link.trim() && evt.link.trim() !== '#' ? (
+                        <a
+                          href={evt.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                            background: 'var(--gradient-colorful)', color: '#ffffff',
+                            padding: '11px 20px', borderRadius: '8px',
+                            fontSize: '14px', fontWeight: '700',
+                            textDecoration: 'none',
+                            transition: 'all 0.25s ease',
+                            letterSpacing: '0.3px',
+                            boxShadow: '0 4px 12px rgba(var(--secondary-rgb), 0.25)'
+                          }}
+                          className="event-register-btn"
+                        >
+                          Register Now <ExternalLink size={14} />
+                        </a>
+                      ) : (
+                        <div style={{
+                          padding: '10px 14px', borderRadius: '8px', backgroundColor: '#f8fafc',
+                          border: '1px solid #e2e8f0', color: '#475569', fontSize: '13px', fontWeight: 600, textAlign: 'center'
+                        }}>
+                          Registration link will be announced soon
+                        </div>
+                      )
                     ) : (
                       <div style={{
                         backgroundColor: '#f8fafc',
@@ -546,7 +600,7 @@ const Events = () => {
                         lineHeight: '1.55'
                       }}>
                         <strong style={{ color: '#334155', display: 'block', marginBottom: '2px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Event Highlight</strong>
-                        {evt.highlights}
+                        {evt.highlights || evt.description || evt.desc || 'Completed event'}
                       </div>
                     )}
                   </div>
@@ -556,7 +610,9 @@ const Events = () => {
           </div>
         ) : (
           <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            No events found matching category "{selectedTag}"
+            {isUpcoming
+              ? 'No upcoming events are currently scheduled. Check back soon or browse our Past Events archive.'
+              : 'No past event records are currently available in the database.'}
           </div>
         )}
 
@@ -609,7 +665,7 @@ const Events = () => {
           </div>
 
           <div style={{ position: 'relative', maxWidth: '800px', margin: '0 auto', padding: '0 40px' }}>
-            {highlightItems.length > 0 && (
+            {highlightItems.length > 0 ? (
               <div className="card" style={{
                 position: 'relative',
                 padding: '40px',
@@ -633,16 +689,20 @@ const Events = () => {
                   marginBottom: '20px',
                   fontWeight: '500'
                 }}>
-                  "{highlightItems[currentHighlightIdx].quote}"
+                  "{highlightItems[currentHighlightIdx]?.quote}"
                 </p>
                 <div>
                   <h4 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--primary)', margin: '0 0 2px 0' }}>
-                    — {highlightItems[currentHighlightIdx].student}
+                    — {highlightItems[currentHighlightIdx]?.student}
                   </h4>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                    {highlightItems[currentHighlightIdx].role}
+                    {highlightItems[currentHighlightIdx]?.role}
                   </span>
                 </div>
+              </div>
+            ) : (
+              <div className="card" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>
+                No highlighted event reflections have been published yet.
               </div>
             )}
 

@@ -1,8 +1,24 @@
 import Achievement from '../models/Achievement.js';
+import Setting from '../models/Setting.js';
 
 export const getAchievements = async (req, res) => {
-  try { const items = await Achievement.find({}); res.json(items); }
-  catch (error) { res.status(500).json({ message: error.message }); }
+  try {
+    const items = await Achievement.find({}).sort({ createdAt: -1 });
+    if (items.length > 0) {
+      return res.json(items);
+    }
+    // Fallback cleanly to stored ieee_achievements setting if dedicated collection is empty
+    const setting = await Setting.findOne({ key: 'ieee_achievements' });
+    if (setting && setting.value) {
+      const parsed = typeof setting.value === 'string' ? JSON.parse(setting.value) : setting.value;
+      if (Array.isArray(parsed)) {
+        return res.json(parsed);
+      }
+    }
+    res.json([]);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
 };
 
 export const createAchievement = async (req, res) => {

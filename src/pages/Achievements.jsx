@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import { Award, Trophy, Star, Sparkles, ArrowRight, Calendar, X } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Award, Trophy, Star, Sparkles, ArrowRight, Calendar, X, RefreshCw, ExternalLink } from 'lucide-react';
+import API from '../services/api';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
@@ -76,96 +77,81 @@ const getGradient = (index) => {
 
 const Achievements = () => {
   const [achievements, setAchievements] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
   const [selectedId, setSelectedId] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalAch, setModalAch] = useState(null);
+  const [achStats, setAchStats] = useState([]);
+  const [successStories, setSuccessStories] = useState([]);
 
-  useEffect(() => {
-    const defaultAchievements = [
-      {
-        id: 1,
-        iconType: 'trophy',
-        title: "Best Student Branch Award 2025",
-        category: "Section-level Recognition",
-        desc: "Recognized as the 'Most Active Student Branch' under the IEEE Madras Section for executing 70+ technical events, community drives, and registering 400+ members in 2025."
-      },
-      {
-        id: 2,
-        iconType: 'award',
-        title: "First Prize - Anna University Project Expo",
-        category: "Student Accomplishment",
-        desc: "A team of IEEE KEC final year students won the 1st prize of ₹50,000 for their prototype 'Smart Assistive Glove for Quadriplegic Patients' sponsored by IEEE SPS & KEC SRC."
-      },
-      {
-        id: 3,
-        iconType: 'star',
-        title: "IEEE SPS Travel Grant Recipient",
-        category: "Global Travel Grant",
-        desc: "SPS Student Chair Karthik Raja was awarded a full travel and accommodation grant to present his research on edge voice filtering at IEEE ICASSP 2025 in Seoul, South Korea."
-      },
-      {
-        id: 4,
-        iconType: 'sparkles',
-        title: "Outstanding Student Volunteer Award",
-        category: "Individual Recognition",
-        desc: "Student Branch Chair Abhishek M. received the Outstanding Volunteer Award from the IEEE Madras Section for his leadership in hosting E-Waste awareness campaigns across Erode."
+  const fetchAchievementsData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError('');
+      const [achRes, settingsRes] = await Promise.all([
+        fetch(`${API}/achievements`),
+        fetch(`${API}/settings`)
+      ]);
+
+      let loadedAch = [];
+      if (achRes.ok) {
+        const achData = await achRes.json();
+        if (Array.isArray(achData)) {
+          loadedAch = achData;
+        }
       }
-    ];
 
-    const storedAchievements = localStorage.getItem('ieee_achievements');
-    let loadedData = [];
-    if (storedAchievements) {
-      loadedData = JSON.parse(storedAchievements);
-    } else {
-      localStorage.setItem('ieee_achievements', JSON.stringify(defaultAchievements));
-      loadedData = defaultAchievements;
-    }
-    setAchievements(loadedData);
-    if (loadedData.length > 0) {
-      setSelectedId(loadedData[0].id);
+      if (settingsRes.ok) {
+        const settings = await settingsRes.json();
+        const getVal = (key) => {
+          const s = settings.find(item => item.key === key);
+          return s ? s.value : null;
+        };
+
+        if (loadedAch.length === 0) {
+          const fallbackAch = getVal('ieee_achievements');
+          if (fallbackAch) {
+            try {
+              const parsed = typeof fallbackAch === 'string' ? JSON.parse(fallbackAch) : fallbackAch;
+              if (Array.isArray(parsed)) loadedAch = parsed;
+            } catch {}
+          }
+        }
+
+        const stats = getVal('ieee_achievements_stats_v1');
+        if (stats) {
+          try {
+            const parsedStats = typeof stats === 'string' ? JSON.parse(stats) : stats;
+            if (Array.isArray(parsedStats)) setAchStats(parsedStats);
+          } catch {}
+        }
+
+        const stories = getVal('ieee_success_stories_v1');
+        if (stories) {
+          try {
+            const parsedStories = typeof stories === 'string' ? JSON.parse(stories) : stories;
+            if (Array.isArray(parsedStories)) setSuccessStories(parsedStories);
+          } catch {}
+        }
+      } else if (!achRes.ok) {
+        throw new Error('Failed to load achievement records from the database.');
+      }
+
+      setAchievements(loadedAch);
+      if (loadedAch.length > 0) {
+        setSelectedId(loadedAch[0]._id || loadedAch[0].id);
+      }
+    } catch (err) {
+      setError(err.message || 'Unable to load achievements.');
+    } finally {
+      setLoading(false);
     }
   }, []);
-
-  const defaultAchievementsStats = [
-    { label: "Total Section Awards", count: "15+" },
-    { label: "Global Travel Grants", count: "3" },
-    { label: "Project Expo Prizes", count: "12+" },
-    { label: "Indexed Research Papers", count: "25+" }
-  ];
-
-  const defaultSuccessStories = [
-    {
-      title: "From Perundurai to Seoul: A Research Journey",
-      category: "Research Highlight",
-      story: "Karthik Raja V., a final-year EEE student, developed an embedded edge AI voice filter for local speech waveforms under KEC SRC mentorship. His paper was accepted at the prestigious ICASSP 2025 conference in South Korea, earning him an IEEE travel grant. 'Volunteering at the student branch gave me exposure to global standards,' he shares.",
-      media: "Featured in Erode Local Press, March 2025"
-    },
-    {
-      title: "Smart Assistive Glove Wins First Place at Zonal Expo",
-      category: "Innovation Success",
-      story: "A team of 4 ECE student members designed a glove prototype with flex sensors and text-to-speech firmware to assist quadriplegic users. Backed by seed funding of ₹10,000 from KEC Student Research Cell, the prototype took 1st place among 80 competing colleges. The team is now filing an Indian utility patent.",
-      media: "Featured in Daily Express, April 2025"
-    }
-  ];
-
-  const [achStats, setAchStats] = useState(defaultAchievementsStats);
-  const [successStories, setSuccessStories] = useState(defaultSuccessStories);
 
   useEffect(() => {
-    const storedStats = localStorage.getItem('ieee_achievements_stats_v1');
-    if (storedStats) {
-      setAchStats(JSON.parse(storedStats));
-    } else {
-      localStorage.setItem('ieee_achievements_stats_v1', JSON.stringify(defaultAchievementsStats));
-    }
-
-    const storedStories = localStorage.getItem('ieee_success_stories_v1');
-    if (storedStories) {
-      setSuccessStories(JSON.parse(storedStories));
-    } else {
-      localStorage.setItem('ieee_success_stories_v1', JSON.stringify(defaultSuccessStories));
-    }
-  }, []);
+    fetchAchievementsData();
+  }, [fetchAchievementsData]);
 
   return (
     <div className="animate-fade-in" style={{ backgroundColor: 'var(--bg-light)', paddingBottom: '90px', minHeight: '80vh' }}>
@@ -186,6 +172,30 @@ const Achievements = () => {
           </p>
         </div>
 
+        {loading ? (
+          <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+            Loading achievements...
+          </div>
+        ) : error ? (
+          <div className="card" style={{ padding: '48px', textAlign: 'center', color: '#b91c1c' }}>
+            <p style={{ marginBottom: '14px', fontWeight: 600 }}>{error}</p>
+            <button
+              type="button"
+              onClick={fetchAchievementsData}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '8px',
+                padding: '10px 20px', borderRadius: '8px', border: 'none',
+                backgroundColor: 'var(--secondary)', color: '#ffffff', fontWeight: 700, cursor: 'pointer'
+              }}
+            >
+              <RefreshCw size={15} /> Retry
+            </button>
+          </div>
+        ) : achievements.length === 0 ? (
+          <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
+            No achievements have been published yet. Administrators can add verified awards from the Admin Dashboard.
+          </div>
+        ) : (
         <div className="timeline-container" style={{ position: 'relative', margin: '40px auto 0', padding: '20px 0' }}>
           {/* Vertical line spine */}
           <div style={{
@@ -203,6 +213,15 @@ const Achievements = () => {
           <div style={{ display: 'flex', flexDirection: 'column', gap: '40px', position: 'relative', zIndex: 2 }}>
             {achievements.map((ach, idx) => {
               const isLeft = idx % 2 === 0;
+              const MILESTONE_COLORS = [
+                { primary: '#4f46e5', light: 'rgba(79, 70, 229, 0.12)', border: '#c7d2fe', glow: 'rgba(79, 70, 229, 0.2)' },
+                { primary: '#059669', light: 'rgba(5, 150, 105, 0.12)', border: '#a7f3d0', glow: 'rgba(5, 150, 105, 0.2)' },
+                { primary: '#d97706', light: 'rgba(217, 119, 6, 0.12)', border: '#fde68a', glow: 'rgba(217, 119, 6, 0.2)' },
+                { primary: '#e11d48', light: 'rgba(225, 29, 72, 0.12)', border: '#fecdd3', glow: 'rgba(225, 29, 72, 0.2)' },
+                { primary: '#0284c7', light: 'rgba(2, 132, 199, 0.12)', border: '#bae6fd', glow: 'rgba(2, 132, 199, 0.2)' },
+                { primary: '#9333ea', light: 'rgba(147, 51, 234, 0.12)', border: '#e9d5ff', glow: 'rgba(147, 51, 234, 0.2)' }
+              ];
+              const itemColor = MILESTONE_COLORS[idx % MILESTONE_COLORS.length];
               return (
                 <div
                   key={ach.id}
@@ -230,8 +249,8 @@ const Achievements = () => {
                       height: '20px',
                       borderRadius: '50%',
                       backgroundColor: '#ffffff',
-                      border: '4px solid var(--secondary)',
-                      boxShadow: '0 0 0 4px rgba(6, 182, 212, 0.15)',
+                      border: `4px solid ${itemColor.primary}`,
+                      boxShadow: `0 0 0 4px ${itemColor.glow}`,
                       zIndex: 3,
                       transition: 'all 0.3s ease'
                     }}
@@ -254,9 +273,10 @@ const Achievements = () => {
                       style={{
                         backgroundColor: '#ffffff',
                         border: '1px solid var(--border-subtle)',
+                        borderTop: `4px solid ${itemColor.primary}`,
                         borderRadius: '16px',
                         padding: '24px',
-                        boxShadow: 'var(--shadow-sm)',
+                        boxShadow: `0 4px 18px ${itemColor.glow}`,
                         transition: 'all 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
                         position: 'relative',
                         display: 'flex',
@@ -284,28 +304,31 @@ const Achievements = () => {
                       />
 
                       <div style={{
-                        width: '40px',
-                        height: '40px',
-                        borderRadius: '50%',
-                        backgroundColor: 'rgba(var(--secondary-rgb), 0.08)',
+                        width: '42px',
+                        height: '42px',
+                        borderRadius: '12px',
+                        backgroundColor: itemColor.light,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        color: 'var(--secondary)',
+                        color: itemColor.primary,
                         flexShrink: 0
                       }}>
-                        {renderIcon(ach.iconType, 20, 'var(--secondary)')}
+                        {renderIcon(ach.iconType, 20, itemColor.primary)}
                       </div>
 
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <span style={{
                           fontSize: '11px',
                           fontWeight: '800',
-                          color: 'var(--secondary)',
+                          color: itemColor.primary,
+                          backgroundColor: itemColor.light,
+                          padding: '3px 8px',
+                          borderRadius: '10px',
                           textTransform: 'uppercase',
-                          letterSpacing: '1px',
-                          display: 'block',
-                          marginBottom: '6px'
+                          letterSpacing: '0.8px',
+                          display: 'inline-block',
+                          marginBottom: '8px'
                         }}>
                           {ach.category}
                         </span>
@@ -337,7 +360,7 @@ const Achievements = () => {
                           alignItems: 'center',
                           gap: '4px',
                           fontSize: '12px',
-                          color: 'var(--primary)',
+                          color: itemColor.primary,
                           fontWeight: '700'
                         }}>
                           Read Details <ArrowRight size={12} />
@@ -350,8 +373,7 @@ const Achievements = () => {
             })}
           </div>
         </div>
-
-        {/* Student Success Stories & Media Mentions */}
+        )}
         <div style={{ marginTop: '64px' }}>
           <div style={{ textAlign: 'center', marginBottom: '32px' }}>
             <span style={{
@@ -370,6 +392,7 @@ const Achievements = () => {
             <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginTop: '6px' }}>Detailed accounts of research milestones and local press mentions</p>
           </div>
 
+          {successStories.length > 0 ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '30px' }}>
             {successStories.map((item, idx) => (
               <div key={idx} className="card scroll-reveal fade-up" style={{ padding: '32px', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: '4px solid var(--secondary)', boxShadow: 'var(--shadow-sm)' }}>
@@ -392,6 +415,11 @@ const Achievements = () => {
               </div>
             ))}
           </div>
+          ) : (
+            <div className="card" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>
+              No student breakthrough stories have been published yet.
+            </div>
+          )}
         </div>
 
       </div>

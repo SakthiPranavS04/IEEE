@@ -34,6 +34,8 @@ import requestRoutes from './routes/requestRoutes.js';
 import videoRoutes from './routes/videoRoutes.js';
 import societyRoutes from './routes/societyRoutes.js';
 import newsletterPublicationRoutes from './routes/newsletterPublicationRoutes.js';
+import achievementRoutes from './routes/achievementRoutes.js';
+import committeeRoutes from './routes/committeeRoutes.js';
 
 import { errorHandler, notFound } from './middlewares/errorMiddleware.js';
 
@@ -87,6 +89,7 @@ app.use('/api/contact', contactRoutes);
 app.use('/api/events', eventRoutes);
 
 app.use('/api/team', teamRoutes);
+app.use('/api/teams', teamRoutes);
 
 app.use('/api/announcements', announcementRoutes);
 
@@ -113,6 +116,10 @@ app.use('/api/videos', videoRoutes);
 app.use('/api/societies', societyRoutes);
 
 app.use('/api/newsletters', newsletterPublicationRoutes);
+
+app.use('/api/achievements', achievementRoutes);
+
+app.use('/api/committees', committeeRoutes);
 
 
 

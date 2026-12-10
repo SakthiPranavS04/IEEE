@@ -296,6 +296,11 @@ h6 {
   border-color: rgba(var(--secondary-rgb), 0.4);
 }
 
+.card:focus-within {
+  border-color: rgba(var(--secondary-rgb), 0.42);
+  box-shadow: 0 12px 32px rgba(var(--primary-rgb), 0.1);
+}
+
 /* Society Grid (3x2 Desktop Layout) */
 .society-grid {
   display: grid;

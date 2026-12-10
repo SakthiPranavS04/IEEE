@@ -1,21 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { apsData } from '../data/aps';
+import { useSocietyData } from '../hooks/useSocietyData';
 import SocietyPageLayout from '../components/SocietyPageLayout';
 
 const APSPage = () => {
-  const [data, setData] = useState(apsData);
-
-  useEffect(() => {
-    const stored = localStorage.getItem('ieee_society_data_ap-s_v5');
-    if (stored) {
-      try {
-        setData(JSON.parse(stored));
-      } catch (e) {
-        console.error("Error parsing aps data:", e);
-      }
-    }
-  }, []);
-
+  const data = useSocietyData('ieee_society_data_ap-s_v5', ['ap-s', 'aps', 'antenna'], apsData);
   return <SocietyPageLayout data={data} />;
 };
 

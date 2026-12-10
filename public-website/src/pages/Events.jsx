@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useLocation, Link } from 'react-router-dom';
 import API from '../services/api';
-import { Calendar, MapPin, Clock, ExternalLink, CheckCircle2, Sparkles, Quote, ChevronLeft, ChevronRight } from 'lucide-react';
+import { isEventCompleted as checkEventCompleted, isValidDatabaseEvent, getEventSociety, parseDateSafe } from '../utils/dbHelpers';
+import { Calendar, MapPin, Clock, ExternalLink, CheckCircle2, Sparkles, Quote, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
@@ -127,58 +128,16 @@ const TAG_COLORS = {
 const getTagStyle = (tag) => TAG_COLORS[tag] || { bg: 'var(--accent-light)', color: 'var(--primary)', border: '#c3d9ea' };
 
 const Events = () => {
-  const isEventCompleted = (dateStr) => {
-    try {
-      const today = new Date("2026-06-04");
-      let normalized = dateStr;
-      if (normalized.includes('-')) {
-        const parts = normalized.split('-');
-        const yearMatch = normalized.match(/\d{4}/);
-        const year = yearMatch ? yearMatch[0] : "2026";
-        const dayMatch = parts[1].match(/\d+/);
-        const monthMatch = normalized.match(/[a-zA-Z]+/);
-        if (dayMatch && monthMatch) {
-          normalized = `${monthMatch[0]} ${dayMatch[0]}, ${year}`;
-        }
-      } else {
-        const words = normalized.trim().split(/\s+/);
-        if (words.length === 2) {
-          normalized = `${words[0]} 28, ${words[1]}`;
-        }
-      }
-      const parsedDate = new Date(normalized);
-      return parsedDate < today;
-    } catch (e) {
-      return false;
-    }
-  };
+  const isEventCompleted = (dateStr, isUpcomingFlag) => checkEventCompleted(dateStr, isUpcomingFlag);
 
   const isEventNear = (dateStr) => {
-    try {
-      const today = new Date("2026-06-04");
-      let normalized = dateStr;
-      if (normalized.includes('-')) {
-        const parts = normalized.split('-');
-        const yearMatch = normalized.match(/\d{4}/);
-        const year = yearMatch ? yearMatch[0] : "2026";
-        const dayMatch = parts[0].match(/\d+/);
-        const monthMatch = normalized.match(/[a-zA-Z]+/);
-        if (dayMatch && monthMatch) {
-          normalized = `${monthMatch[0]} ${dayMatch[0]}, ${year}`;
-        }
-      } else {
-        const words = normalized.trim().split(/\s+/);
-        if (words.length === 2) {
-          normalized = `${words[0]} 28, ${words[1]}`;
-        }
-      }
-      const parsedDate = new Date(normalized);
-      const diffTime = parsedDate - today;
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-      return diffDays >= 0 && diffDays <= 10;
-    } catch (e) {
-      return false;
-    }
+    const parsedDate = parseDateSafe(dateStr);
+    if (!parsedDate) return false;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diffTime = parsedDate - today;
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    return diffDays >= 0 && diffDays <= 10;
   };
 
   const location = useLocation();
@@ -186,6 +145,7 @@ const Events = () => {
 
   const [upcomingEvents, setUpcomingEvents] = useState([]);
   const [pastEvents, setPastEvents] = useState([]);
+  const [highlightedEvents, setHighlightedEvents] = useState([]);
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
@@ -195,58 +155,58 @@ const Events = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    const fetchEvents = async () => {
-      try {
-        setLoading(true);
-        const response = await fetch(`${API}/events`);
-        if (!response.ok) throw new Error('Failed to fetch events');
-        
-        const data = await response.json();
-        const eventsArray = Array.isArray(data) ? data : (data.events || []);
+  const fetchEvents = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const response = await fetch(`${API}/events`);
+      if (!response.ok) throw new Error(`Server returned ${response.status}`);
 
-        const upcoming = [];
-        const past = [];
+      const data = await response.json();
+      const rawEvents = Array.isArray(data) ? data : (data.events || []);
+      const validEvents = rawEvents.filter(isValidDatabaseEvent);
 
-        eventsArray.forEach(evt => {
-          if (isEventCompleted(evt.date)) {
-            past.push(evt);
-          } else {
-            upcoming.push(evt);
-          }
-        });
+      const upcoming = [];
+      const past = [];
 
-        setUpcomingEvents(upcoming);
-        setPastEvents(past);
-      } catch (err) {
-        setError(err.message);
-      } finally {
-        setLoading(false);
-      }
-    };
+      validEvents.forEach(evt => {
+        if (isEventCompleted(evt.date, evt.isUpcoming)) {
+          past.push(evt);
+        } else {
+          upcoming.push(evt);
+        }
+      });
 
-    fetchEvents();
+      setUpcomingEvents(upcoming);
+      setPastEvents(past);
+      setHighlightedEvents(
+        validEvents
+          .filter(evt => evt.isHighlighted && (evt.highlightDescription || evt.highlights || evt.description || evt.desc))
+          .map(evt => ({
+            quote: evt.highlightDescription || evt.highlights || evt.description || evt.desc,
+            student: evt.title,
+            role: `${getEventSociety(evt)} • ${evt.date}`,
+          }))
+      );
+    } catch (err) {
+      setError(err.message || 'Unable to load events from the database.');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const defaultEventsStats = [
-    { label: "Total Events Conducted", count: "80+" },
-    { label: "Technical Workshops", count: "45" },
-    { label: "Hackathons Conducted", count: "15" },
-    { label: "Total Participants", count: "3000+" }
-  ];
+  useEffect(() => {
+    fetchEvents();
+  }, [fetchEvents]);
 
   const [selectedTag, setSelectedTag] = useState('All');
-  const [eventsStats, setEventsStats] = useState(defaultEventsStats);
+  const [eventsStats, setEventsStats] = useState([]);
   const [currentHighlightIdx, setCurrentHighlightIdx] = useState(0);
-
-  const highlightItems = [
-    { quote: "The Edge AI seminar gave me the exact code model I needed to deploy on my final year Arduino project.", student: "Abirami R.", role: "IV Year CSE" },
-    { quote: "Flutter bootcamp was extremely hands-on. We deployed a live app to our devices by the end of the day.", student: "Gautham V.", role: "III Year IT" },
-    { quote: "Winning the GreenTech expo provided us with ₹10,000 seed funding and SRC incubation office workspace.", student: "Vijay R.", role: "IV Year ECE" }
-  ];
+  const [settingsHighlights, setSettingsHighlights] = useState([]);
+  const highlightItems = settingsHighlights.length > 0 ? settingsHighlights : highlightedEvents;
   const [eventPhilosophy, setEventPhilosophy] = useState({
     title: "Learn, Create & Collaborate",
-    description: "At IEEE KEC SB, our events are designed around practical engineering experience. We bridge the gap between academic theory and active technology deployment through hands-on hackathons, research publications, and peer-to-peer programming."
+    description: "At IEEE KEC SB, our events focus on practical engineering experience across workshops, technical seminars, hackathons, and student-led projects."
   });
 
   useEffect(() => {
@@ -266,7 +226,18 @@ const Events = () => {
           
           const stats = getVal('ieee_events_stats_v1');
           if (stats) {
-            try { setEventsStats(typeof stats === 'string' ? JSON.parse(stats) : stats); } catch(e){}
+            try {
+              const parsedStats = typeof stats === 'string' ? JSON.parse(stats) : stats;
+              if (Array.isArray(parsedStats)) setEventsStats(parsedStats);
+            } catch(e){}
+          }
+
+          const highlightsVal = getVal('ieee_event_highlights_v1');
+          if (highlightsVal) {
+            try {
+              const parsedH = typeof highlightsVal === 'string' ? JSON.parse(highlightsVal) : highlightsVal;
+              if (Array.isArray(parsedH)) setSettingsHighlights(parsedH);
+            } catch(e){}
           }
           
           const philosophy = getVal('ieee_events_philosophy_v1');
@@ -417,7 +388,18 @@ const Events = () => {
           </div>
         ) : error ? (
           <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--error)' }}>
-            Error loading events: {error}
+            <p style={{ marginBottom: '16px', fontWeight: 600 }}>Unable to load events: {error}</p>
+            <button
+              type="button"
+              onClick={fetchEvents}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: '8px',
+                padding: '10px 20px', borderRadius: '8px', border: 'none',
+                backgroundColor: 'var(--secondary)', color: '#ffffff', fontWeight: 700, cursor: 'pointer'
+              }}
+            >
+              <RefreshCw size={15} /> Retry
+            </button>
           </div>
         ) : filteredEvents.length > 0 ? (
           <div style={{
@@ -426,11 +408,14 @@ const Events = () => {
             gap: '28px'
           }}>
             {displayedEvents.map((evt, idx) => {
-              const isPast = isEventCompleted(evt.date);
+              const isPast = isEventCompleted(evt.date, evt.isUpcoming);
               const isNear = isEventNear(evt.date);
               const shouldShowNewBadge = !isPast && (evt.showNewBadge || isNear);
               const tagStyle = getTagStyle(evt.tag);
-              const hashtag = getSocietyHashtag(evt);
+              const hashtag = getEventSociety(evt) !== 'KEC IEEE SB' && evt.society
+                ? { ...getSocietyHashtag(evt), label: evt.society }
+                : getSocietyHashtag(evt);
+              const eventImage = evt.banner || evt.highlightImage || (Array.isArray(evt.gallery) ? evt.gallery[0] : '');
               return (
                 <div
                   key={idx}
@@ -471,6 +456,17 @@ const Events = () => {
                       ? 'linear-gradient(90deg, #cbd5e1 0%, #94a3b8 100%)'
                       : 'var(--gradient-colorful)'
                   }} />
+
+                  {eventImage && (
+                    <div style={{ width: '100%', height: '180px', overflow: 'hidden', backgroundColor: '#f1f5f9' }}>
+                      <img
+                        src={eventImage}
+                        alt={evt.title}
+                        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                        onError={(e) => { e.currentTarget.parentElement.style.display = 'none'; }}
+                      />
+                    </div>
+                  )}
 
                   <div style={{ padding: '28px', display: 'flex', flexDirection: 'column', flex: 1, gap: '0' }}>
                     {/* Tag + Hashtag + Status Row */}
@@ -567,24 +563,33 @@ const Events = () => {
 
                     {/* CTA or Highlight */}
                     {isUpcoming ? (
-                      <a
-                         href={evt.link}
-                         target="_blank"
-                         rel="noopener noreferrer"
-                         style={{
-                           display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
-                           background: 'var(--gradient-colorful)', color: '#ffffff',
-                           padding: '11px 20px', borderRadius: '8px',
-                           fontSize: '14px', fontWeight: '700',
-                           textDecoration: 'none',
-                           transition: 'all 0.25s ease',
-                           letterSpacing: '0.3px',
-                           boxShadow: '0 4px 12px rgba(var(--secondary-rgb), 0.25)'
-                         }}
-                         className="event-register-btn"
-                       >
-                         Register Now <ExternalLink size={14} />
-                       </a>
+                      evt.link && evt.link.trim() && evt.link.trim() !== '#' ? (
+                        <a
+                          href={evt.link}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px',
+                            background: 'var(--gradient-colorful)', color: '#ffffff',
+                            padding: '11px 20px', borderRadius: '8px',
+                            fontSize: '14px', fontWeight: '700',
+                            textDecoration: 'none',
+                            transition: 'all 0.25s ease',
+                            letterSpacing: '0.3px',
+                            boxShadow: '0 4px 12px rgba(var(--secondary-rgb), 0.25)'
+                          }}
+                          className="event-register-btn"
+                        >
+                          Register Now <ExternalLink size={14} />
+                        </a>
+                      ) : (
+                        <div style={{
+                          padding: '10px 14px', borderRadius: '8px', backgroundColor: '#f8fafc',
+                          border: '1px solid #e2e8f0', color: '#475569', fontSize: '13px', fontWeight: 600, textAlign: 'center'
+                        }}>
+                          Registration link will be announced soon
+                        </div>
+                      )
                     ) : (
                       <div style={{
                         backgroundColor: '#f8fafc',
@@ -595,7 +600,7 @@ const Events = () => {
                         lineHeight: '1.55'
                       }}>
                         <strong style={{ color: '#334155', display: 'block', marginBottom: '2px', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.5px' }}>Event Highlight</strong>
-                        {evt.highlights}
+                        {evt.highlights || evt.description || evt.desc || 'Completed event'}
                       </div>
                     )}
                   </div>
@@ -605,7 +610,9 @@ const Events = () => {
           </div>
         ) : (
           <div className="card" style={{ padding: '48px', textAlign: 'center', color: 'var(--text-muted)' }}>
-            No events found matching category "{selectedTag}"
+            {isUpcoming
+              ? 'No upcoming events are currently scheduled. Check back soon or browse our Past Events archive.'
+              : 'No past event records are currently available in the database.'}
           </div>
         )}
 
@@ -658,7 +665,7 @@ const Events = () => {
           </div>
 
           <div style={{ position: 'relative', maxWidth: '800px', margin: '0 auto', padding: '0 40px' }}>
-            {highlightItems.length > 0 && (
+            {highlightItems.length > 0 ? (
               <div className="card" style={{
                 position: 'relative',
                 padding: '40px',
@@ -682,16 +689,20 @@ const Events = () => {
                   marginBottom: '20px',
                   fontWeight: '500'
                 }}>
-                  "{highlightItems[currentHighlightIdx].quote}"
+                  "{highlightItems[currentHighlightIdx]?.quote}"
                 </p>
                 <div>
                   <h4 style={{ fontSize: '15px', fontWeight: '800', color: 'var(--primary)', margin: '0 0 2px 0' }}>
-                    — {highlightItems[currentHighlightIdx].student}
+                    — {highlightItems[currentHighlightIdx]?.student}
                   </h4>
                   <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: '600' }}>
-                    {highlightItems[currentHighlightIdx].role}
+                    {highlightItems[currentHighlightIdx]?.role}
                   </span>
                 </div>
+              </div>
+            ) : (
+              <div className="card" style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px' }}>
+                No highlighted event reflections have been published yet.
               </div>
             )}
 

@@ -1,11 +1,28 @@
+import jwt from 'jsonwebtoken';
 import Setting from '../models/Setting.js';
+
+const PRIVATE_SETTING_KEYS = ['ieee_form_submissions'];
+
+const hasValidAdminToken = (req) => {
+  const auth = req.headers?.authorization;
+  if (!auth || !auth.startsWith('Bearer ')) return false;
+  try {
+    jwt.verify(auth.split(' ')[1], process.env.JWT_SECRET || 'secret123');
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 // @desc    Get all settings
 // @route   GET /api/settings
-// @access  Public
+// @access  Public (private keys excluded unless authenticated)
 export const getSettings = async (req, res) => {
   try {
-    const settings = await Setting.find({});
+    const filter = hasValidAdminToken(req)
+      ? {}
+      : { key: { $nin: PRIVATE_SETTING_KEYS } };
+    const settings = await Setting.find(filter);
     res.json(settings);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -14,9 +31,12 @@ export const getSettings = async (req, res) => {
 
 // @desc    Get setting by key
 // @route   GET /api/settings/:key
-// @access  Public
+// @access  Public (private keys require authentication)
 export const getSettingByKey = async (req, res) => {
   try {
+    if (PRIVATE_SETTING_KEYS.includes(req.params.key) && !hasValidAdminToken(req)) {
+      return res.status(401).json({ message: 'Not authorized to access private submissions' });
+    }
     const setting = await Setting.findOne({ key: req.params.key });
     if (setting) {
       res.json(setting);

@@ -5,7 +5,15 @@ import Announcement from '../models/Announcement.js';
 // @access  Public
 export const getAnnouncements = async (req, res) => {
   try {
-    const announcements = await Announcement.find({}).sort({ date: -1 });
+    const includeExpired = req.query.includeExpired === 'true';
+    const filter = includeExpired
+      ? {}
+      : {
+          isPublished: { $ne: false },
+          isActive: { $ne: false },
+          $or: [{ expiresAt: null }, { expiresAt: { $exists: false } }, { expiresAt: { $gt: new Date() } }],
+        };
+    const announcements = await Announcement.find(filter).sort({ date: -1 });
     res.json(announcements);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -33,13 +41,19 @@ export const getAnnouncementById = async (req, res) => {
 // @access  Private/Admin
 export const createAnnouncement = async (req, res) => {
   try {
-    const { title, content, date, isPublished } = req.body;
+    const { title, content, date, expiresAt, link, category, source, color, isPublished, isActive } = req.body;
 
     const announcement = new Announcement({
       title,
       content,
       date,
+      expiresAt: expiresAt || null,
+      link: link || '',
+      category,
+      source,
+      color,
       isPublished,
+      isActive,
     });
 
     const createdAnnouncement = await announcement.save();
@@ -54,7 +68,7 @@ export const createAnnouncement = async (req, res) => {
 // @access  Private/Admin
 export const updateAnnouncement = async (req, res) => {
   try {
-    const { title, content, date, isPublished } = req.body;
+    const { title, content, date, expiresAt, link, category, source, color, isPublished, isActive } = req.body;
 
     const announcement = await Announcement.findById(req.params.id);
 
@@ -62,7 +76,13 @@ export const updateAnnouncement = async (req, res) => {
       announcement.title = title || announcement.title;
       announcement.content = content || announcement.content;
       announcement.date = date || announcement.date;
+      if (expiresAt !== undefined) announcement.expiresAt = expiresAt || null;
+      if (link !== undefined) announcement.link = link;
+      if (category !== undefined) announcement.category = category;
+      if (source !== undefined) announcement.source = source;
+      if (color !== undefined) announcement.color = color;
       announcement.isPublished = isPublished !== undefined ? isPublished : announcement.isPublished;
+      if (isActive !== undefined) announcement.isActive = isActive;
 
       const updatedAnnouncement = await announcement.save();
       res.json(updatedAnnouncement);

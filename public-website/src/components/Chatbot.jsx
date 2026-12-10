@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Send, X, Bot, User, Sparkles, RotateCcw, ChevronRight, ExternalLink } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Send, X, Bot, User, Sparkles, RotateCcw } from 'lucide-react';
+import API from '../services/api';
+import { isValidDatabaseEvent, isEventCompleted, isAnnouncementActive } from '../utils/dbHelpers';
 
 const Chatbot = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -14,7 +15,89 @@ const Chatbot = () => {
   const [messages, setMessages] = useState([initialBotMessage]);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+  const [liveData, setLiveData] = useState({
+    loaded: false,
+    events: [],
+    announcements: [],
+    teamCount: 0,
+    facultyCount: 0,
+    studentCount: 0,
+    researchCount: 0,
+    stats: { members: '', events: '', awards: '', papers: '' },
+    contact: { email: 'ieee@kongu.edu', phone: '+91 4294 226555' },
+  });
   const messagesEndRef = useRef(null);
+
+  useEffect(() => {
+    let mounted = true;
+    const loadLiveKnowledge = async () => {
+      try {
+        const [evRes, annRes, teamRes, resRes, setRes] = await Promise.all([
+          fetch(`${API}/events`).catch(() => null),
+          fetch(`${API}/announcements`).catch(() => null),
+          fetch(`${API}/team`).catch(() => null),
+          fetch(`${API}/research`).catch(() => null),
+          fetch(`${API}/settings`).catch(() => null),
+        ]);
+
+        const next = {
+          loaded: true,
+          events: [],
+          announcements: [],
+          teamCount: 0,
+          facultyCount: 0,
+          studentCount: 0,
+          researchCount: 0,
+          stats: { members: '', events: '', awards: '', papers: '' },
+          contact: { email: 'ieee@kongu.edu', phone: '+91 4294 226555' },
+        };
+
+        if (evRes && evRes.ok) {
+          const evData = await evRes.json();
+          next.events = (Array.isArray(evData) ? evData : []).filter(isValidDatabaseEvent);
+        }
+        if (annRes && annRes.ok) {
+          const annData = await annRes.json();
+          next.announcements = (Array.isArray(annData) ? annData : []).filter(isAnnouncementActive);
+        }
+        if (teamRes && teamRes.ok) {
+          const teamData = await teamRes.json();
+          const activeTeam = (Array.isArray(teamData) ? teamData : []).filter((m) => m.isActive !== false);
+          next.teamCount = activeTeam.length;
+          next.facultyCount = activeTeam.filter((m) => (m.type || '').toLowerCase() === 'faculty').length;
+          next.studentCount = activeTeam.filter((m) => (m.type || '').toLowerCase() !== 'faculty').length;
+        }
+        if (resRes && resRes.ok) {
+          const rData = await resRes.json();
+          next.researchCount = Array.isArray(rData) ? rData.length : 0;
+        }
+        if (setRes && setRes.ok) {
+          const settings = await setRes.json();
+          if (Array.isArray(settings)) {
+            const getVal = (...keys) => {
+              for (const k of keys) {
+                const s = settings.find((item) => item.key === k);
+                if (s && s.value !== undefined && s.value !== null && s.value !== '') return s.value;
+              }
+              return '';
+            };
+            next.stats = {
+              members: getVal('ieee_member_count', 'memberCount'),
+              events: getVal('ieee_events_count', 'eventsCount'),
+              awards: getVal('ieee_awards_count', 'awardsCount'),
+              papers: getVal('ieee_papers_count', 'papersCount'),
+            };
+          }
+        }
+
+        if (mounted) setLiveData(next);
+      } catch {
+        // Keep graceful offline/fallback state
+      }
+    };
+    loadLiveKnowledge();
+    return () => { mounted = false; };
+  }, []);
 
   const quickReplies = [
     { text: '🚀 How to Join?', query: 'how to join' },
@@ -70,53 +153,57 @@ We host 6 active specialized societies:
 
     // 3. Execomm / Leadership / Office Bearers
     if (q.includes('execomm') || q.includes('member') || q.includes('chairman') || q.includes('secretary') || q.includes('faculty') || q.includes('counselor') || q.includes('head') || q.includes('lead') || q.includes('office bearer')) {
+      const rosterSummary = liveData.teamCount > 0
+        ? `\n\n**Verified Database Roster:** ${liveData.facultyCount} Faculty Advisors and ${liveData.studentCount} Student Office Bearers currently active.`
+        : '';
       return `### 👥 Executive Committee (Execomm) Structure
 
-Our executive committee is structured in a clear hierarchical order:
+Our executive committee brings together Faculty Advisors and Student Office Bearers across the Student Branch and its 6 societies:${rosterSummary}
 
-• **Faculty Advisory Board**: Branch Counselor and Chapter Faculty Advisors from core departments.
-• **Student Branch Chair & Vice-Chair**: Spearheading annual strategy and section-level representation.
-• **Core Secretariat**: Secretary, Joint Secretaries, and Treasurer managing operations and accounts.
-• **Society Chairpersons**: Leading APS, CS, WIE, RAS, PES, and ComSoc.
-• **Operational Committee Heads**: Web Team, Event Management, PR/Media, and Design.
-
-👉 *Check out the **Execomm** page on our website for individual photos, credentials, and LinkedIn links!*`;
+👉 *Visit the **Execomm** page (/execomm/faculties or /execomm/students) to view verified profiles and contact details.*`;
     }
 
-    // 4. Events / Hackathons / Workshops
-    if (q.includes('event') || q.includes('workshop') || q.includes('hackathon') || q.includes('past') || q.includes('upcoming') || q.includes('symposium') || q.includes('bootcamp')) {
-      return `### 📅 Events & Technical Workshops
+    // 4. Events / Hackathons / Workshops / Announcements
+    if (q.includes('event') || q.includes('workshop') || q.includes('hackathon') || q.includes('past') || q.includes('upcoming') || q.includes('symposium') || q.includes('bootcamp') || q.includes('announcement') || q.includes('news')) {
+      const upcoming = liveData.events.filter((e) => !isEventCompleted(e.date, e.isUpcoming));
+      const past = liveData.events.filter((e) => isEventCompleted(e.date, e.isUpcoming));
+      const upcomingLines = upcoming.length > 0
+        ? upcoming.slice(0, 3).map((e) => `• **${e.title}** (${e.date}${e.tag ? ` • ${e.tag}` : ''})`).join('\n')
+        : '• No upcoming events are currently scheduled in the database.';
+      const annLines = liveData.announcements.length > 0
+        ? `\n\n**Latest Announcements:**\n${liveData.announcements.slice(0, 2).map((a) => `• ${a.title}`).join('\n')}`
+        : '';
+      return `### 📅 Events & Announcements
 
-KEC IEEE SB conducts 70+ technical activities each academic year:
+**Upcoming Events:**
+${upcomingLines}
 
-• **Upcoming Events**: Hands-on bootcamps on Generative AI, Antenna fabrication workshops, and IoT prototyping drives.
-• **Flagship Events**: TechSummit, GreenTech Hackathon, IEEEXtreme 24hr programming challenge.
-• **Past Events Gallery**: All event recaps, certificates, and slide decks are permanently documented.
+**Past Events Recorded:** ${past.length} verified records on the Events archive.${annLines}
 
-🔗 *Visit our **Events** page to register for upcoming sessions or view past event highlights!*`;
+🔗 *Visit **/events/upcoming** or **/events/past** for full details and registration links.*`;
     }
 
     // 5. Research Cell (KEC SRC) / Papers
     if (q.includes('src') || q.includes('research') || q.includes('paper') || q.includes('project') || q.includes('publish') || q.includes('patent') || q.includes('fund')) {
-      return `### 🔬 KEC Students Research Cell (SRC)
+      const countText = liveData.researchCount > 0
+        ? `${liveData.researchCount} research paper(s) currently published in the portal database.`
+        : 'Browse society research abstracts and newsletters in the Media Center.';
+      return `### 🔬 Research & Technical Publications
 
-The **Students Research Cell** is a dedicated innovation wing supporting student makers:
-
-• **Seed Grants**: Up to ₹10,000 for hardware prototypes and experimental testbeds.
-• **Faculty Mentorship**: Guidance from senior professors for publishing in Scopus / IEEE indexed conferences.
-• **Lab Infrastructure**: 24/7 access to high-performance computing (HPC) and simulation toolkits.
-• **Past Success**: Our student teams have received IEEE SPS Travel Grants to present research in South Korea!`;
+• **Portal Records:** ${countText}
+• **Explore More:** Visit **/media** (Research Papers tab) or **/about/kec-src** to learn about student research activities.`;
     }
 
     // 6. Branch Code & College Details
     if (q.includes('branch code') || q.includes('code') || q.includes('college') || q.includes('kongu') || q.includes('kec') || q.includes('section') || q.includes('madras')) {
+      const statsLine = liveData.stats.members || liveData.stats.events
+        ? `\n• **Branch Metrics (DB):** ${liveData.stats.members || '—'} members, ${liveData.stats.events || '—'} events, ${liveData.stats.awards || '—'} awards`
+        : '';
       return `### 🏫 KEC IEEE SB & College Information
 
 • **Student Branch Code**: **30041**
-• **Section**: IEEE Madras Section (Region 10 - Asia Pacific)
-• **Chartered**: Since 2015 with over a decade of technical excellence
-• **Institution**: Kongu Engineering College (Autonomous), NAAC A++ Accredited
-• **Location**: Perundurai, Erode - 638060, Tamil Nadu, India.`;
+• **Section**: IEEE Madras Section (Region 10)
+• **Institution**: Kongu Engineering College (Autonomous), Perundurai, Erode - 638060, Tamil Nadu, India.${statsLine}`;
     }
 
     // 7. Contact Details

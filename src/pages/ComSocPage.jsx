@@ -1,21 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { comsocData } from '../data/comsoc';
+import { useSocietyData } from '../hooks/useSocietyData';
 import SocietyPageLayout from '../components/SocietyPageLayout';
 
 const ComSocPage = () => {
-  const [data, setData] = useState(comsocData);
-
-  useEffect(() => {
-    const stored = localStorage.getItem('ieee_society_data_comsoc_v5');
-    if (stored) {
-      try {
-        setData(JSON.parse(stored));
-      } catch (e) {
-        console.error("Error parsing comsoc data:", e);
-      }
-    }
-  }, []);
-
+  const data = useSocietyData('ieee_society_data_comsoc_v5', ['communications society', 'comsoc'], comsocData);
   return <SocietyPageLayout data={data} />;
 };
 

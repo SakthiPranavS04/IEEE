@@ -267,9 +267,11 @@ const Navbar = () => {
 
   return (
     <header style={{
-      background: 'linear-gradient(180deg, #0f172a 0%, #030712 100%)',
-      backdropFilter: 'blur(16px)',
-      borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+      background: 'rgba(10, 25, 47, 0.94)',
+      backdropFilter: 'blur(12px)',
+      WebkitBackdropFilter: 'blur(12px)',
+      borderBottom: '1px solid rgba(56, 189, 248, 0.22)',
+      boxShadow: '0 4px 24px rgba(2, 13, 28, 0.25)',
       position: 'sticky',
       top: 0,
       zIndex: 1000,

@@ -493,14 +493,22 @@ const Home = () => {
     <div className="animate-fade-in">
       {/* Custom notice marquee */}
       <div className="ticker-wrap">
-        <div className="ticker">
-          {tickerNotices.map((notice, idx) => (
-            <span key={idx} className="ticker-item">{notice}</span>
-          ))}
-          {/* Double map for continuous marquee loop */}
-          {tickerNotices.map((notice, idx) => (
-            <span key={`dup-${idx}`} className="ticker-item">{notice}</span>
-          ))}
+        <div className="ticker-viewport">
+          <div className="ticker">
+            {tickerNotices.map((notice, idx) => (
+              <span key={idx} className="ticker-item">
+                <Sparkles size={13} style={{ color: '#0284c7', flexShrink: 0 }} aria-hidden="true" />
+                {notice}
+              </span>
+            ))}
+            {/* Double map for continuous marquee loop */}
+            {tickerNotices.map((notice, idx) => (
+              <span key={`dup-${idx}`} className="ticker-item" aria-hidden="true">
+                <Sparkles size={13} style={{ color: '#0284c7', flexShrink: 0 }} aria-hidden="true" />
+                {notice}
+              </span>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -643,7 +651,7 @@ const Home = () => {
       {/* =========================================================================
           ABOUT IEEE GLOBAL SECTION
       ========================================================================= */}
-      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'rgba(255, 255, 255, 0.72)', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'rgba(255, 255, 255, 0.34)', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '40px' }}>
             <span style={{
@@ -883,7 +891,7 @@ const Home = () => {
       {/* =========================================================================
           WHY JOIN IEEE PERKS SECTION
       ========================================================================= */}
-      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'rgba(255, 255, 255, 0.72)', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'rgba(255, 255, 255, 0.34)', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '40px' }}>
             <span style={{
@@ -1042,7 +1050,7 @@ const Home = () => {
       </section>
 
       {/* Our Impact In Numbers Section */}
-      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'rgba(255, 255, 255, 0.72)', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'rgba(255, 255, 255, 0.34)', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '48px' }}>
             <h2 style={{ fontSize: '32px', marginBottom: '12px', fontWeight: '800', color: 'var(--primary)' }}>Our Impact in Numbers</h2>
@@ -1312,7 +1320,7 @@ const Home = () => {
       </section>
 
       {/* Flagship Events Section */}
-      <section style={{ backgroundColor: 'rgba(255, 255, 255, 0.72)', padding: '40px 0 80px', overflow: 'hidden' }} className="scroll-reveal">
+      <section style={{ backgroundColor: 'rgba(255, 255, 255, 0.34)', padding: '40px 0 80px', overflow: 'hidden' }} className="scroll-reveal">
         <div className="container">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '48px', flexWrap: 'wrap', gap: '20px' }}>
             <div>

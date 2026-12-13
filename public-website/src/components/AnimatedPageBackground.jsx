@@ -74,12 +74,23 @@ const getThemeForPath = (pathname = '') => {
       dot: 'rgba(2, 132, 199, 0.30)',
     };
   }
+  if (pathname === '/') {
+    return {
+      canvas: 'linear-gradient(135deg, #ebf5fc 0%, #f1f5ff 50%, #e9fbf5 100%)',
+      orb1: 'rgba(2, 132, 199, 0.34)',
+      orb2: 'rgba(124, 58, 237, 0.24)',
+      orb3: 'rgba(16, 185, 129, 0.28)',
+      ring: 'rgba(2, 132, 199, 0.28)',
+      dot: 'rgba(2, 132, 199, 0.42)',
+    };
+  }
   return {
-    orb1: 'rgba(15, 76, 92, 0.20)',
-    orb2: 'rgba(2, 132, 199, 0.18)',
-    orb3: 'rgba(45, 185, 163, 0.18)',
-    ring: 'rgba(2, 132, 199, 0.20)',
-    dot: 'rgba(45, 185, 163, 0.32)',
+    canvas: 'var(--bg-light)',
+    orb1: 'rgba(15, 76, 92, 0.22)',
+    orb2: 'rgba(2, 132, 199, 0.20)',
+    orb3: 'rgba(45, 185, 163, 0.20)',
+    ring: 'rgba(2, 132, 199, 0.22)',
+    dot: 'rgba(45, 185, 163, 0.34)',
   };
 };
 
@@ -88,7 +99,11 @@ const AnimatedPageBackground = () => {
   const theme = getThemeForPath(pathname);
 
   return (
-    <div className="ieee-animated-bg" aria-hidden="true">
+    <div
+      className="ieee-animated-bg"
+      aria-hidden="true"
+      style={theme.canvas ? { background: theme.canvas } : undefined}
+    >
       <div className="ieee-bg-grid" />
 
       <div

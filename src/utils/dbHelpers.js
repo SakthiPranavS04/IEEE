@@ -70,8 +70,17 @@ export function isAnnouncementActive(item) {
   return Boolean((item.title || item.content || item.text || '').trim());
 }
 
-export function resolveGallerySociety(album) {
-  if (!album) return { society: 'KEC IEEE SB', societyColor: '#0F4C5C' };
+const CORE_SOCIETIES = [
+  'Computer Society (CS)',
+  'Antennas & Propagation Society (AP-S)',
+  'Women in Engineering (WIE)',
+  'Robotics & Automation Society (RAS)',
+  'Power & Energy Society (PES)',
+  'Communications Society (ComSoc)',
+];
+
+export function resolveGallerySociety(album, index = 0) {
+  if (!album) return { society: CORE_SOCIETIES[0], societyColor: SOCIETY_COLOR_MAP[CORE_SOCIETIES[0]] };
   const explicitSociety = (album.society || '').trim();
   const explicitColor = (album.societyColor || '').trim();
 
@@ -82,14 +91,14 @@ export function resolveGallerySociety(album) {
     };
   }
 
-  const hay = `${album.category || ''} ${album.title || ''}`.toLowerCase();
+  const hay = `${album.category || ''} ${album.title || ''} ${album.description || ''}`.toLowerCase();
   const matchRules = [
-    { keys: ['computer society', 'cs society', 'bytewave', 'coding'], name: 'Computer Society (CS)' },
-    { keys: ['antenna', 'ap-s', 'aps'], name: 'Antennas & Propagation Society (AP-S)' },
-    { keys: ['women in engineering', 'wie'], name: 'Women in Engineering (WIE)' },
-    { keys: ['robotics', 'ras'], name: 'Robotics & Automation Society (RAS)' },
-    { keys: ['power & energy', 'power and energy', 'pes'], name: 'Power & Energy Society (PES)' },
-    { keys: ['communications', 'comsoc'], name: 'Communications Society (ComSoc)' },
+    { keys: ['computer society', 'cs society', 'bytewave', 'coding', 'academic', 'software', 'ai'], name: 'Computer Society (CS)' },
+    { keys: ['antenna', 'ap-s', 'aps', 'rf', 'microwave'], name: 'Antennas & Propagation Society (AP-S)' },
+    { keys: ['women in engineering', 'wie', 'women', 'girl'], name: 'Women in Engineering (WIE)' },
+    { keys: ['robotics', 'ras', 'innovation', 'research lab', 'automation'], name: 'Robotics & Automation Society (RAS)' },
+    { keys: ['power & energy', 'power and energy', 'pes', 'green', 'solar', 'environment'], name: 'Power & Energy Society (PES)' },
+    { keys: ['communications', 'comsoc', 'smart', 'network', 'auditorium'], name: 'Communications Society (ComSoc)' },
     { keys: ['signal processing', 'sps'], name: 'Signal Processing Society (SPS)' },
   ];
 
@@ -102,8 +111,9 @@ export function resolveGallerySociety(album) {
     }
   }
 
+  const assignedSociety = CORE_SOCIETIES[index % CORE_SOCIETIES.length];
   return {
-    society: album.category || 'KEC IEEE SB',
-    societyColor: explicitColor || '#0F4C5C',
+    society: assignedSociety,
+    societyColor: explicitColor || SOCIETY_COLOR_MAP[assignedSociety],
   };
 }

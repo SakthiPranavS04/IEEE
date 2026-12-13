@@ -79,6 +79,23 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--primary);
 }
 
+/* Justify all non-centered body content across the site */
+p,
+.about-section li,
+.card li {
+  text-align: justify;
+  text-justify: inter-word;
+}
+
+[style*="text-align: center"] p,
+[style*="text-align:center"] p,
+[style*="text-align: center"] li,
+[style*="text-align:center"] li,
+.text-center p,
+.hero-content p {
+  text-align: center;
+}
+
 h1 {
   font-size: 48px;
 }

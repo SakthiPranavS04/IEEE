@@ -526,13 +526,12 @@ const Home = () => {
               backgroundSize: 'cover',
               backgroundPosition: 'center',
               opacity: idx === currentBgIndex ? 1 : 0,
-              transition: 'opacity 1.5s ease-in-out',
+              transform: idx === currentBgIndex ? 'scale(1.04)' : 'scale(1)',
+              transition: 'opacity 1.5s ease-in-out, transform 6s ease-out',
               zIndex: 0
             }}
           />
         ))}
-
-        <div className="home-hero-shade" aria-hidden="true" />
 
         <div className="container" style={{ position: 'relative', zIndex: 2 }}>
           
@@ -620,15 +619,6 @@ const Home = () => {
         </div>
 
         <style>{`
-          .home-hero-shade {
-            position: absolute;
-            inset: 0;
-            z-index: 1;
-            pointer-events: none;
-            background:
-              radial-gradient(ellipse at 50% 38%, rgba(15, 76, 92, 0.12), rgba(3, 13, 24, 0.42) 72%),
-              linear-gradient(180deg, rgba(3, 13, 24, 0.22) 0%, rgba(3, 13, 24, 0.58) 100%);
-          }
           .home-hero {
             isolation: isolate;
           }
@@ -653,7 +643,7 @@ const Home = () => {
       {/* =========================================================================
           ABOUT IEEE GLOBAL SECTION
       ========================================================================= */}
-      <section className="section-padding scroll-reveal" style={{ backgroundColor: '#ffffff', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'rgba(255, 255, 255, 0.72)', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '40px' }}>
             <span style={{
@@ -672,7 +662,7 @@ const Home = () => {
               Global Organization
             </span>
             <h2 className="font-serif" style={{ fontSize: '32px', color: 'var(--primary)', fontWeight: '800', marginBottom: '8px' }}>
-              About IEEE (Global)
+              About IEEE Global
             </h2>
             <p style={{ color: 'var(--text-muted)', fontSize: '15px', maxWidth: '650px', margin: '0 auto' }}>
               Institute of Electrical and Electronics Engineers — Advancing Technology for Humanity across 160+ Countries.
@@ -752,7 +742,7 @@ const Home = () => {
       {/* =========================================================================
           ABOUT KEC IEEE STUDENT BRANCH SECTION
       ========================================================================= */}
-      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'var(--bg-light)', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'transparent', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="container">
           <div style={{
             display: 'grid',
@@ -893,7 +883,7 @@ const Home = () => {
       {/* =========================================================================
           WHY JOIN IEEE PERKS SECTION
       ========================================================================= */}
-      <section className="section-padding scroll-reveal" style={{ backgroundColor: '#ffffff', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'rgba(255, 255, 255, 0.72)', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '40px' }}>
             <span style={{
@@ -965,7 +955,7 @@ const Home = () => {
       </section>
 
       {/* Society Quick Access Section */}
-      <section id="societies-section" className="section-padding scroll-reveal" style={{ backgroundColor: 'var(--bg-light)', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section id="societies-section" className="section-padding scroll-reveal" style={{ backgroundColor: 'transparent', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '48px' }}>
             <h2 style={{ fontSize: '32px', marginBottom: '12px', fontWeight: '800', color: 'var(--primary)' }}>Society Quick Access</h2>
@@ -1052,7 +1042,7 @@ const Home = () => {
       </section>
 
       {/* Our Impact In Numbers Section */}
-      <section className="section-padding scroll-reveal" style={{ backgroundColor: '#ffffff', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'rgba(255, 255, 255, 0.72)', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '48px' }}>
             <h2 style={{ fontSize: '32px', marginBottom: '12px', fontWeight: '800', color: 'var(--primary)' }}>Our Impact in Numbers</h2>
@@ -1093,7 +1083,7 @@ const Home = () => {
       </section>
 
       {/* About Tabs Section (Adaptive Content) */}
-      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'var(--bg-light)' }}>
+      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'transparent' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '48px' }}>
             <h2 style={{ fontSize: '32px', marginBottom: '12px' }}>Operational Keystones</h2>
@@ -1194,7 +1184,7 @@ const Home = () => {
       </section>
 
       {/* Member Testimonials Section */}
-      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'var(--bg-light)', borderBottom: '1px solid var(--border-subtle)' }}>
+      <section className="section-padding scroll-reveal" style={{ backgroundColor: 'transparent', borderBottom: '1px solid var(--border-subtle)' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '44px' }}>
             <h2 style={{ fontSize: '32px', marginBottom: '12px', fontWeight: '800', color: 'var(--primary)' }}>What Our Members Say</h2>
@@ -1322,7 +1312,7 @@ const Home = () => {
       </section>
 
       {/* Flagship Events Section */}
-      <section style={{ backgroundColor: '#ffffff', padding: '40px 0 80px', overflow: 'hidden' }} className="scroll-reveal">
+      <section style={{ backgroundColor: 'rgba(255, 255, 255, 0.72)', padding: '40px 0 80px', overflow: 'hidden' }} className="scroll-reveal">
         <div className="container">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: '48px', flexWrap: 'wrap', gap: '20px' }}>
             <div>
@@ -1474,7 +1464,7 @@ const Home = () => {
       </section>
 
       {/* Visit Us Map Section */}
-      <section className="section-padding" style={{ backgroundColor: 'var(--bg-light)', borderTop: '1px solid var(--border-subtle)', padding: '60px 0' }}>
+      <section className="section-padding" style={{ backgroundColor: 'transparent', borderTop: '1px solid var(--border-subtle)', padding: '60px 0' }}>
         <div className="container">
           <div style={{ textAlign: 'center', marginBottom: '32px' }}>
             <h2 style={{ fontSize: '30px', fontWeight: '800', color: 'var(--primary)', marginBottom: '8px' }}>Visit Us</h2>

@@ -499,8 +499,8 @@ const Media = () => {
 
         if (galleryRes.ok) {
           const gData = await galleryRes.json();
-          const mappedGallery = (Array.isArray(gData) ? gData : []).map(g => {
-            const soc = resolveGallerySociety(g);
+          const mappedGallery = (Array.isArray(gData) ? gData : []).map((g, gIdx) => {
+            const soc = resolveGallerySociety(g, gIdx);
             return {
               id: g._id,
               title: g.title,
@@ -896,6 +896,17 @@ const Media = () => {
 
                         {/* Overlay Content */}
                         <div className="gallery-bento-card-overlay">
+                          <span style={{
+                            display: 'inline-block',
+                            fontSize: '11px',
+                            fontWeight: '700',
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.06em',
+                            color: '#e2e8f0',
+                            marginBottom: '4px'
+                          }}>
+                            {socMeta.name}
+                          </span>
                           <h3 className="gallery-bento-card-title">{item.title}</h3>
                           <p className="gallery-bento-card-text">{item.text}</p>
                         </div>

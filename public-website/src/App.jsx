@@ -129,7 +129,7 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const showInnerBg = location.pathname !== '/';
+  const showInnerBg = true;
 
   return (
     <div className="app-container" style={{ position: 'relative' }}>
@@ -140,7 +140,7 @@ function App() {
 
       {/* Main Website Route Contents */}
       <main
-        className={showInnerBg ? 'has-animated-bg' : ''}
+        className={location.pathname !== '/' ? 'has-animated-bg' : ''}
         style={{ flexGrow: 1, position: 'relative', zIndex: 1 }}
       >
         <Routes>

@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Loader2, Sparkles, CheckCircle, Upload, Send, FileText, Lock } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowRight, Loader2, Sparkles, CheckCircle, Upload, Send, FileText, Lock, ShieldCheck, X } from 'lucide-react';
 import API from '../services/api';
+import AutoResizeTextarea from '../components/AutoResizeTextarea';
 
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #064e3b 0%, #0d9488 52%, #0284c7 100%)',
     color: '#ffffff',
     padding: '70px 0',
     textAlign: 'center',
@@ -54,9 +55,12 @@ const PageHeader = ({ title, subtitle }) => (
 
 const RequestFormPage = () => {
   const { slug } = useParams();
+  const activeSlug = slug || 'membership';
   const [formConfig, setFormConfig] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [membershipStep, setMembershipStep] = useState(1);
+  const [membershipSubmitError, setMembershipSubmitError] = useState('');
 
   // Lock State
   const [isLocked, setIsLocked] = useState(false);
@@ -140,40 +144,44 @@ const RequestFormPage = () => {
     setError(false);
     setSubmitted(false);
     setSubmissionRef('');
-    
+    setMembershipStep(1);
+    setMembershipSubmitError('');
+
+    const fallbackForms = [
+      { id: 1, form_name: 'Event Pre-Proposal', route_slug: 'event-pre-proposal', description: 'Submit event details, dates, speakers, and budget estimates.', is_active: true },
+      { id: 2, form_name: 'Bill Settlement', route_slug: 'bill-settlement', description: 'Submit expense sheets, vouchers, and bank details for closure.', is_active: true },
+      { id: 3, form_name: 'IEEE Membership Registration', route_slug: 'membership', description: 'Register for IEEE KEC Student Branch membership.', is_active: true }
+    ];
+
+    let forms = fallbackForms;
     const stored = localStorage.getItem('ieee_request_forms');
     if (stored) {
       try {
-        const forms = JSON.parse(stored);
-        const matched = forms.find(f => f.route_slug === slug && f.is_active);
-        if (matched) {
-          setFormConfig(matched);
-          
-          // Check if confidential and locked
-          const isPinEnabled = false; // Temporarily disabled
-          const isUnlocked = sessionStorage.getItem(`ieee_unlocked_form_${slug}`) === 'true';
-          if (isPinEnabled && matched.is_confidential && !isUnlocked) {
-            setIsLocked(true);
-          } else {
-            setIsLocked(false);
-          }
-        } else {
-          setError(true);
-        }
+        const parsed = JSON.parse(stored);
+        if (Array.isArray(parsed) && parsed.length > 0) forms = parsed;
       } catch (e) {
         console.error("Error loading request form config:", e);
-        setError(true);
       }
+    }
+
+    const matched = forms.find(f => f.route_slug === activeSlug && f.is_active)
+      || fallbackForms.find(f => f.route_slug === activeSlug);
+
+    if (matched) {
+      setFormConfig(matched);
+      const isPinEnabled = false;
+      const isUnlocked = sessionStorage.getItem(`ieee_unlocked_form_${activeSlug}`) === 'true';
+      setIsLocked(Boolean(isPinEnabled && matched.is_confidential && !isUnlocked));
     } else {
       setError(true);
     }
     setIsLoading(false);
-  }, [slug]);
+  }, [activeSlug]);
 
   const handlePinSubmit = () => {
     const correctPin = "123456"; // Default PIN
     if (pinInput === correctPin) {
-      sessionStorage.setItem(`ieee_unlocked_form_${slug}`, 'true');
+      sessionStorage.setItem(`ieee_unlocked_form_${activeSlug}`, 'true');
       setIsLocked(false);
     } else {
       setPinError('Incorrect PIN');
@@ -197,6 +205,15 @@ const RequestFormPage = () => {
   const handlePaymentScreenshotUpload = (e) => {
     const file = e.target.files[0];
     if (!file) return;
+    const validTypes = ['image/jpeg', 'image/png', 'image/webp', 'application/pdf'];
+    if (!validTypes.includes(file.type) && !/\.(jpe?g|png|webp|pdf)$/i.test(file.name)) {
+      setMembershipErrors(p => ({ ...p, paymentScreenshotUrl: 'Upload JPG, PNG, WebP, or PDF only.' }));
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setMembershipErrors(p => ({ ...p, paymentScreenshotUrl: 'File exceeds 5 MB maximum limit.' }));
+      return;
+    }
     const reader = new FileReader();
     reader.onloadend = () => {
       setMembershipData(prev => ({
@@ -209,7 +226,7 @@ const RequestFormPage = () => {
     reader.readAsDataURL(file);
   };
 
-  const validateMembership = () => {
+  const validateMembershipStep1 = () => {
     const errs = {};
     const phoneRe = /^[+]?[0-9]{10,13}$/;
     const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -224,8 +241,12 @@ const RequestFormPage = () => {
     else if (!emailRe.test(membershipData.personalEmail)) errs.personalEmail = 'Enter a valid email address.';
     if (!membershipData.contactNumber.trim()) errs.contactNumber = 'Contact number is required.';
     else if (!phoneRe.test(membershipData.contactNumber.replace(/\s/g, ''))) errs.contactNumber = 'Enter a valid 10-digit contact number.';
+    return errs;
+  };
+
+  const validateMembershipStep2 = () => {
+    const errs = {};
     if (!membershipData.transactionId.trim()) errs.transactionId = 'Transaction ID is required.';
-    if (!membershipData.paymentScreenshotUrl) errs.paymentScreenshotUrl = 'Please upload a screenshot of payment.';
     if (!membershipData.paymentStatus) errs.paymentStatus = 'Please select payment status.';
     if (!membershipData.membershipType) errs.membershipType = 'Please select your IEEE membership type.';
     return errs;
@@ -233,8 +254,17 @@ const RequestFormPage = () => {
 
   const handleMembershipSubmit = async (e) => {
     e.preventDefault();
-    const errs = validateMembership();
-    if (Object.keys(errs).length > 0) { setMembershipErrors(errs); return; }
+    setMembershipSubmitError('');
+    const errs = {
+      ...validateMembershipStep1(),
+      ...validateMembershipStep2(),
+      ...(!membershipData.paymentScreenshotUrl ? { paymentScreenshotUrl: 'Please upload your payment receipt (JPG, PNG, WebP, or PDF).' } : {})
+    };
+    if (Object.keys(errs).length > 0) {
+      setMembershipErrors(errs);
+      setMembershipSubmitError('Please review the highlighted fields before submitting.');
+      return;
+    }
     setMembershipErrors({});
     
     try {
@@ -594,7 +624,7 @@ const RequestFormPage = () => {
   }
 
   const embedUrl = getEmbedUrl(formConfig.google_form_url);
-  const isOnscreenForm = slug === 'event-pre-proposal' || slug === 'bill-settlement' || slug === 'membership';
+  const isOnscreenForm = activeSlug === 'event-pre-proposal' || activeSlug === 'bill-settlement' || activeSlug === 'membership';
 
   return (
     <div className="animate-fade-in" style={{ backgroundColor: 'var(--bg-light)', paddingBottom: '90px', minHeight: '85vh', fontFamily: 'var(--font-sans)' }}>
@@ -707,7 +737,7 @@ const RequestFormPage = () => {
             border: '1px solid var(--border-subtle)',
             boxShadow: 'var(--shadow-lg)'
           }}>
-            {slug === 'event-pre-proposal' ? (
+            {activeSlug === 'event-pre-proposal' ? (
               /* Event Pre-Proposal Form */
               <form onSubmit={handleProposalSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#0a385b', borderBottom: '1px solid #cbd5e1', paddingBottom: '10px', marginBottom: '8px' }}>
@@ -970,23 +1000,23 @@ const RequestFormPage = () => {
 
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Guest Speaker Details (Name, Designation, Org)</label>
-                  <textarea
-                    rows="3"
+                  <AutoResizeTextarea
+                    minRows={2}
                     placeholder="Provide details about the speaker(s)..."
                     value={proposalData.speakerDetails}
                     onChange={(e) => setProposalData({ ...proposalData, speakerDetails: e.target.value })}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px', resize: 'vertical', fontFamily: 'inherit' }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px', fontFamily: 'inherit', boxSizing: 'border-box' }}
                   />
                 </div>
 
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Event Description & Objectives *</label>
-                  <textarea
-                    rows="4"
+                  <AutoResizeTextarea
+                    minRows={2}
                     placeholder="Briefly state the schedule, topics, syllabus, and expected outcome of the event..."
                     value={proposalData.description}
                     onChange={(e) => { setProposalData({ ...proposalData, description: e.target.value }); if (proposalErrors.description) setProposalErrors(p => ({ ...p, description: '' })); }}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${proposalErrors.description ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${proposalErrors.description ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', fontFamily: 'inherit', boxSizing: 'border-box' }}
                   />
                   {proposalErrors.description && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{proposalErrors.description}</span>}
                 </div>
@@ -1015,7 +1045,7 @@ const RequestFormPage = () => {
                   </button>
                 </div>
               </form>
-            ) : slug === 'bill-settlement' ? (
+            ) : activeSlug === 'bill-settlement' ? (
               /* Bill Settlement Form */
               <form onSubmit={handleBillSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                 <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#0a385b', borderBottom: '1px solid #cbd5e1', paddingBottom: '10px', marginBottom: '8px' }}>
@@ -1271,12 +1301,12 @@ const RequestFormPage = () => {
                 {/* Reimbursement Bank Details - Full Width */}
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Reimbursement Bank Details *</label>
-                  <textarea
-                    rows="4"
+                  <AutoResizeTextarea
+                    minRows={2}
                     placeholder="Specify: Account Holder Name, Bank Name, Account Number, and IFSC Code"
                     value={billData.bankDetails}
                     onChange={(e) => { setBillData({ ...billData, bankDetails: e.target.value }); if (billErrors.bankDetails) setBillErrors(p => ({ ...p, bankDetails: '' })); }}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${billErrors.bankDetails ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14.5px', resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${billErrors.bankDetails ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14.5px', fontFamily: 'inherit', boxSizing: 'border-box' }}
                   />
                   {billErrors.bankDetails && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{billErrors.bankDetails}</span>}
                 </div>
@@ -1319,12 +1349,12 @@ const RequestFormPage = () => {
                 {/* Settlement Remarks - Full Width */}
                 <div>
                   <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Settlement Remarks / Feedback Summary</label>
-                  <textarea
-                    rows="3"
+                  <AutoResizeTextarea
+                    minRows={2}
                     placeholder="Any comments, descriptions of expense differences, or event success points..."
                     value={billData.remarks}
                     onChange={(e) => setBillData({ ...billData, remarks: e.target.value })}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px', resize: 'vertical', fontFamily: 'inherit', boxSizing: 'border-box' }}
+                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px', fontFamily: 'inherit', boxSizing: 'border-box' }}
                   />
                 </div>
 
@@ -1352,270 +1382,416 @@ const RequestFormPage = () => {
                   </button>
                 </div>
               </form>
-            ) : slug === 'membership' ? (
-              /* IEEE Membership Camp Form */
-              <form onSubmit={handleMembershipSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
-                <h3 style={{ fontSize: '18px', fontWeight: '800', color: '#0a385b', borderBottom: '1px solid #cbd5e1', paddingBottom: '10px', marginBottom: '8px' }}>
-                  IEEE Membership Camp
-                </h3>
-                <p style={{ fontSize: '13px', color: 'var(--text-muted)', fontStyle: 'italic', marginTop: '-12px' }}>
-                  {`"Great things happen when we come together" — Thankyou for being part of us" – Sherry Anderson`}
-                </p>
-
-                {/* Name */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Name (Dharshini S) *</label>
-                  <input
-                    type="text"
-                    placeholder="Your answer"
-                    value={membershipData.name}
-                    onChange={(e) => { setMembershipData({ ...membershipData, name: e.target.value }); if (membershipErrors.name) setMembershipErrors(p => ({ ...p, name: '' })); }}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.name ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
-                  />
-                  {membershipErrors.name && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.name}</span>}
-                </div>
-
-                {/* Roll Number */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Roll Number (23ECR001) *</label>
-                  <input
-                    type="text"
-                    placeholder="Your answer"
-                    value={membershipData.rollNumber}
-                    onChange={(e) => { setMembershipData({ ...membershipData, rollNumber: e.target.value }); if (membershipErrors.rollNumber) setMembershipErrors(p => ({ ...p, rollNumber: '' })); }}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.rollNumber ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
-                  />
-                  {membershipErrors.rollNumber && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.rollNumber}</span>}
-                </div>
-
-                {/* Year */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>Year *</label>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingLeft: '4px' }}>
-                    {['II', 'III', 'IV'].map(opt => (
-                      <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--text-primary)', cursor: 'pointer', width: 'fit-content' }}>
-                        <input
-                          type="radio"
-                          name="mem_year"
-                          value={opt}
-                          checked={membershipData.year === opt}
-                          onChange={(e) => { setMembershipData({ ...membershipData, year: e.target.value }); if (membershipErrors.year) setMembershipErrors(p => ({ ...p, year: '' })); }}
-                          style={{ width: 'auto', accentColor: 'var(--secondary)', cursor: 'pointer' }}
-                        />
-                        {opt}
-                      </label>
-                    ))}
+            ) : activeSlug === 'membership' ? (
+              /* Interactive 3-Step IEEE Membership Registration Form */
+              <form onSubmit={handleMembershipSubmit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px', borderBottom: '1px solid #e2e8f0', paddingBottom: '14px' }}>
+                  <div>
+                    <h3 style={{ fontSize: '20px', fontWeight: '800', color: 'var(--primary)', margin: 0 }}>
+                      IEEE KEC Student Branch Membership
+                    </h3>
+                    <p style={{ fontSize: '13px', color: 'var(--text-muted)', margin: '4px 0 0' }}>
+                      Step {membershipStep} of 3 — {membershipStep === 1 ? 'Student Profile' : membershipStep === 2 ? 'UPI Payment & Membership Type' : 'Upload Receipt & Privacy Notice'}
+                    </p>
                   </div>
-                  {membershipErrors.year && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.year}</span>}
+                  <span style={{
+                    padding: '6px 14px', borderRadius: '999px', fontSize: '12px', fontWeight: 800,
+                    background: 'var(--gradient-vivid)', color: '#ffffff', boxShadow: '0 4px 12px rgba(2, 132, 199, 0.25)'
+                  }}>
+                    Annual Fee: Rs. 1,560/-
+                  </span>
                 </div>
 
-                {/* Department */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>Department *</label>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingLeft: '4px' }}>
-                    {['Civil', 'Mechanical', 'ECE', 'CSE', 'Chemical', 'EEE', 'EIE', 'IT', 'Mechatronics', 'FT', 'Automobile', 'CSD', 'AIML', 'AIDS', 'Other'].map(opt => (
-                      <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--text-primary)', cursor: 'pointer', width: 'fit-content' }}>
-                        <input
-                          type="radio"
-                          name="mem_dept"
-                          value={opt}
-                          checked={membershipData.department === opt}
-                          onChange={(e) => { 
-                            setMembershipData({ ...membershipData, department: e.target.value, customDepartment: e.target.value === 'Other' ? membershipData.customDepartment : '' }); 
-                            if (membershipErrors.department) setMembershipErrors(p => ({ ...p, department: '' })); 
-                            if (membershipErrors.customDepartment) setMembershipErrors(p => ({ ...p, customDepartment: '' }));
-                          }}
-                          style={{ width: 'auto', accentColor: 'var(--secondary)', cursor: 'pointer' }}
-                        />
-                        {opt}
-                      </label>
-                    ))}
+                {/* Animated 3-Step Progress Stepper */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '10px' }}>
+                  {[
+                    { step: 1, label: 'Student Details' },
+                    { step: 2, label: 'Payment & QR' },
+                    { step: 3, label: 'Receipt & Privacy' }
+                  ].map((s) => {
+                    const isDone = membershipStep > s.step;
+                    const isActive = membershipStep === s.step;
+                    return (
+                      <button
+                        key={s.step}
+                        type="button"
+                        onClick={() => { if (s.step < membershipStep) setMembershipStep(s.step); }}
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: '10px',
+                          border: isActive ? '1.5px solid #0284c7' : isDone ? '1.5px solid #10b981' : '1px solid #e2e8f0',
+                          background: isActive ? 'linear-gradient(135deg, rgba(2,132,199,0.12), rgba(124,58,237,0.08))' : isDone ? 'rgba(16,185,129,0.08)' : '#f8fafc',
+                          color: isActive ? '#0369a1' : isDone ? '#047857' : '#64748b',
+                          fontWeight: 700,
+                          fontSize: '12.5px',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '8px',
+                          cursor: s.step < membershipStep ? 'pointer' : 'default',
+                          transition: 'all 0.25s ease'
+                        }}
+                      >
+                        <span style={{
+                          width: '22px', height: '22px', borderRadius: '50%', fontSize: '11px', fontWeight: 800,
+                          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                          background: isActive ? 'var(--gradient-vivid)' : isDone ? '#10b981' : '#cbd5e1',
+                          color: '#ffffff'
+                        }}>
+                          {isDone ? '✓' : s.step}
+                        </span>
+                        <span>{s.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {membershipSubmitError && (
+                  <div role="alert" style={{ padding: '12px 14px', borderRadius: '8px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', fontSize: '13.5px', fontWeight: 600 }}>
+                    {membershipSubmitError}
                   </div>
-                  {membershipErrors.department && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.department}</span>}
-                  
-                  {/* Dynamic Custom Department Field */}
-                  {membershipData.department === 'Other' && (
-                    <div style={{ marginTop: '10px', paddingLeft: '4px' }}>
+                )}
+
+                {membershipStep === 1 && (
+                  <div key="mem-step-1" className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                    <div className="onscreen-form-grid-2col">
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Full Name *</label>
+                        <input
+                          type="text"
+                          placeholder="Enter your full name"
+                          value={membershipData.name}
+                          onChange={(e) => { setMembershipData({ ...membershipData, name: e.target.value }); if (membershipErrors.name) setMembershipErrors(p => ({ ...p, name: '' })); }}
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: `1px solid ${membershipErrors.name ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
+                        />
+                        {membershipErrors.name && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.name}</span>}
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Roll Number *</label>
+                        <input
+                          type="text"
+                          placeholder="e.g., 23ECR001"
+                          value={membershipData.rollNumber}
+                          onChange={(e) => { setMembershipData({ ...membershipData, rollNumber: e.target.value }); if (membershipErrors.rollNumber) setMembershipErrors(p => ({ ...p, rollNumber: '' })); }}
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: `1px solid ${membershipErrors.rollNumber ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
+                        />
+                        {membershipErrors.rollNumber && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.rollNumber}</span>}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>Year of Study *</label>
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                        {['II', 'III', 'IV'].map(opt => {
+                          const active = membershipData.year === opt;
+                          return (
+                            <label key={opt} style={{
+                              display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13.5px', fontWeight: 700,
+                              padding: '8px 18px', borderRadius: '999px', cursor: 'pointer', transition: 'all 0.2s ease',
+                              background: active ? 'var(--gradient-colorful)' : '#f8fafc',
+                              color: active ? '#ffffff' : 'var(--text-dark)',
+                              border: active ? '1px solid transparent' : '1px solid #cbd5e1'
+                            }}>
+                              <input
+                                type="radio"
+                                name="mem_year"
+                                value={opt}
+                                checked={active}
+                                onChange={(e) => { setMembershipData({ ...membershipData, year: e.target.value }); if (membershipErrors.year) setMembershipErrors(p => ({ ...p, year: '' })); }}
+                                style={{ display: 'none' }}
+                              />
+                              {opt} Year
+                            </label>
+                          );
+                        })}
+                      </div>
+                      {membershipErrors.year && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.year}</span>}
+                    </div>
+
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>Department *</label>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                        {['Civil', 'Mechanical', 'ECE', 'CSE', 'Chemical', 'EEE', 'EIE', 'IT', 'Mechatronics', 'FT', 'Automobile', 'CSD', 'AIML', 'AIDS', 'Other'].map(opt => {
+                          const active = membershipData.department === opt;
+                          return (
+                            <label key={opt} style={{
+                              display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: active ? 700 : 500,
+                              padding: '7px 14px', borderRadius: '8px', cursor: 'pointer', transition: 'all 0.2s ease',
+                              background: active ? '#e0f2fe' : '#f8fafc',
+                              color: active ? '#0369a1' : 'var(--text-dark)',
+                              border: active ? '1.5px solid #0284c7' : '1px solid #e2e8f0'
+                            }}>
+                              <input
+                                type="radio"
+                                name="mem_dept"
+                                value={opt}
+                                checked={active}
+                                onChange={(e) => {
+                                  setMembershipData({ ...membershipData, department: e.target.value, customDepartment: e.target.value === 'Other' ? membershipData.customDepartment : '' });
+                                  if (membershipErrors.department) setMembershipErrors(p => ({ ...p, department: '' }));
+                                  if (membershipErrors.customDepartment) setMembershipErrors(p => ({ ...p, customDepartment: '' }));
+                                }}
+                                style={{ display: 'none' }}
+                              />
+                              {opt}
+                            </label>
+                          );
+                        })}
+                      </div>
+                      {membershipErrors.department && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.department}</span>}
+                      {membershipData.department === 'Other' && (
+                        <div style={{ marginTop: '10px' }}>
+                          <input
+                            type="text"
+                            placeholder="Specify your department"
+                            value={membershipData.customDepartment || ''}
+                            onChange={(e) => {
+                              setMembershipData({ ...membershipData, customDepartment: e.target.value });
+                              if (membershipErrors.customDepartment) setMembershipErrors(p => ({ ...p, customDepartment: '' }));
+                            }}
+                            style={{ width: '100%', maxWidth: '340px', padding: '10px 12px', borderRadius: '8px', border: `1px solid ${membershipErrors.customDepartment ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
+                          />
+                          {membershipErrors.customDepartment && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.customDepartment}</span>}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="onscreen-form-grid-2col">
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>College Mail-ID *</label>
+                        <input
+                          type="email"
+                          placeholder="name@kongu.edu"
+                          value={membershipData.collegeEmail}
+                          onChange={(e) => { setMembershipData({ ...membershipData, collegeEmail: e.target.value }); if (membershipErrors.collegeEmail) setMembershipErrors(p => ({ ...p, collegeEmail: '' })); }}
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: `1px solid ${membershipErrors.collegeEmail ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
+                        />
+                        {membershipErrors.collegeEmail && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.collegeEmail}</span>}
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Personal Mail-ID *</label>
+                        <input
+                          type="email"
+                          placeholder="name@example.com"
+                          value={membershipData.personalEmail}
+                          onChange={(e) => { setMembershipData({ ...membershipData, personalEmail: e.target.value }); if (membershipErrors.personalEmail) setMembershipErrors(p => ({ ...p, personalEmail: '' })); }}
+                          style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: `1px solid ${membershipErrors.personalEmail ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
+                        />
+                        {membershipErrors.personalEmail && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.personalEmail}</span>}
+                      </div>
+                    </div>
+
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Contact Number *</label>
+                      <input
+                        type="tel"
+                        placeholder="10-digit mobile number"
+                        value={membershipData.contactNumber}
+                        onChange={(e) => { setMembershipData({ ...membershipData, contactNumber: e.target.value }); if (membershipErrors.contactNumber) setMembershipErrors(p => ({ ...p, contactNumber: '' })); }}
+                        style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: `1px solid ${membershipErrors.contactNumber ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
+                      />
+                      {membershipErrors.contactNumber && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.contactNumber}</span>}
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: '6px' }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const errs = validateMembershipStep1();
+                          if (Object.keys(errs).length > 0) {
+                            setMembershipErrors(prev => ({ ...prev, ...errs }));
+                            return;
+                          }
+                          setMembershipStep(2);
+                        }}
+                        className="btn btn-primary"
+                        style={{ gap: '8px' }}
+                      >
+                        Continue to Payment <ArrowRight size={16} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {membershipStep === 2 && (
+                  <div key="mem-step-2" className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px', alignItems: 'center', padding: '18px', borderRadius: '12px', background: 'var(--gradient-soft)', border: '1px solid rgba(2, 132, 199, 0.2)' }}>
+                      <img
+                        src="/membership_qr.png"
+                        alt="UPI QR Code Card"
+                        style={{ width: '100%', maxWidth: '210px', height: 'auto', objectFit: 'contain', borderRadius: '12px', border: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}
+                      />
+                      <div style={{ flex: 1, minWidth: '220px' }}>
+                        <div style={{ fontSize: '12px', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Scan &amp; Pay via UPI</div>
+                        <div style={{ fontSize: '22px', fontWeight: 800, color: 'var(--primary)', margin: '4px 0 8px' }}>Rs. 1,560/-</div>
+                        <p style={{ fontSize: '13px', color: 'var(--text-dark)', margin: '0 0 8px' }}>
+                          <strong>UPI ID:</strong> <code style={{ backgroundColor: '#e2e8f0', padding: '2px 6px', borderRadius: '4px' }}>priyanandhakumar0000@okaxis</code>
+                        </p>
+                        <p style={{ fontSize: '12.5px', color: 'var(--text-muted)', margin: 0, lineHeight: 1.55 }}>
+                          Confirm the payee name and amount in your UPI app before authorizing, then enter your 12-digit Transaction / UTR ID below.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Transaction / UTR ID *</label>
                       <input
                         type="text"
-                        placeholder="Other:"
-                        value={membershipData.customDepartment || ''}
-                        onChange={(e) => {
-                          setMembershipData({ ...membershipData, customDepartment: e.target.value });
-                          if (membershipErrors.customDepartment) setMembershipErrors(p => ({ ...p, customDepartment: '' }));
-                        }}
-                        style={{ width: '100%', maxWidth: '320px', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.customDepartment ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
+                        placeholder="Enter 12-digit UPI reference ID"
+                        value={membershipData.transactionId}
+                        onChange={(e) => { setMembershipData({ ...membershipData, transactionId: e.target.value }); if (membershipErrors.transactionId) setMembershipErrors(p => ({ ...p, transactionId: '' })); }}
+                        style={{ width: '100%', padding: '10px 12px', borderRadius: '8px', border: `1px solid ${membershipErrors.transactionId ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
                       />
-                      {membershipErrors.customDepartment && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.customDepartment}</span>}
+                      {membershipErrors.transactionId && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.transactionId}</span>}
                     </div>
-                  )}
-                </div>
 
-                {/* 2-col grid: College Email + Personal Email */}
-                <div className="onscreen-form-grid-2col">
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>College Mail-ID *</label>
-                    <input
-                      type="email"
-                      placeholder="Your answer"
-                      value={membershipData.collegeEmail}
-                      onChange={(e) => { setMembershipData({ ...membershipData, collegeEmail: e.target.value }); if (membershipErrors.collegeEmail) setMembershipErrors(p => ({ ...p, collegeEmail: '' })); }}
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.collegeEmail ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
-                    />
-                    {membershipErrors.collegeEmail && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.collegeEmail}</span>}
+                    <div className="onscreen-form-grid-2col">
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>Payment Status *</label>
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                          {['Paid', 'Not paid'].map(opt => {
+                            const active = membershipData.paymentStatus === opt;
+                            return (
+                              <label key={opt} style={{
+                                padding: '8px 16px', borderRadius: '999px', fontSize: '13.5px', fontWeight: 700, cursor: 'pointer',
+                                background: active ? 'var(--gradient-colorful)' : '#f8fafc',
+                                color: active ? '#ffffff' : 'var(--text-dark)',
+                                border: active ? '1px solid transparent' : '1px solid #cbd5e1'
+                              }}>
+                                <input
+                                  type="radio"
+                                  name="mem_payment_status"
+                                  value={opt}
+                                  checked={active}
+                                  onChange={(e) => { setMembershipData({ ...membershipData, paymentStatus: e.target.value }); if (membershipErrors.paymentStatus) setMembershipErrors(p => ({ ...p, paymentStatus: '' })); }}
+                                  style={{ display: 'none' }}
+                                />
+                                {opt}
+                              </label>
+                            );
+                          })}
+                        </div>
+                        {membershipErrors.paymentStatus && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.paymentStatus}</span>}
+                      </div>
+
+                      <div>
+                        <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>IEEE Membership *</label>
+                        <div style={{ display: 'flex', gap: '10px' }}>
+                          {['New Member', 'Existing Member'].map(opt => {
+                            const active = membershipData.membershipType === opt;
+                            return (
+                              <label key={opt} style={{
+                                padding: '8px 16px', borderRadius: '999px', fontSize: '13.5px', fontWeight: 700, cursor: 'pointer',
+                                background: active ? 'var(--gradient-vivid)' : '#f8fafc',
+                                color: active ? '#ffffff' : 'var(--text-dark)',
+                                border: active ? '1px solid transparent' : '1px solid #cbd5e1'
+                              }}>
+                                <input
+                                  type="radio"
+                                  name="mem_type"
+                                  value={opt}
+                                  checked={active}
+                                  onChange={(e) => { setMembershipData({ ...membershipData, membershipType: e.target.value }); if (membershipErrors.membershipType) setMembershipErrors(p => ({ ...p, membershipType: '' })); }}
+                                  style={{ display: 'none' }}
+                                />
+                                {opt}
+                              </label>
+                            );
+                          })}
+                        </div>
+                        {membershipErrors.membershipType && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.membershipType}</span>}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '6px' }}>
+                      <button type="button" onClick={() => setMembershipStep(1)} className="btn btn-outline" style={{ gap: '8px' }}>
+                        <ArrowLeft size={16} /> Back
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const errs = validateMembershipStep2();
+                          if (Object.keys(errs).length > 0) {
+                            setMembershipErrors(prev => ({ ...prev, ...errs }));
+                            return;
+                          }
+                          setMembershipStep(3);
+                        }}
+                        className="btn btn-primary"
+                        style={{ gap: '8px' }}
+                      >
+                        Next: Upload Receipt <ArrowRight size={16} />
+                      </button>
+                    </div>
                   </div>
-                  <div>
-                    <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Personal Mail-ID *</label>
-                    <input
-                      type="email"
-                      placeholder="Your answer"
-                      value={membershipData.personalEmail}
-                      onChange={(e) => { setMembershipData({ ...membershipData, personalEmail: e.target.value }); if (membershipErrors.personalEmail) setMembershipErrors(p => ({ ...p, personalEmail: '' })); }}
-                      style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.personalEmail ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
-                    />
-                    {membershipErrors.personalEmail && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.personalEmail}</span>}
-                  </div>
-                </div>
+                )}
 
-                {/* Contact Number */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Contact Number *</label>
-                  <input
-                    type="tel"
-                    placeholder="Your answer"
-                    value={membershipData.contactNumber}
-                    onChange={(e) => { setMembershipData({ ...membershipData, contactNumber: e.target.value }); if (membershipErrors.contactNumber) setMembershipErrors(p => ({ ...p, contactNumber: '' })); }}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.contactNumber ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
-                  />
-                  {membershipErrors.contactNumber && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.contactNumber}</span>}
-                </div>
-
-                {/* Transaction ID */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Transaction ID *</label>
-                  <input
-                    type="text"
-                    placeholder="Your answer"
-                    value={membershipData.transactionId}
-                    onChange={(e) => { setMembershipData({ ...membershipData, transactionId: e.target.value }); if (membershipErrors.transactionId) setMembershipErrors(p => ({ ...p, transactionId: '' })); }}
-                    style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: `1px solid ${membershipErrors.transactionId ? '#ef4444' : '#cbd5e1'}`, outline: 'none', fontSize: '14px', boxSizing: 'border-box' }}
-                  />
-                  {membershipErrors.transactionId && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.transactionId}</span>}
-                </div>
-
-                {/* Screenshot of Payment */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Screenshot of Payment *</label>
-                  <span style={{ display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginBottom: '8px' }}>Upload 1 supported file: PDF or Image. Max 100 MB.</span>
-                  <div style={{
-                    border: `2px dashed ${membershipErrors.paymentScreenshotUrl ? '#ef4444' : 'var(--border-subtle)'}`,
-                    borderRadius: '8px',
-                    padding: '20px 16px',
-                    textAlign: 'center',
-                    backgroundColor: '#f8fafc',
-                    cursor: 'pointer',
-                    position: 'relative',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: '8px'
-                  }}>
-                    <input
-                      type="file"
-                      accept=".pdf, image/*"
-                      onChange={handlePaymentScreenshotUpload}
-                      style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
-                    />
-                    <Upload size={28} style={{ color: 'var(--secondary)', opacity: 0.8 }} />
-                    <span style={{ fontSize: '13px', fontWeight: '700', color: 'var(--primary)' }}>
-                      {membershipData.paymentScreenshotName ? membershipData.paymentScreenshotName : '+ Add file'}
-                    </span>
-                    {!membershipData.paymentScreenshotName && (
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>PDF or Image, up to 100 MB</span>
-                    )}
-                  </div>
-                  {membershipErrors.paymentScreenshotUrl && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.paymentScreenshotUrl}</span>}
-                </div>
-
-                {/* QR Code and Payment Status */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '4px', textTransform: 'uppercase' }}>QR code *</label>
-                  <span style={{ display: 'block', fontSize: '14px', color: '#18181b', fontWeight: 'bold', textDecoration: 'underline', fontStyle: 'italic', marginBottom: '10px' }}>Rs.1560/-</span>
-                  <div style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'flex-start',
-                    gap: '12px',
-                    marginBottom: '16px'
-                  }}>
-                    <img
-                      src="/membership_qr.png"
-                      alt="UPI QR Code Card"
-                      style={{ width: '100%', maxWidth: '300px', height: 'auto', objectFit: 'contain', borderRadius: '12px', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)' }}
-                    />
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingLeft: '4px' }}>
-                    {['Paid', 'Not paid'].map(opt => (
-                      <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--text-primary)', cursor: 'pointer', width: 'fit-content' }}>
+                {membershipStep === 3 && (
+                  <div key="mem-step-3" className="animate-fade-in" style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                    <div>
+                      <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '6px', textTransform: 'uppercase' }}>Screenshot or Receipt of Payment *</label>
+                      <span style={{ display: 'block', fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px' }}>Accepted: JPG, PNG, WebP, or PDF (Max 5 MB).</span>
+                      <div style={{
+                        border: `2px dashed ${membershipErrors.paymentScreenshotUrl ? '#ef4444' : 'var(--accent-blue)'}`,
+                        borderRadius: '12px',
+                        padding: '22px 16px',
+                        textAlign: 'center',
+                        backgroundColor: '#f8fafc',
+                        cursor: 'pointer',
+                        position: 'relative',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        gap: '8px'
+                      }}>
                         <input
-                          type="radio"
-                          name="mem_payment_status"
-                          value={opt}
-                          checked={membershipData.paymentStatus === opt}
-                          onChange={(e) => { setMembershipData({ ...membershipData, paymentStatus: e.target.value }); if (membershipErrors.paymentStatus) setMembershipErrors(p => ({ ...p, paymentStatus: '' })); }}
-                          style={{ width: 'auto', accentColor: 'var(--secondary)', cursor: 'pointer' }}
+                          type="file"
+                          accept=".jpg,.jpeg,.png,.webp,.pdf,image/jpeg,image/png,image/webp,application/pdf"
+                          onChange={handlePaymentScreenshotUpload}
+                          style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', opacity: 0, cursor: 'pointer' }}
                         />
-                        {opt}
-                      </label>
-                    ))}
-                  </div>
-                  {membershipErrors.paymentStatus && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.paymentStatus}</span>}
-                </div>
+                        <Upload size={26} style={{ color: 'var(--accent-blue)' }} />
+                        <span style={{ fontSize: '13.5px', fontWeight: '700', color: 'var(--primary)' }}>
+                          {membershipData.paymentScreenshotName ? membershipData.paymentScreenshotName : '+ Choose Receipt File'}
+                        </span>
+                      </div>
+                      {membershipData.paymentScreenshotUrl && (
+                        <div style={{ marginTop: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 12px', borderRadius: '8px', backgroundColor: '#f0fdfa', border: '1px solid #99f6e4' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                            {membershipData.paymentScreenshotUrl.startsWith('data:image/') && (
+                              <img src={membershipData.paymentScreenshotUrl} alt="Receipt preview" style={{ width: '44px', height: '44px', objectFit: 'cover', borderRadius: '6px' }} />
+                            )}
+                            <span style={{ fontSize: '13px', fontWeight: 600, color: '#0f766e' }}>{membershipData.paymentScreenshotName}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setMembershipData(p => ({ ...p, paymentScreenshotUrl: '', paymentScreenshotName: '' }))}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '5px 10px', borderRadius: '6px', border: '1px solid #cbd5e1', background: '#fff', cursor: 'pointer', fontSize: '12px', fontWeight: 600 }}
+                          >
+                            <X size={14} /> Remove
+                          </button>
+                        </div>
+                      )}
+                      {membershipErrors.paymentScreenshotUrl && <span style={{ color: '#ef4444', fontSize: '11.5px', marginTop: '4px', display: 'block' }}>{membershipErrors.paymentScreenshotUrl}</span>}
+                    </div>
 
-                {/* IEEE Membership Type */}
-                <div>
-                  <label style={{ display: 'block', fontSize: '12px', fontWeight: '750', color: '#0a385b', marginBottom: '8px', textTransform: 'uppercase' }}>IEEE Membership *</label>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingLeft: '4px' }}>
-                    {['New Member', 'Existing Member'].map(opt => (
-                      <label key={opt} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '14px', color: 'var(--text-primary)', cursor: 'pointer', width: 'fit-content' }}>
-                        <input
-                          type="radio"
-                          name="mem_type"
-                          value={opt}
-                          checked={membershipData.membershipType === opt}
-                          onChange={(e) => { setMembershipData({ ...membershipData, membershipType: e.target.value }); if (membershipErrors.membershipType) setMembershipErrors(p => ({ ...p, membershipType: '' })); }}
-                          style={{ width: 'auto', accentColor: 'var(--secondary)', cursor: 'pointer' }}
-                        />
-                        {opt}
-                      </label>
-                    ))}
-                  </div>
-                  {membershipErrors.membershipType && <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '4px', display: 'block' }}>{membershipErrors.membershipType}</span>}
-                </div>
+                    <div style={{ backgroundColor: '#f0f9ff', border: '1px solid #bae6fd', borderRadius: '10px', padding: '14px 16px', fontSize: '13px', color: '#1e293b', lineHeight: 1.55 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 700, color: '#0c4a6e', marginBottom: '6px' }}>
+                        <ShieldCheck size={17} /> Privacy &amp; Data Protection Notice
+                      </div>
+                      Your profile and payment proof are used strictly to verify and register your KEC IEEE Student Branch membership, accessible only to authorized branch coordinators and faculty advisors.
+                    </div>
 
-                <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '10px' }}>
-                  <button
-                    type="submit"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      padding: '12px 30px',
-                      backgroundColor: 'var(--secondary)',
-                      color: '#ffffff',
-                      border: 'none',
-                      borderRadius: '8px',
-                      fontSize: '15px',
-                      fontWeight: '700',
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                      boxShadow: 'var(--shadow-glow)'
-                    }}
-                    className="submit-btn-hover"
-                  >
-                    <Send size={16} /> Submit Membership
-                  </button>
-                </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', paddingTop: '6px' }}>
+                      <button type="button" onClick={() => setMembershipStep(2)} className="btn btn-outline" style={{ gap: '8px' }}>
+                        <ArrowLeft size={16} /> Back
+                      </button>
+                      <button type="submit" className="btn btn-primary" style={{ gap: '8px' }}>
+                        <Send size={16} /> Submit Membership
+                      </button>
+                    </div>
+                  </div>
+                )}
               </form>
             ) : null}
           </div>

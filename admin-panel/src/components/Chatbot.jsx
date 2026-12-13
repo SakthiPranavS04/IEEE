@@ -51,7 +51,7 @@ const Chatbot = () => {
       } else if (cleanText.includes('src') || cleanText.includes('research') || cleanText.includes('cell')) {
         botResponseText = 'The KEC Students Research Cell (KEC SRC) supports student innovations by offering hardware/software mentoring, research guidance, and seed funding to turn ideas into peer-reviewed conference publications.';
       } else if (cleanText.includes('contact') || cleanText.includes('email') || cleanText.includes('phone') || cleanText.includes('address') || cleanText.includes('location')) {
-        botResponseText = '📧 Email: ieee@kongu.edu\n📞 Phone: +91 4294 226555\n📍 Location: IEEE Student Branch, Kongu Engineering College Campus, Perundurai, Erode - 638060, Tamil Nadu, India.';
+        botResponseText = '📧 Email: ieeekec24@gmail.com\n📞 Phone: +91 4294 226555\n📍 Location: IEEE Student Branch, Kongu Engineering College Campus, Perundurai, Erode - 638060, Tamil Nadu, India.';
       } else if (cleanText.includes('hello') || cleanText.includes('hi') || cleanText.includes('hey') || cleanText.includes('greetings')) {
         botResponseText = 'Hello there! 😊 How can I help you explore IEEE activities or membership at KEC today?';
       } else {

@@ -1,6 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Mail, Phone, MapPin, ArrowRight } from 'lucide-react';
+import { Mail, Phone, MapPin } from 'lucide-react';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -56,47 +55,13 @@ const Footer = () => {
               <a href="https://www.linkedin.com/company/ieee-kec-sb/" target="_blank" rel="noopener noreferrer" className="social-icon-btn" title="LinkedIn">
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"/><rect width="4" height="12" x="2" y="9"/><circle cx="4" cy="4" r="2"/></svg>
               </a>
-              <a href="https://www.instagram.com/ieee_kec_sb/" target="_blank" rel="noopener noreferrer" className="social-icon-btn" title="Instagram">
+              <a href="https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp" target="_blank" rel="noopener noreferrer" className="social-icon-btn" title="Instagram">
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
               </a>
               <a href="https://youtube.com/@ieeekecsb" target="_blank" rel="noopener noreferrer" className="social-icon-btn" title="YouTube">
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17z"/><path d="m10 15 5-3-5-3z"/></svg>
               </a>
             </div>
-          </div>
-
-          {/* Quick Links Column */}
-          <div>
-            <h4 style={{ color: '#fff', fontSize: '16px', fontWeight: '700', marginBottom: '24px', borderBottom: '2px solid rgba(255, 255, 255, 0.08)', paddingBottom: '10px' }}>
-              Quick Links
-            </h4>
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {[
-                { name: 'Home', link: '/' },
-                { name: 'Upcoming Events', link: '/events/upcoming' },
-                { name: 'Past Events', link: '/events/past' },
-                { name: 'Achievements', link: '/achievements' },
-                { name: 'Societies', link: '/execomm/ap-s' },
-                { name: 'Executive Committee', link: '/execomm' },
-                { name: 'Media Center', link: '/media' },
-                { name: 'Membership Registration', link: '/request/membership' },
-              ].map((item, idx) => (
-                <li key={idx}>
-                  <Link to={item.link} className="footer-link-hover" style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontSize: '14px',
-                    color: '#a6bac5',
-                    textDecoration: 'none',
-                    transition: 'var(--transition-fast)'
-                  }}>
-                    <ArrowRight size={12} style={{ color: 'var(--secondary)' }} />
-                    {item.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
           </div>
 
           {/* Contact Us Column */}
@@ -120,7 +85,7 @@ const Footer = () => {
               </li>
               <li style={{ display: 'flex', gap: '12px', alignItems: 'center', fontSize: '14px' }}>
                 <Mail size={18} style={{ color: 'var(--secondary)', flexShrink: 0 }} />
-                <a href="mailto:ieee@kongu.edu" style={{ color: '#a6bac5', textDecoration: 'none' }}>ieee@kongu.edu</a>
+                <a href="mailto:ieeekec24@gmail.com" style={{ color: '#a6bac5', textDecoration: 'none' }}>ieeekec24@gmail.com</a>
               </li>
             </ul>
           </div>

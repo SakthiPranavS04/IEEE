@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send, CheckCircle } from 'lucide-react';
 import API from '../services/api';
+import AutoResizeTextarea from '../components/AutoResizeTextarea';
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #0f4c5c 0%, #0369a1 55%, #06b6d4 100%)',
     color: '#ffffff',
     padding: '70px 0',
     textAlign: 'center',
@@ -135,8 +136,8 @@ const Contact = () => {
                   <Mail size={22} style={{ color: 'var(--secondary)', flexShrink: 0 }} />
                   <div>
                     <h4 style={{ fontSize: '14px', color: 'var(--primary)', marginBottom: '4px' }}>Email Inquiries</h4>
-                    <a href="mailto:ieee@kongu.edu" style={{ fontSize: '14px', color: 'var(--text-muted)', textDecoration: 'none' }}>
-                      ieee@kongu.edu
+                    <a href="mailto:ieeekec24@gmail.com" style={{ fontSize: '14px', color: 'var(--text-muted)', textDecoration: 'none' }}>
+                      ieeekec24@gmail.com
                     </a>
                   </div>
                 </li>
@@ -248,24 +249,25 @@ const Contact = () => {
 
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <label htmlFor="message" style={{ fontSize: '13px', fontWeight: '600', color: 'var(--primary)' }}>Message *</label>
-                  <textarea
+                  <AutoResizeTextarea
                     id="message"
                     name="message"
+                    minRows={2}
+                    placeholder="Write your message here — this box expands as you type..."
                     value={formData.message}
                     onChange={handleChange}
                     required
-                    rows={5}
                     style={{
+                      width: '100%',
                       padding: '12px',
-                      borderRadius: '6px',
+                      borderRadius: '8px',
                       border: '1px solid var(--border-subtle)',
                       fontSize: '14px',
-                      outline: 'none',
-                      resize: 'vertical',
-                      transition: 'var(--transition-fast)'
+                      fontFamily: 'inherit',
+                      outline: 'none'
                     }}
                     className="input-focus"
-                  ></textarea>
+                  />
                 </div>
 
                 <button

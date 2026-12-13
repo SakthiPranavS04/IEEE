@@ -4,7 +4,7 @@ import { Target, PenTool, Cpu, Share2, Compass } from 'lucide-react';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #064e3b 0%, #059669 52%, #0d9488 100%)',
     color: '#ffffff',
     padding: '70px 0',
     textAlign: 'center',
@@ -79,7 +79,7 @@ const Committees = () => {
     btnText: "Apply for Committee Role",
     btnLink: "/request/forms",
     btnMailText: "Inquire via Email",
-    btnMailLink: "mailto:ieee@kongu.edu"
+    btnMailLink: "mailto:ieeekec24@gmail.com"
   };
 
   const [philosophy, setPhilosophy] = useState(defaultPhilosophy);

@@ -5,7 +5,7 @@ import { Search, Filter, ArrowRight, FileText, Sparkles, X, Lock, Unlock } from 
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #064e3b 0%, #0d9488 52%, #0284c7 100%)',
     color: '#ffffff',
     padding: '70px 0',
     textAlign: 'center',

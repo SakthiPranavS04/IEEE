@@ -1173,15 +1173,13 @@ const Home = () => {
               </div>
 
               {/* Tab Content Card */}
-              <div className="card animate-fade-in" style={{ 
-                key: activeTab, 
-                padding: '36px', 
-                minHeight: '220px', 
-                display: 'flex', 
-                flexDirection: 'column', 
-                justifyContent: 'center',
+              <div className="card ieee-card-animated animate-fade-in" style={{
+                key: activeTab,
+                padding: '28px 32px',
+                height: 'auto',
                 margin: 0,
-                border: '1px solid var(--border-subtle)'
+                border: '1px solid var(--border-subtle)',
+                borderTop: '4px solid var(--accent-blue)'
               }}>
                 <h3 style={{ fontSize: '20px', marginBottom: '12px', color: 'var(--primary)', borderLeft: '4px solid var(--secondary)', paddingLeft: '12px', fontWeight: '800' }}>
                   {tabContent[activeTab].title}
@@ -1205,19 +1203,19 @@ const Home = () => {
 
           <div style={{ position: 'relative', maxWidth: '800px', margin: '0 auto', padding: '0 40px' }}>
             {testimonials.length > 0 && (
-              <div className="card" style={{
+              <div className="card ieee-card-animated" style={{
                 position: 'relative',
-                padding: '40px',
+                padding: '32px 36px',
                 borderRadius: '16px',
                 backgroundColor: '#ffffff',
                 border: '1px solid var(--border-subtle)',
+                borderTop: '4px solid var(--accent-violet)',
                 boxShadow: 'var(--shadow-md)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 textAlign: 'center',
-                minHeight: '220px',
-                justifyContent: 'center'
+                height: 'auto'
               }}>
                 <Quote size={40} style={{ color: 'rgba(var(--secondary-rgb), 0.15)', marginBottom: '16px' }} />
                 <p style={{

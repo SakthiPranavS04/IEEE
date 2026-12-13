@@ -156,7 +156,7 @@ export const rasData = {
     location: "Robotics and Automation Lab, Mechatronics Dept, Kongu Engineering College, Perundurai, Erode - 638060",
     socials: {
       linkedin: "https://linkedin.com",
-      instagram: "https://instagram.com",
+      instagram: "https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp",
       facebook: "https://facebook.com",
       website: "https://ieee-ras.org"
     }

@@ -4,15 +4,18 @@ import API from '../services/api';
 import { isEventCompleted as checkEventCompleted, isValidDatabaseEvent, getEventSociety, parseDateSafe } from '../utils/dbHelpers';
 import { Calendar, MapPin, Clock, ExternalLink, CheckCircle2, Sparkles, Quote, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
 
-const PageHeader = ({ title, subtitle }) => (
+const PageHeader = ({ title, subtitle, isUpcoming = true }) => (
   <div style={{
-    background: 'linear-gradient(135deg, #0a385b 0%, #0369a1 50%, #0f172a 100%)',
+    background: isUpcoming
+      ? 'linear-gradient(135deg, #0284c7 0%, #10b981 100%)'
+      : 'linear-gradient(135deg, #4338ca 0%, #d97706 100%)',
     color: '#ffffff',
     padding: '75px 0',
     textAlign: 'center',
     marginBottom: '40px',
     position: 'relative',
-    overflow: 'hidden'
+    overflow: 'hidden',
+    transition: 'background 0.4s ease'
   }}>
     {/* Decorative top colored line */}
     <div style={{
@@ -259,7 +262,8 @@ const Events = () => {
   return (
     <div className="animate-fade-in" style={{ backgroundColor: 'var(--bg-light)', paddingBottom: '90px', minHeight: '60vh' }}>
       <PageHeader
-        title={isUpcoming ? "Upcoming Events" : "Past Events"}
+        isUpcoming={isUpcoming}
+        title={isUpcoming ? "Upcoming Events" : "Past Events Archive"}
         subtitle={
           isUpcoming
             ? "Register and participate in our upcoming programs"
@@ -272,9 +276,9 @@ const Events = () => {
         {/* Toggle Tabs & Explore Societies Button */}
         <div style={{ display: 'flex', gap: '12px', marginBottom: '28px', justifyContent: 'center', flexWrap: 'wrap', alignItems: 'center' }}>
           {[
-            { to: '/events/upcoming', label: 'Upcoming Events', active: isUpcoming },
-            { to: '/events/past',     label: 'Past Events',     active: !isUpcoming },
-          ].map(({ to, label, active }) => (
+            { to: '/events/upcoming', label: 'Upcoming Events', active: isUpcoming, activeBg: 'linear-gradient(135deg, #0284c7 0%, #10b981 100%)', shadow: '0 4px 15px rgba(2, 132, 199, 0.35)' },
+            { to: '/events/past',     label: 'Past Events',     active: !isUpcoming, activeBg: 'linear-gradient(135deg, #4338ca 0%, #d97706 100%)', shadow: '0 4px 15px rgba(67, 56, 202, 0.35)' },
+          ].map(({ to, label, active, activeBg, shadow }) => (
             <Link
               key={to}
               to={to}
@@ -288,38 +292,16 @@ const Events = () => {
                 cursor: 'pointer',
                 letterSpacing: '0.3px',
                 transition: 'all 0.25s ease',
-                background: active ? 'var(--gradient-colorful)' : '#ffffff',
+                background: active ? activeBg : '#ffffff',
                 color: active ? '#ffffff' : '#64748b',
                 boxShadow: active
-                  ? '0 4px 15px rgba(var(--secondary-rgb), 0.35)'
+                  ? shadow
                   : '0 2px 6px rgba(0, 0, 0, 0.06)',
               }}
             >
               {label}
             </Link>
           ))}
-          <Link
-            to="/execomm/ap-s"
-            style={{
-              padding: '10px 24px',
-              fontSize: '14px',
-              fontWeight: '700',
-              borderRadius: '30px',
-              textDecoration: 'none',
-              cursor: 'pointer',
-              letterSpacing: '0.3px',
-              transition: 'all 0.25s ease',
-              background: '#ffffff',
-              color: '#0284c7',
-              border: '1.5px solid #0284c7',
-              boxShadow: '0 2px 8px rgba(2, 132, 199, 0.15)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px'
-            }}
-          >
-            Explore Societies ↗
-          </Link>
         </div>
 
 
@@ -451,10 +433,10 @@ const Events = () => {
                   )}
                   {/* Card Top Accent Bar */}
                   <div style={{
-                    height: '4px',
+                    height: '5px',
                     background: isPast
-                      ? 'linear-gradient(90deg, #cbd5e1 0%, #94a3b8 100%)'
-                      : 'var(--gradient-colorful)'
+                      ? 'linear-gradient(90deg, #4338ca 0%, #d97706 100%)'
+                      : 'linear-gradient(90deg, #0284c7 0%, #10b981 100%)'
                   }} />
 
                   {eventImage && (
@@ -666,19 +648,19 @@ const Events = () => {
 
           <div style={{ position: 'relative', maxWidth: '800px', margin: '0 auto', padding: '0 40px' }}>
             {highlightItems.length > 0 ? (
-              <div className="card" style={{
+              <div className="card ieee-card-animated" style={{
                 position: 'relative',
-                padding: '40px',
+                padding: '28px 32px',
                 borderRadius: '16px',
                 backgroundColor: '#ffffff',
                 border: '1px solid var(--border-subtle)',
+                borderTop: '4px solid var(--accent-blue)',
                 boxShadow: 'var(--shadow-md)',
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 textAlign: 'center',
-                minHeight: '200px',
-                justifyContent: 'center'
+                height: 'auto'
               }}>
                 <Quote size={40} style={{ color: 'rgba(var(--secondary-rgb), 0.15)', marginBottom: '16px' }} />
                 <p style={{

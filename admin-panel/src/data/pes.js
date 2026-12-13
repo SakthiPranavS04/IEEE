@@ -156,7 +156,7 @@ export const pesData = {
     location: "Electrical Machines Lab, Dept of EEE, Kongu Engineering College, Perundurai, Erode - 638060",
     socials: {
       linkedin: "https://linkedin.com",
-      instagram: "https://instagram.com",
+      instagram: "https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp",
       facebook: "https://facebook.com",
       website: "https://ieee-pes.org"
     }

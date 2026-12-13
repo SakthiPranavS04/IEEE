@@ -39,7 +39,7 @@ const resolveAsset = (path) => {
 // ─── Page Header ──────────────────────────────────────────────────────────────
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #1e1b4b 0%, #4338ca 52%, #7c3aed 100%)',
     color: '#ffffff',
     padding: '70px 0',
     textAlign: 'center',
@@ -845,52 +845,16 @@ const Execomm = () => {
           justifyContent: 'center',
           alignItems: 'center',
         }}>
-          <div style={{
-            display: 'inline-flex',
-            backgroundColor: 'rgba(var(--secondary-rgb), 0.05)',
-            border: '1px solid rgba(var(--secondary-rgb), 0.15)',
-            borderRadius: '30px',
-            padding: '6px',
-            boxShadow: 'var(--shadow-sm)',
-            backdropFilter: 'blur(10px)',
-          }}>
+          <div className="ieee-pill-toggle">
             <button
               onClick={() => handleTabChange('faculties')}
-              className={`execomm-tab-button ${activeTab === 'faculties' ? 'active' : ''}`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '10px 24px',
-                borderRadius: '24px',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '14px',
-                fontWeight: '700',
-                outline: 'none',
-                backgroundColor: 'transparent',
-                color: 'var(--text-muted)',
-              }}
+              className={`ieee-pill-btn ${activeTab === 'faculties' ? 'active' : ''}`}
             >
               <Award size={16} /> Faculty Coordinators
             </button>
             <button
               onClick={() => handleTabChange('students')}
-              className={`execomm-tab-button ${activeTab === 'students' ? 'active' : ''}`}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '8px',
-                padding: '10px 24px',
-                borderRadius: '24px',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '14px',
-                fontWeight: '700',
-                outline: 'none',
-                backgroundColor: 'transparent',
-                color: 'var(--text-muted)',
-              }}
+              className={`ieee-pill-btn ${activeTab === 'students' ? 'active' : ''}`}
             >
               <Shield size={16} /> Student Office Bearers
             </button>
@@ -939,8 +903,10 @@ const Execomm = () => {
                   No faculty advisor profiles are currently available in the database.
                 </div>
               ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '48px' }}>
-                {sortedSocieties.map((soc) => {
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '36px' }}>
+                {sortedSocieties.map((soc, socIdx) => {
+                  const accentPalette = ['#0284c7', '#7c3aed', '#db2777', '#10b981', '#0891b2', '#0f4c5c'];
+                  const accent = accentPalette[socIdx % accentPalette.length];
                   const fac1Level = getHierarchyLevel(soc.faculty1?.position);
                   const fac2Level = getHierarchyLevel(soc.faculty2?.position);
                   
@@ -950,26 +916,31 @@ const Execomm = () => {
                     : [soc.faculty2, soc.faculty1];
 
                   return (
-                    <div key={soc.id} style={{
+                    <div key={soc.id} className="ieee-card-animated animate-fade-in" style={{
                       border: '1px solid #e2e8f0',
+                      borderTop: `4px solid ${accent}`,
                       borderRadius: '16px',
-                      padding: '32px',
+                      padding: '28px',
                       backgroundColor: '#ffffff',
-                      boxShadow: '0 4px 20px rgba(0,0,0,0.03)'
+                      boxShadow: '0 8px 24px rgba(15, 23, 42, 0.04)'
                     }}>
                       <h3 style={{
                         fontSize: '20px',
                         color: 'var(--primary)',
                         fontWeight: '800',
-                        marginBottom: '24px',
+                        marginBottom: '20px',
                         textAlign: 'left',
-                        borderBottom: '2px solid var(--border-subtle)',
+                        borderBottom: '1px solid #e2e8f0',
                         paddingBottom: '12px',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '10px'
                       }}>
-                        <span style={{ fontSize: '24px' }}>🏫</span> {soc.name}
+                        <span style={{
+                          width: '10px', height: '10px', borderRadius: '50%', backgroundColor: accent, display: 'inline-block',
+                          boxShadow: `0 0 0 4px ${accent}22`
+                        }} />
+                        {soc.name}
                       </h3>
                       
                       <div style={{

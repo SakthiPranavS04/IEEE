@@ -121,7 +121,7 @@ export const societiesData = {
       location: "Microwave and Fiber Optics Lab, Dept of ECE, Kongu Engineering College, Perundurai, Erode - 638060",
       socials: {
         linkedin: "https://linkedin.com",
-        instagram: "https://instagram.com",
+        instagram: "https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp",
         facebook: "https://facebook.com",
         ieee: "https://ieee.org"
       }
@@ -281,7 +281,7 @@ export const societiesData = {
       location: "Systems Lab, Dept of CSE, Kongu Engineering College, Perundurai, Erode - 638060",
       socials: {
         linkedin: "https://linkedin.com",
-        instagram: "https://instagram.com",
+        instagram: "https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp",
         facebook: "https://facebook.com",
         ieee: "https://computer.org"
       }
@@ -447,7 +447,7 @@ export const societiesData = {
       location: "WIE Cabin, IT Dept, Kongu Engineering College, Perundurai, Erode - 638060",
       socials: {
         linkedin: "https://linkedin.com",
-        instagram: "https://instagram.com",
+        instagram: "https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp",
         facebook: "https://facebook.com",
         ieee: "https://wie.ieee.org"
       }
@@ -607,7 +607,7 @@ export const societiesData = {
       location: "Robotics and Automation Lab, Mechatronics Dept, Kongu Engineering College, Perundurai, Erode - 638060",
       socials: {
         linkedin: "https://linkedin.com",
-        instagram: "https://instagram.com",
+        instagram: "https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp",
         facebook: "https://facebook.com",
         ieee: "https://ieee-ras.org"
       }
@@ -767,7 +767,7 @@ export const societiesData = {
       location: "Electrical Machines Lab, Dept of EEE, Kongu Engineering College, Perundurai, Erode - 638060",
       socials: {
         linkedin: "https://linkedin.com",
-        instagram: "https://instagram.com",
+        instagram: "https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp",
         facebook: "https://facebook.com",
         ieee: "https://ieee-pes.org"
       }
@@ -927,7 +927,7 @@ export const societiesData = {
       location: "Microwave and Fiber Optics Lab, Dept of ECE, Kongu Engineering College, Perundurai, Erode - 638060",
       socials: {
         linkedin: "https://linkedin.com",
-        instagram: "https://instagram.com",
+        instagram: "https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp",
         facebook: "https://facebook.com",
         ieee: "https://comsoc.org"
       }

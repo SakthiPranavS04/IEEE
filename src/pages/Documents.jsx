@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import API from '../services/api';
 import { FileText, FileVideo, FileCode, FileArchive, Search, Download, Eye, X, Sparkles, Filter, ChevronRight, Image as ImageIcon, Lock } from 'lucide-react';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #0284c7 100%)',
     color: '#ffffff',
     padding: '70px 0',
     textAlign: 'center',
@@ -75,17 +76,62 @@ const Documents = () => {
   const [pinError, setPinError] = useState('');
   const [targetDoc, setTargetDoc] = useState(null);
   const [targetAction, setTargetAction] = useState('');
+  const [globalPinEnabled, setGlobalPinEnabled] = useState(true);
+  const [globalAccessPin, setGlobalAccessPin] = useState('1234');
 
   useEffect(() => {
-    // Load documents from localStorage
-    const stored = localStorage.getItem('ieee_documents');
-    if (stored) {
-      // Filter out hidden/invisible documents
-      const parsed = JSON.parse(stored).filter(d => d.isVisible !== false);
-      setDocuments(parsed);
-    } else {
-      setDocuments([]);
-    }
+    const fetchDocuments = async () => {
+      try {
+        const response = await fetch(`${API}/settings`);
+        if (response.ok) {
+          const settings = await response.json();
+          const getVal = (key) => {
+            const s = settings.find(s => s.key === key);
+            return s ? s.value : null;
+          };
+
+          const isPinEnabled = getVal('ieee_pin_enabled');
+          if (isPinEnabled !== null) setGlobalPinEnabled(isPinEnabled !== 'false');
+
+          const accessPin = getVal('ieee_access_pin');
+          if (accessPin) setGlobalAccessPin(accessPin);
+
+          const docsData = getVal('ieee_documents');
+          let parsedDocs = [];
+          if (docsData) {
+            try { parsedDocs = typeof docsData === 'string' ? JSON.parse(docsData) : docsData; } catch(e) {}
+          }
+
+          const mappedDocs = parsedDocs
+            .filter(d => d.isVisible !== false)
+            .map(d => ({
+              id: d.id || d._id,
+              name: d.name || d.title,
+              title: d.title,
+              category: d.category,
+              mimeType: d.mimeType || (d.fileUrl?.endsWith('pdf') ? 'application/pdf' : 
+                        d.fileUrl?.match(/\.(jpeg|jpg|gif|png)$/) ? 'image/jpeg' : 
+                        'application/octet-stream'),
+              fileUrl: d.fileUrl,
+              size: d.size,
+              description: d.description,
+              is_confidential: d.is_confidential || false,
+              isVisible: d.isVisible !== false,
+              isFeatured: d.isFeatured,
+              featuredOrder: d.featuredOrder,
+              date: d.uploadDate || d.createdAt || d.date
+            }));
+          setDocuments(mappedDocs);
+        } else {
+          setDocuments([]);
+        }
+      } catch (err) {
+        console.error('Failed to fetch documents', err);
+        setDocuments([]);
+      }
+    };
+    
+    fetchDocuments();
     
     // Simulate loading animation for rich UX
     const timer = setTimeout(() => {
@@ -132,6 +178,9 @@ const Documents = () => {
   };
 
   const getDownloadUrl = (doc) => {
+    if (doc.fileUrl) {
+      return doc.fileUrl; // Use fileUrl directly if present from backend
+    }
     if (isWordDocument(doc.mimeType)) {
       return `https://docs.google.com/document/d/${doc.id}/export?format=docx`;
     }
@@ -147,8 +196,7 @@ const Documents = () => {
   };
 
   const handleAction = (doc, action) => {
-    const isPinEnabled = localStorage.getItem('ieee_pin_enabled') !== 'false';
-    if (isPinEnabled && doc.is_confidential && sessionStorage.getItem(`ieee_unlocked_doc_${doc.id}`) !== 'true') {
+    if (globalPinEnabled && doc.is_confidential && sessionStorage.getItem(`ieee_unlocked_doc_${doc.id}`) !== 'true') {
       setTargetDoc(doc);
       setTargetAction(action);
       setPinInput('');
@@ -168,8 +216,7 @@ const Documents = () => {
   };
 
   const handlePinSubmit = () => {
-    const correctPin = localStorage.getItem('ieee_access_pin') || '1234';
-    if (pinInput === correctPin) {
+    if (pinInput === globalAccessPin) {
       sessionStorage.setItem(`ieee_unlocked_doc_${targetDoc.id}`, 'true');
       setShowPinModal(false);
       executeAction(targetDoc, targetAction);
@@ -181,8 +228,7 @@ const Documents = () => {
   // Filtering Logic
   const filteredDocuments = documents.filter(doc => {
     const isMatchedActive = doc.isVisible !== false;
-    const isPinEnabled = localStorage.getItem('ieee_pin_enabled') !== 'false';
-    const isDocLocked = doc.is_confidential && isPinEnabled && sessionStorage.getItem(`ieee_unlocked_doc_${doc.id}`) !== 'true';
+    const isDocLocked = doc.is_confidential && globalPinEnabled && sessionStorage.getItem(`ieee_unlocked_doc_${doc.id}`) !== 'true';
     
     const query = searchQuery.toLowerCase().trim();
     

@@ -79,7 +79,7 @@ const Committees = () => {
     btnText: "Apply for Committee Role",
     btnLink: "https://forms.gle/mockvolunteer",
     btnMailText: "Inquire via Email",
-    btnMailLink: "mailto:ieee@kongu.edu"
+    btnMailLink: "mailto:ieeekec24@gmail.com"
   };
 
   const [philosophy, setPhilosophy] = useState(defaultPhilosophy);

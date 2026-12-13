@@ -104,8 +104,8 @@ const Contact = () => {
                   <Mail size={22} style={{ color: 'var(--secondary)', flexShrink: 0 }} />
                   <div>
                     <h4 style={{ fontSize: '14px', color: 'var(--primary)', marginBottom: '4px' }}>Email Inquiries</h4>
-                    <a href="mailto:ieee@kongu.edu" style={{ fontSize: '14px', color: 'var(--text-muted)', textDecoration: 'none' }}>
-                      ieee@kongu.edu
+                    <a href="mailto:ieeekec24@gmail.com" style={{ fontSize: '14px', color: 'var(--text-muted)', textDecoration: 'none' }}>
+                      ieeekec24@gmail.com
                     </a>
                   </div>
                 </li>

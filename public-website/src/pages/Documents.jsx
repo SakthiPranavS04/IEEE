@@ -5,7 +5,7 @@ import { FileText, FileVideo, FileCode, FileArchive, Search, Download, Eye, X, S
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #0f172a 0%, #1d4ed8 55%, #0284c7 100%)',
     color: '#ffffff',
     padding: '70px 0',
     textAlign: 'center',

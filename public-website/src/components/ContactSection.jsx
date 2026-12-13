@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mail, Phone, MapPin, Send } from 'lucide-react';
 import API from '../services/api';
+import AutoResizeTextarea from './AutoResizeTextarea';
 
 const ContactSection = ({ contact }) => {
   const [formName, setFormName] = useState('');
@@ -119,9 +120,9 @@ const ContactSection = ({ contact }) => {
                 value={formEmail}
                 onChange={(e) => setFormEmail(e.target.value)}
               />
-              <textarea 
-                placeholder="How can we help you? Write your question here..." 
-                rows="5"
+              <AutoResizeTextarea
+                placeholder="How can we help you? Write your question here..."
+                minRows={2}
                 required
                 value={formMsg}
                 onChange={(e) => setFormMsg(e.target.value)}

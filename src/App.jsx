@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import Chatbot from './components/Chatbot';
+import AnimatedPageBackground from './components/AnimatedPageBackground';
 import { ChevronUp } from 'lucide-react';
 
 // Pages
@@ -100,13 +101,20 @@ function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const showInnerBg = location.pathname !== '/' && !location.pathname.startsWith('/admin');
+
   return (
-    <div className="app-container">
+    <div className="app-container" style={{ position: 'relative' }}>
+      {showInnerBg && <AnimatedPageBackground />}
+
       {/* Sticky Header with dropdown navigation */}
       <Navbar />
 
       {/* Main Website Route Contents */}
-      <main style={{ flexGrow: 1 }}>
+      <main
+        className={showInnerBg ? 'has-animated-bg' : ''}
+        style={{ flexGrow: 1, position: 'relative', zIndex: 1 }}
+      >
         <Routes>
           <Route path="/" element={<Home />} />
           

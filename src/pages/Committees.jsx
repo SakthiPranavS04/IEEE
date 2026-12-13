@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import API from '../services/api';
 import { Target, PenTool, Cpu, Share2, Compass } from 'lucide-react';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #064e3b 0%, #059669 52%, #0d9488 100%)',
     color: '#ffffff',
     padding: '70px 0',
     textAlign: 'center',
@@ -76,9 +77,9 @@ const Committees = () => {
     title: "Become an Active Volunteer",
     text: "Want to lead technical events, design state-of-the-art posters, or publish our newsletters? Applications for operational roles are open to all active IEEE student members.",
     btnText: "Apply for Committee Role",
-    btnLink: "https://forms.gle/mockvolunteer",
+    btnLink: "/request/forms",
     btnMailText: "Inquire via Email",
-    btnMailLink: "mailto:ieee@kongu.edu"
+    btnMailLink: "mailto:ieeekec24@gmail.com"
   };
 
   const [philosophy, setPhilosophy] = useState(defaultPhilosophy);
@@ -145,7 +146,12 @@ const Committees = () => {
 
     const storedCta = localStorage.getItem('ieee_committees_cta_v1');
     if (storedCta) {
-      setCta(JSON.parse(storedCta));
+      const parsed = JSON.parse(storedCta);
+      if (parsed && parsed.btnLink === "https://forms.gle/mockvolunteer") {
+        parsed.btnLink = "/request/forms";
+        localStorage.setItem('ieee_committees_cta_v1', JSON.stringify(parsed));
+      }
+      setCta(parsed);
     } else {
       localStorage.setItem('ieee_committees_cta_v1', JSON.stringify(defaultCta));
     }

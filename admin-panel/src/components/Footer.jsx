@@ -1,6 +1,5 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { Mail, Phone, MapPin, ArrowRight } from 'lucide-react';
+import { Mail, Phone, MapPin } from 'lucide-react';
 
 const Footer = () => {
   const currentYear = new Date().getFullYear();
@@ -66,38 +65,6 @@ const Footer = () => {
             </div>
           </div>
 
-          {/* Quick Links Column */}
-          <div>
-            <h4 style={{ color: '#fff', fontSize: '16px', fontWeight: '700', marginBottom: '24px', borderBottom: '2px solid rgba(255, 255, 255, 0.08)', paddingBottom: '10px' }}>
-              Quick Links
-            </h4>
-            <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '12px' }}>
-              {[
-                { name: 'Home', link: '/' },
-                { name: 'Upcoming Events', link: '/events/upcoming' },
-                { name: 'Past Events', link: '/events/past' },
-                { name: 'Achievements', link: '/achievements' },
-                { name: 'IEEE operational Committee', link: '/committee' },
-                { name: 'Executive Committee', link: '/execomm' },
-              ].map((item, idx) => (
-                <li key={idx}>
-                  <Link to={item.link} className="footer-link-hover" style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    fontSize: '14px',
-                    color: '#a6bac5',
-                    textDecoration: 'none',
-                    transition: 'var(--transition-fast)'
-                  }}>
-                    <ArrowRight size={12} style={{ color: 'var(--secondary)' }} />
-                    {item.name}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-
           {/* Contact Us Column */}
           <div>
             <h4 style={{ color: '#fff', fontSize: '16px', fontWeight: '700', marginBottom: '24px', borderBottom: '2px solid rgba(255, 255, 255, 0.08)', paddingBottom: '10px' }}>
@@ -119,7 +86,7 @@ const Footer = () => {
               </li>
               <li style={{ display: 'flex', gap: '12px', alignItems: 'center', fontSize: '14px' }}>
                 <Mail size={18} style={{ color: 'var(--secondary)', flexShrink: 0 }} />
-                <a href="mailto:ieee@kongu.edu" style={{ color: '#a6bac5', textDecoration: 'none' }}>ieee@kongu.edu</a>
+                <a href="mailto:ieeekec24@gmail.com" style={{ color: '#a6bac5', textDecoration: 'none' }}>ieeekec24@gmail.com</a>
               </li>
             </ul>
           </div>

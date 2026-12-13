@@ -21,7 +21,7 @@ import { resolveGallerySociety } from '../utils/dbHelpers';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #0c4a6e 0%, #0284c7 50%, #9333ea 100%)',
     color: '#ffffff',
     padding: '70px 0',
     textAlign: 'center',

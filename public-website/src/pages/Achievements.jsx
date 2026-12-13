@@ -4,7 +4,7 @@ import API from '../services/api';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
-    background: 'var(--gradient-primary)',
+    background: 'linear-gradient(135deg, #2e1065 0%, #6d28d9 52%, #b45309 100%)',
     color: '#ffffff',
     padding: '70px 0',
     textAlign: 'center',

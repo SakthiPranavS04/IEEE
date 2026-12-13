@@ -438,6 +438,7 @@ const Admin = () => {
   // Predefined defaults
   const defaultAdmins = [
     { email: 'sakthipranavs.24cse@kongu.edu', password: '123456' },
+    { email: 'ieeekec24@gmail.com', password: 'admin123' },
     { email: 'ieee@kongu.edu', password: 'admin123' }
   ];
 
@@ -1505,10 +1506,10 @@ const Admin = () => {
         },
         socials: {
           linkedin: "https://linkedin.com/company/ieee-kec-sb",
-          instagram: "https://instagram.com/ieee_kec_sb",
+          instagram: "https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp",
           facebook: "https://facebook.com/ieee.kec.sb",
           twitter: "https://twitter.com/ieee_kec_sb",
-          youtube: "https://youtube.com/@ieee_kec_sb"
+          youtube: "https://youtube.com/@ieee.kec"
         }
       };
       setContactPage(defaultContact);
@@ -1602,7 +1603,7 @@ const Admin = () => {
         btnText: "Apply for Committee Role",
         btnLink: "https://forms.gle/mockvolunteer",
         btnMailText: "Inquire via Email",
-        btnMailLink: "mailto:ieee@kongu.edu"
+        btnMailLink: "mailto:ieeekec24@gmail.com"
       };
       setCommitteesCta(defaultCta);
       localStorage.setItem('ieee_committees_cta_v1', JSON.stringify(defaultCta));

@@ -24,7 +24,7 @@ const Chatbot = () => {
     studentCount: 0,
     researchCount: 0,
     stats: { members: '', events: '', awards: '', papers: '' },
-    contact: { email: 'ieee@kongu.edu', phone: '+91 4294 226555' },
+    contact: { email: 'ieeekec24@gmail.com', phone: '+91 4294 226555' },
   });
   const messagesEndRef = useRef(null);
 
@@ -49,7 +49,7 @@ const Chatbot = () => {
           studentCount: 0,
           researchCount: 0,
           stats: { members: '', events: '', awards: '', papers: '' },
-          contact: { email: 'ieee@kongu.edu', phone: '+91 4294 226555' },
+          contact: { email: 'ieeekec24@gmail.com', phone: '+91 4294 226555' },
         };
 
         if (evRes && evRes.ok) {
@@ -212,9 +212,9 @@ ${upcomingLines}
 
 Feel free to get in touch with our team:
 
-• **Email**: [ieee@kongu.edu](mailto:ieee@kongu.edu)
+• **Email**: [ieeekec24@gmail.com](mailto:ieeekec24@gmail.com)
 • **Phone**: +91 4294 226555
-• **Instagram**: [@ieee_kec_sb](https://www.instagram.com/ieee_kec_sb/)
+• **Instagram**: [@ieee.kec](https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp)
 • **LinkedIn**: [KEC IEEE Student Branch](https://www.linkedin.com/company/ieee-kec-sb/)
 • **Campus Address**: IEEE Student Branch Office, Kongu Engineering College Campus, Perundurai, Erode - 638060.`;
     }

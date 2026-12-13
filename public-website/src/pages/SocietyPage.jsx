@@ -4,6 +4,7 @@ import {
   Mail, Phone, MapPin, Award, X, ChevronRight, Compass, Target, Send
 } from 'lucide-react';
 import API from '../services/api';
+import AutoResizeTextarea from '../components/AutoResizeTextarea';
 
 const Linkedin = ({ size = 16, ...props }) => (
   <svg 
@@ -738,9 +739,9 @@ const SocietyPage = () => {
                   value={formEmail}
                   onChange={(e) => setFormEmail(e.target.value)}
                 />
-                <textarea 
-                  placeholder="How can we help you? Write your question here..." 
-                  rows="5"
+                <AutoResizeTextarea
+                  placeholder="How can we help you? Write your question here..."
+                  minRows={2}
                   required
                   value={formMsg}
                   onChange={(e) => setFormMsg(e.target.value)}

@@ -17,16 +17,6 @@ const PageHeader = ({ title, subtitle, isUpcoming = true }) => (
     overflow: 'hidden',
     transition: 'background 0.4s ease'
   }}>
-    {/* Decorative top colored line */}
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: '4px',
-      background: 'var(--gradient-colorful)',
-      zIndex: 2
-    }} />
 
     {/* Floating Animated Geometric Objects */}
     <div style={{

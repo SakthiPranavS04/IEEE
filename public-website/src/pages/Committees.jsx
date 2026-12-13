@@ -12,16 +12,6 @@ const PageHeader = ({ title, subtitle }) => (
     position: 'relative',
     overflow: 'hidden'
   }}>
-    {/* Decorative top colored line */}
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: '4px',
-      background: 'var(--gradient-colorful)',
-      zIndex: 2
-    }} />
     <div style={{
       position: 'absolute',
       top: '-10%',

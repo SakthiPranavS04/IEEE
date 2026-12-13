@@ -246,10 +246,10 @@ const Home = () => {
   const [mission, setMission] = useState("To cultivate a culture of innovation, foster teamwork, and enhance student capability in research and design through seminars, hands-on workshops, student-led projects, and professional networking.");
   const [vision, setVision] = useState("To build a world-class center of technical learning and professional excellence that empowers young minds to create engineering solutions for a sustainable and technologically advanced society.");
   const [tickerNotices, setTickerNotices] = useState([
-    "🌿 IEEE KEC Student Branch membership drive 2026 is now live! Sign up today.",
-    "🏆 KEC Student Branch recognized as one of the most active branches in the Madras Section.",
-    "🚀 Register for 'CodeSprint 2026' - National level Hackathon organized by KEC IEEE Computer Society.",
-    "📢 Guest Lecture on 'AI & Edge Computing' scheduled for June 15, 2026."
+    "IEEE KEC Student Branch membership drive 2026 is now live! Sign up today.",
+    "KEC Student Branch recognized as one of the most active branches in the Madras Section.",
+    "Register for 'CodeSprint 2026' - National level Hackathon organized by KEC IEEE Computer Society.",
+    "Guest Lecture on 'AI & Edge Computing' scheduled for June 15, 2026."
   ]);
 
   const stats = [

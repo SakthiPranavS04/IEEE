@@ -47,16 +47,6 @@ const PageHeader = ({ title, subtitle }) => (
     position: 'relative',
     overflow: 'hidden'
   }}>
-    {/* Decorative top colored line */}
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: '4px',
-      background: 'var(--gradient-colorful)',
-      zIndex: 2
-    }} />
     <div style={{
       position: 'absolute', top: '-10%', right: '-8%',
       width: '320px', height: '320px', borderRadius: '50%',
@@ -1037,7 +1027,7 @@ const Execomm = () => {
                           alignItems: 'center',
                           gap: '10px'
                         }}>
-                          <span style={{ fontSize: '24px' }}>🛡️</span> {HIERARCHY_LEVEL_LABELS[level]}
+                          <Shield size={20} style={{ color: 'var(--secondary)', flexShrink: 0 }} /> {HIERARCHY_LEVEL_LABELS[level]}
                         </h3>
                         
                         <div className="execomm-students-grid" style={{

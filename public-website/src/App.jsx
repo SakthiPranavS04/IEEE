@@ -52,12 +52,12 @@ function App() {
     fetch(`${API}/events`)
       .then(response => {
         if (response.ok) {
-           console.log("✅ SUCCESSFULLY CONNECTED TO BACKEND! Data was retrieved.");
+           console.log("SUCCESSFULLY CONNECTED TO BACKEND! Data was retrieved.");
         } else {
-           console.log("✅ SUCCESSFULLY CONNECTED TO BACKEND! (The server responded, even though this specific route might be protected/empty. Status:", response.status, ")");
+           console.log("SUCCESSFULLY CONNECTED TO BACKEND! Status:", response.status);
         }
       })
-      .catch(error => console.error("❌ FAILED TO CONNECT TO BACKEND! Make sure the backend server is running.", error));
+      .catch(error => console.error("FAILED TO CONNECT TO BACKEND! Make sure the backend server is running.", error));
   }, []);
 
 
@@ -87,15 +87,26 @@ function App() {
         }
       );
 
-      elementsToReveal.forEach((el) => {
-        if (!el.classList.contains('scroll-reveal')) {
-          el.classList.add('scroll-reveal');
-        }
-        observer.observe(el);
+      const observeElements = () => {
+        const elementsToReveal = document.querySelectorAll(selectors);
+        elementsToReveal.forEach((el) => {
+          if (!el.classList.contains('scroll-reveal')) {
+            el.classList.add('scroll-reveal');
+          }
+          observer.observe(el);
+        });
+      };
+
+      observeElements();
+
+      const mutationObserver = new MutationObserver(() => {
+        observeElements();
       });
+      mutationObserver.observe(document.body, { childList: true, subtree: true });
 
       return () => {
-        elementsToReveal.forEach((el) => observer.unobserve(el));
+        mutationObserver.disconnect();
+        observer.disconnect();
       };
     }, 150);
 

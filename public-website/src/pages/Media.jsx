@@ -14,7 +14,8 @@ import {
   Layers,
   ChevronRight,
   Filter,
-  RefreshCw
+  RefreshCw,
+  Users
 } from 'lucide-react';
 import API from '../services/api';
 import { resolveGallerySociety } from '../utils/dbHelpers';
@@ -29,16 +30,6 @@ const PageHeader = ({ title, subtitle }) => (
     position: 'relative',
     overflow: 'hidden'
   }}>
-    {/* Decorative top colored line */}
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: '4px',
-      background: 'var(--gradient-colorful)',
-      zIndex: 2
-    }} />
     <div style={{
       position: 'absolute', top: '-10%', right: '-8%',
       width: '320px', height: '320px', borderRadius: '50%',
@@ -1293,7 +1284,9 @@ const Media = () => {
                       }}>
                         {paper.category}
                       </span>
-                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '0' }}>📅 {paper.year}</p>
+                      <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '0', display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                        <Calendar size={12} style={{ color: 'var(--secondary)' }} /> {paper.year}
+                      </p>
                     </div>
                   </div>
 
@@ -1311,9 +1304,12 @@ const Media = () => {
                     fontSize: '13px',
                     color: '#64748b',
                     fontWeight: '600',
-                    marginBottom: '12px'
+                    marginBottom: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
                   }}>
-                    👥 {paper.authors}
+                    <Users size={14} style={{ color: 'var(--secondary)', flexShrink: 0 }} /> {paper.authors}
                   </p>
 
                   <p style={{

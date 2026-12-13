@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Mail, X } from 'lucide-react';
+import { Mail, X, Rocket } from 'lucide-react';
 import Breadcrumb from './Breadcrumb';
 import '../pages/SocietyPage.css';
 import HeroSection from './HeroSection';
@@ -257,7 +257,14 @@ const SocietyPageLayout = ({ data }) => {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '24px' }}>
               {data.signatureEvents.map((evt, idx) => (
                 <div key={idx} className="card scroll-reveal fade-up" style={{ padding: '28px', backgroundColor: '#ffffff', borderTop: '3px solid var(--society-secondary)', display: 'flex', flexDirection: 'column', gap: '10px', transition: 'all 0.3s ease' }}>
-                  <span style={{ fontSize: '24px', alignSelf: 'flex-start', margin: 0 }}>{evt.icon || '🚀'}</span>
+                  <div style={{
+                    width: '42px', height: '42px', borderRadius: '10px',
+                    backgroundColor: 'rgba(var(--secondary-rgb), 0.1)',
+                    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+                    color: 'var(--society-secondary, var(--secondary))'
+                  }}>
+                    <Rocket size={20} />
+                  </div>
                   <h3 style={{ fontSize: '17px', fontWeight: '800', color: '#0f172a', margin: 0 }}>{evt.title}</h3>
                   <p style={{ color: '#475569', fontSize: '13.5px', lineHeight: '1.6', margin: 0 }}>{evt.description}</p>
                 </div>

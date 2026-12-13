@@ -14,15 +14,6 @@ const PageHeader = ({ title, subtitle }) => (
     overflow: 'hidden'
   }}>
     <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: '4px',
-      background: 'var(--gradient-colorful)',
-      zIndex: 2
-    }} />
-    <div style={{
       position: 'absolute', top: '-10%', right: '-8%',
       width: '320px', height: '320px', borderRadius: '50%',
       background: 'radial-gradient(circle, rgba(var(--secondary-rgb), 0.12) 0%, transparent 70%)', pointerEvents: 'none'

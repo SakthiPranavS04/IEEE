@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { Award, Trophy, Star, Sparkles, ArrowRight, Calendar, X, RefreshCw, ExternalLink } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Award, Trophy, Star, Sparkles, ArrowRight, Calendar, X, RefreshCw, ExternalLink, Newspaper } from 'lucide-react';
 import API from '../services/api';
 
 const PageHeader = ({ title, subtitle }) => (
@@ -12,16 +13,6 @@ const PageHeader = ({ title, subtitle }) => (
     position: 'relative',
     overflow: 'hidden'
   }}>
-    {/* Decorative top colored line */}
-    <div style={{
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: '4px',
-      background: 'var(--gradient-colorful)',
-      zIndex: 2
-    }} />
     <div style={{
       position: 'absolute',
       top: '-10%',
@@ -131,12 +122,26 @@ const Achievements = () => {
         if (stories) {
           try {
             const parsedStories = typeof stories === 'string' ? JSON.parse(stories) : stories;
-            if (Array.isArray(parsedStories)) setSuccessStories(parsedStories);
+            if (Array.isArray(parsedStories) && parsedStories.length > 0) {
+              setSuccessStories(parsedStories);
+              localStorage.setItem('ieee_success_stories_v1', JSON.stringify(parsedStories));
+            }
           } catch {}
         }
       } else if (!achRes.ok) {
         throw new Error('Failed to load achievement records from the database.');
       }
+
+      // Fallback to cached localStorage stories if DB returned empty or offline
+      setSuccessStories(prev => {
+        if (prev.length > 0) return prev;
+        try {
+          const cached = JSON.parse(localStorage.getItem('ieee_success_stories_v1') || '[]');
+          return Array.isArray(cached) ? cached : [];
+        } catch {
+          return [];
+        }
+      });
 
       setAchievements(loadedAch);
       if (loadedAch.length > 0) {
@@ -395,7 +400,7 @@ const Achievements = () => {
           {successStories.length > 0 ? (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '30px' }}>
             {successStories.map((item, idx) => (
-              <div key={idx} className="card scroll-reveal fade-up" style={{ padding: '32px', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: '4px solid var(--secondary)', boxShadow: 'var(--shadow-sm)' }}>
+              <div key={idx} className="card ieee-card-animated animate-fade-in" style={{ padding: '32px', backgroundColor: '#ffffff', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', borderTop: '4px solid var(--secondary)', boxShadow: 'var(--shadow-sm)' }}>
                 <div>
                   <span style={{ fontSize: '11px', fontWeight: '800', color: 'var(--secondary)', textTransform: 'uppercase', letterSpacing: '0.8px', display: 'block', marginBottom: '8px' }}>
                     {item.category}
@@ -408,8 +413,9 @@ const Achievements = () => {
                   </p>
                 </div>
                 {item.media && (
-                  <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '16px', fontSize: '12px', color: '#64748b', fontWeight: '600' }}>
-                    📰 {item.media}
+                  <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '16px', fontSize: '12px', color: '#64748b', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <Newspaper size={14} style={{ color: 'var(--secondary)', flexShrink: 0 }} />
+                    <span>{item.media}</span>
                   </div>
                 )}
               </div>
@@ -424,23 +430,23 @@ const Achievements = () => {
 
       </div>
 
-      {/* Achievement Details Modal */}
-      {isModalOpen && modalAch && (
+      {/* Achievement Details Modal rendered at document.body so fixed positioning always centers in viewport */}
+      {isModalOpen && modalAch && createPortal(
         <div style={{
           position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
+          inset: 0,
           backgroundColor: 'rgba(15, 23, 42, 0.65)',
           backdropFilter: 'blur(4px)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          zIndex: 9999,
+          zIndex: 99999,
           padding: '20px',
           animation: 'fadeIn 0.2s ease-out'
         }}
+        role="dialog"
+        aria-modal="true"
+        aria-label={modalAch.title}
         onClick={() => setIsModalOpen(false)}
         >
           <div style={{
@@ -521,9 +527,22 @@ const Achievements = () => {
               <p style={{ color: 'var(--text-muted)', fontSize: '14.5px', lineHeight: '1.7', margin: 0 }}>
                 {modalAch.desc}
               </p>
+              {modalAch.evidenceUrl && (
+                <div style={{ marginTop: '18px' }}>
+                  <a
+                    href={modalAch.evidenceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#0284c7', fontWeight: 700, fontSize: '13.5px', textDecoration: 'none' }}
+                  >
+                    {modalAch.evidenceLabel || 'View Reference'} <ExternalLink size={14} />
+                  </a>
+                </div>
+              )}
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Embedded Animations and Keyframes */}

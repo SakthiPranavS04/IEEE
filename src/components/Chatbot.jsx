@@ -8,7 +8,7 @@ const Chatbot = () => {
   const initialBotMessage = {
     id: 1,
     sender: 'bot',
-    text: "Hello! 👋 I am your **KEC IEEE SB Assistant**.\n\nI can help you with membership registration, exploring our 6 societies, executive committee details, upcoming events, or research opportunities. What would you like to know?",
+    text: "Hello! I am your **KEC IEEE SB Assistant**.\n\nI can help you with membership registration, exploring our 6 societies, executive committee details, upcoming events, or research opportunities. What would you like to know?",
     time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
   };
 
@@ -100,13 +100,13 @@ const Chatbot = () => {
   }, []);
 
   const quickReplies = [
-    { text: '🚀 How to Join?', query: 'how to join' },
-    { text: '🏛️ 6 Societies', query: 'societies' },
-    { text: '👥 Execomm Team', query: 'execomm' },
-    { text: '📅 Upcoming Events', query: 'events' },
-    { text: '🔬 KEC SRC Research', query: 'research' },
-    { text: '💳 Membership Fee & UPI', query: 'membership fee' },
-    { text: '📞 Contact Details', query: 'contact' }
+    { text: 'How to Join', query: 'how to join' },
+    { text: '6 Societies', query: 'societies' },
+    { text: 'Execomm Team', query: 'execomm' },
+    { text: 'Upcoming Events', query: 'events' },
+    { text: 'KEC SRC Research', query: 'research' },
+    { text: 'Membership Fee & UPI', query: 'membership fee' },
+    { text: 'Contact Details', query: 'contact' }
   ];
 
   const clearChat = () => {
@@ -118,7 +118,7 @@ const Chatbot = () => {
 
     // 1. How to join / Membership
     if (q.includes('join') || q.includes('register') || q.includes('membership') || q.includes('admission') || q.includes('enroll') || q.includes('fee') || q.includes('payment') || q.includes('upi')) {
-      return `### 🌟 Joining KEC IEEE SB (Branch Code: 30041)
+      return `### Joining KEC IEEE SB (Branch Code: 30041)
 
 Joining IEEE opens doors to global innovation and leadership!
 
@@ -137,7 +137,7 @@ Joining IEEE opens doors to global innovation and leadership!
 
     // 2. Societies
     if (q.includes('societ') || q.includes('chapter') || q.includes('aps') || q.includes('antennas') || q.includes('computer society') || q.includes('wie') || q.includes('ras') || q.includes('robotics') || q.includes('pes') || q.includes('power') || q.includes('comsoc') || q.includes('communication')) {
-      return `### 🏛️ KEC IEEE SB Technical Societies
+      return `### KEC IEEE SB Technical Societies
 
 We host 6 active specialized societies:
 
@@ -148,7 +148,7 @@ We host 6 active specialized societies:
 5. **IEEE Power & Energy Society (PES)**: Smart grid architecture, solar tracking, and sustainable electric power.
 6. **IEEE Communications Society (ComSoc)**: 5G/6G wireless networks, satellite links, and optical comms.
 
-💡 *Visit the **Societies** tab in the navigation bar to read full society charters and projects!*`;
+*Visit the **Societies** tab in the navigation bar to read full society charters and projects.*`;
     }
 
     // 3. Execomm / Leadership / Office Bearers
@@ -156,11 +156,11 @@ We host 6 active specialized societies:
       const rosterSummary = liveData.teamCount > 0
         ? `\n\n**Verified Database Roster:** ${liveData.facultyCount} Faculty Advisors and ${liveData.studentCount} Student Office Bearers currently active.`
         : '';
-      return `### 👥 Executive Committee (Execomm) Structure
+      return `### Executive Committee (Execomm) Structure
 
 Our executive committee brings together Faculty Advisors and Student Office Bearers across the Student Branch and its 6 societies:${rosterSummary}
 
-👉 *Visit the **Execomm** page (/execomm/faculties or /execomm/students) to view verified profiles and contact details.*`;
+*Visit the **Execomm** page (/execomm/faculties or /execomm/students) to view verified profiles and contact details.*`;
     }
 
     // 4. Events / Hackathons / Workshops / Announcements
@@ -173,14 +173,14 @@ Our executive committee brings together Faculty Advisors and Student Office Bear
       const annLines = liveData.announcements.length > 0
         ? `\n\n**Latest Announcements:**\n${liveData.announcements.slice(0, 2).map((a) => `• ${a.title}`).join('\n')}`
         : '';
-      return `### 📅 Events & Announcements
+      return `### Events & Announcements
 
 **Upcoming Events:**
 ${upcomingLines}
 
 **Past Events Recorded:** ${past.length} verified records on the Events archive.${annLines}
 
-🔗 *Visit **/events/upcoming** or **/events/past** for full details and registration links.*`;
+*Visit **/events/upcoming** or **/events/past** for full details and registration links.*`;
     }
 
     // 5. Research Cell (KEC SRC) / Papers
@@ -188,7 +188,7 @@ ${upcomingLines}
       const countText = liveData.researchCount > 0
         ? `${liveData.researchCount} research paper(s) currently published in the portal database.`
         : 'Browse society research abstracts and newsletters in the Media Center.';
-      return `### 🔬 Research & Technical Publications
+      return `### Research & Technical Publications
 
 • **Portal Records:** ${countText}
 • **Explore More:** Visit **/media** (Research Papers tab) or **/about/kec-src** to learn about student research activities.`;
@@ -199,7 +199,7 @@ ${upcomingLines}
       const statsLine = liveData.stats.members || liveData.stats.events
         ? `\n• **Branch Metrics (DB):** ${liveData.stats.members || '—'} members, ${liveData.stats.events || '—'} events, ${liveData.stats.awards || '—'} awards`
         : '';
-      return `### 🏫 KEC IEEE SB & College Information
+      return `### KEC IEEE SB & College Information
 
 • **Student Branch Code**: **30041**
 • **Section**: IEEE Madras Section (Region 10)
@@ -208,7 +208,7 @@ ${upcomingLines}
 
     // 7. Contact Details
     if (q.includes('contact') || q.includes('email') || q.includes('phone') || q.includes('address') || q.includes('location') || q.includes('reach') || q.includes('help') || q.includes('insta')) {
-      return `### 📞 Contact & Social Connect
+      return `### Contact & Social Connect
 
 Feel free to get in touch with our team:
 
@@ -221,13 +221,13 @@ Feel free to get in touch with our team:
 
     // 8. Greetings
     if (q.includes('hello') || q.includes('hi') || q.includes('hey') || q.includes('vanakkam') || q.includes('good morning') || q.includes('good evening')) {
-      return `Hello! 😊 Welcome to KEC IEEE Student Branch.
+      return `Hello! Welcome to KEC IEEE Student Branch.
 
 How can I assist you today? You can ask about **joining membership**, **our 6 societies**, **executive committee**, **upcoming events**, or **research cell**.`;
     }
 
     // Fallback default response
-    return `### 🤖 I'm here to help!
+    return `### I'm here to help!
 
 I couldn't find a direct match for your question. Here are common topics I know all about:
 

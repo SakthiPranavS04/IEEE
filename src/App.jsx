@@ -70,15 +70,26 @@ function App() {
         }
       );
 
-      elementsToReveal.forEach((el) => {
-        if (!el.classList.contains('scroll-reveal')) {
-          el.classList.add('scroll-reveal');
-        }
-        observer.observe(el);
+      const observeElements = () => {
+        const currentEls = document.querySelectorAll(selectors);
+        currentEls.forEach((el) => {
+          if (!el.classList.contains('scroll-reveal')) {
+            el.classList.add('scroll-reveal');
+          }
+          observer.observe(el);
+        });
+      };
+
+      observeElements();
+
+      const mutationObserver = new MutationObserver(() => {
+        observeElements();
       });
+      mutationObserver.observe(document.body, { childList: true, subtree: true });
 
       return () => {
-        elementsToReveal.forEach((el) => observer.unobserve(el));
+        mutationObserver.disconnect();
+        observer.disconnect();
       };
     }, 150);
 

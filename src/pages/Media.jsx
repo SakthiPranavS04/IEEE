@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import API from '../services/api';
 import { resolveGallerySociety } from '../utils/dbHelpers';
+import AnimatedHeaderDecor from '../components/AnimatedHeaderDecor';
 
 const PageHeader = ({ title, subtitle }) => (
   <div style={{
@@ -30,19 +31,10 @@ const PageHeader = ({ title, subtitle }) => (
     position: 'relative',
     overflow: 'hidden'
   }}>
-    <div style={{
-      position: 'absolute', top: '-10%', right: '-8%',
-      width: '320px', height: '320px', borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(var(--secondary-rgb), 0.12) 0%, transparent 70%)', pointerEvents: 'none'
-    }} />
-    <div style={{
-      position: 'absolute', bottom: '-20%', left: '-5%',
-      width: '260px', height: '260px', borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(6, 182, 212, 0.12) 0%, transparent 70%)', pointerEvents: 'none'
-    }} />
+    <AnimatedHeaderDecor />
     <div className="container" style={{ position: 'relative', zIndex: 1 }}>
-      <h1 className="font-serif" style={{ fontSize: '38px', color: '#ffffff', marginBottom: '8px', fontWeight: '800' }}>{title}</h1>
-      {subtitle && <p style={{ fontSize: '16px', color: '#d0e4f2', maxWidth: '650px', margin: '0 auto', lineHeight: '1.6' }}>{subtitle}</p>}
+      <h1 className="font-serif ieee-header-title-anim" style={{ fontSize: '38px', color: '#ffffff', marginBottom: '8px', fontWeight: '800' }}>{title}</h1>
+      {subtitle && <p className="ieee-header-sub-anim" style={{ fontSize: '16px', color: '#d0e4f2', maxWidth: '650px', margin: '0 auto', lineHeight: '1.6' }}>{subtitle}</p>}
     </div>
     {/* Decorative Wave Bottom */}
     <div style={{ position: 'absolute', bottom: 0, left: 0, width: '100%', overflow: 'hidden', lineHeight: 0, transform: 'translateY(1px)', zIndex: 2 }}>

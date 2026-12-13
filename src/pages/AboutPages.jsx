@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Shield, Users, Compass, BookOpen, Target, Landmark, GraduationCap, CheckCircle2, Sparkles, Cpu, Heart, Globe, Calendar, ArrowRight } from 'lucide-react';
+import AnimatedHeaderDecor from '../components/AnimatedHeaderDecor';
 
 
 // ─── Shared PageHeader ────────────────────────────────────────────────────────
@@ -14,22 +15,13 @@ const PageHeader = ({ title, subtitle, bgImageGrad = 'var(--gradient-primary)' }
     position: 'relative',
     overflow: 'hidden'
   }}>
-    <div style={{
-      position: 'absolute', top: '-10%', right: '-8%',
-      width: '320px', height: '320px', borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(var(--secondary-rgb), 0.15) 0%, transparent 70%)', pointerEvents: 'none'
-    }} />
-    <div style={{
-      position: 'absolute', bottom: '-20%', left: '-5%',
-      width: '260px', height: '260px', borderRadius: '50%',
-      background: 'radial-gradient(circle, rgba(6, 182, 212, 0.15) 0%, transparent 70%)', pointerEvents: 'none'
-    }} />
+    <AnimatedHeaderDecor />
     <div className="container" style={{ position: 'relative', zIndex: 1 }}>
-      <h1 className="font-serif" style={{ fontSize: '38px', color: '#ffffff', marginBottom: '12px', fontWeight: '800' }}>
+      <h1 className="font-serif ieee-header-title-anim" style={{ fontSize: '38px', color: '#ffffff', marginBottom: '12px', fontWeight: '800' }}>
         {title}
       </h1>
       {subtitle && (
-        <p style={{ fontSize: '16px', color: '#d0e4f2', maxWidth: '600px', marginInline: 'auto' }}>
+        <p className="ieee-header-sub-anim" style={{ fontSize: '16px', color: '#d0e4f2', maxWidth: '600px', marginInline: 'auto' }}>
           {subtitle}
         </p>
       )}

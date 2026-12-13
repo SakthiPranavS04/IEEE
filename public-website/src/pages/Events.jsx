@@ -3,6 +3,7 @@ import { useLocation, Link } from 'react-router-dom';
 import API from '../services/api';
 import { isEventCompleted as checkEventCompleted, isValidDatabaseEvent, getEventSociety, parseDateSafe } from '../utils/dbHelpers';
 import { Calendar, MapPin, Clock, ExternalLink, CheckCircle2, Sparkles, Quote, ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react';
+import AnimatedHeaderDecor from '../components/AnimatedHeaderDecor';
 
 const PageHeader = ({ title, subtitle, isUpcoming = true }) => (
   <div style={{
@@ -17,45 +18,13 @@ const PageHeader = ({ title, subtitle, isUpcoming = true }) => (
     overflow: 'hidden',
     transition: 'background 0.4s ease'
   }}>
-
-    {/* Floating Animated Geometric Objects */}
-    <div style={{
-      position: 'absolute', top: '15%', left: '8%',
-      width: '45px', height: '45px', borderRadius: '12px',
-      border: '2px solid rgba(56, 189, 248, 0.3)',
-      animation: 'float-slow-1 7s infinite ease-in-out',
-      pointerEvents: 'none'
-    }} />
-    <div style={{
-      position: 'absolute', top: '25%', right: '12%',
-      width: '60px', height: '60px', borderRadius: '50%',
-      border: '2px dashed rgba(244, 63, 94, 0.25)',
-      animation: 'float-slow-2 9s infinite ease-in-out',
-      pointerEvents: 'none'
-    }} />
-    <div style={{
-      position: 'absolute', bottom: '20%', left: '20%',
-      width: '30px', height: '30px', borderRadius: '6px',
-      backgroundColor: 'rgba(139, 92, 246, 0.15)',
-      transform: 'rotate(45deg)',
-      animation: 'float-slow-3 8s infinite ease-in-out',
-      pointerEvents: 'none'
-    }} />
-    <div style={{
-      position: 'absolute', bottom: '30%', right: '25%',
-      width: '16px', height: '16px', borderRadius: '50%',
-      backgroundColor: 'rgba(6, 182, 212, 0.4)',
-      boxShadow: '0 0 12px rgba(6, 182, 212, 0.6)',
-      animation: 'float-slow-1 6s infinite ease-in-out',
-      pointerEvents: 'none'
-    }} />
-
+    <AnimatedHeaderDecor />
     <div className="container" style={{ position: 'relative', zIndex: 1 }}>
-      <h1 className="font-serif" style={{ fontSize: '38px', color: '#ffffff', marginBottom: '12px', fontWeight: '800' }}>
+      <h1 className="font-serif ieee-header-title-anim" style={{ fontSize: '38px', color: '#ffffff', marginBottom: '12px', fontWeight: '800' }}>
         {title}
       </h1>
       {subtitle && (
-        <p style={{ fontSize: '16px', color: '#d0e4f2', maxWidth: '580px', margin: '0 auto' }}>
+        <p className="ieee-header-sub-anim" style={{ fontSize: '16px', color: '#d0e4f2', maxWidth: '580px', margin: '0 auto' }}>
           {subtitle}
         </p>
       )}

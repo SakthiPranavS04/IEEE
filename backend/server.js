@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import helmet from 'helmet';
@@ -120,6 +121,15 @@ app.use('/api/newsletters', newsletterPublicationRoutes);
 app.use('/api/achievements', achievementRoutes);
 
 app.use('/api/committees', committeeRoutes);
+
+app.get('/api/health', (req, res) => {
+  const state = mongoose.connection.readyState; // 1 = connected
+  res.json({
+    ok: state === 1,
+    dbConnected: state === 1,
+    readyState: state
+  });
+});
 
 
 

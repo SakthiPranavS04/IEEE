@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Unlock, LogOut, Check, Trash2, Edit3, Plus, Image as ImageIcon, BarChart3, Database, X, Calendar, Award, Users, Target, Settings, Link as LinkIcon, AlertCircle, FileText, Compass, Layers, Save, RefreshCw, MessageSquare, ArrowUp, ArrowDown, Flame, Bell, ChevronDown, ChevronUp, ChevronRight, Menu, Home as HomeIcon, Folder, Eye, EyeOff, CheckCircle2, RotateCcw, UploadCloud, ExternalLink, BookOpen, Download, MapPin, Lightbulb, Palette, Star, User, Paperclip } from 'lucide-react';
+import { Lock, Unlock, LogOut, Check, Trash2, Edit3, Plus, Image as ImageIcon, BarChart3, Database, X, Calendar, Award, Users, Target, Settings, Link as LinkIcon, AlertCircle, FileText, Compass, Layers, Save, RefreshCw, MessageSquare, ArrowUp, ArrowDown, Flame, Bell, ChevronDown, ChevronUp, ChevronRight, Menu, Home as HomeIcon, Folder, Eye, EyeOff, CheckCircle2, RotateCcw, UploadCloud, ExternalLink, BookOpen, Download, MapPin, Lightbulb, Palette, Star, User, Paperclip, Search, Globe, Sliders } from 'lucide-react';
 import API from '../services/api';
 import './Admin.css';
 import { apsData } from '../data/aps';
@@ -190,6 +190,51 @@ const Admin = () => {
   const [dbSubscribers, setDbSubscribers] = useState([]);
   const [inboxLoading, setInboxLoading] = useState(false);
   const [inboxError, setInboxError] = useState('');
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [siteChrome, setSiteChrome] = useState({
+    brandName: 'KEC IEEE SB',
+    branchCode: '30041',
+    logoUrl: '/assets/ieee_kec_logo.png',
+    tagline: 'Fostering innovation, developing technical skillsets, and establishing professional leadership amongst the students of Kongu Engineering College.',
+    linkedinUrl: 'https://www.linkedin.com/company/ieee-kec-sb/',
+    instagramUrl: 'https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp',
+    youtubeUrl: 'https://youtube.com/@ieeekecsb',
+    address: 'IEEE Student Branch,\nKongu Engineering College Campus,\nPerundurai, Erode - 638060,\nTamil Nadu, India.',
+    phone: '+91 4294 226555',
+    email: 'ieeekec24@gmail.com',
+    copyright: ''
+  });
+  const [chromeSaved, setChromeSaved] = useState(false);
+  const [allSettingsList, setAllSettingsList] = useState([]);
+  const [settingsFilter, setSettingsFilter] = useState('');
+  const [editingSettingKey, setEditingSettingKey] = useState(null);
+  const [editingSettingVal, setEditingSettingVal] = useState('');
+  const [newSettingKey, setNewSettingKey] = useState('');
+  const [newSettingVal, setNewSettingVal] = useState('');
+  const [dbStatus, setDbStatus] = useState('checking'); // 'checking' | 'connected' | 'saving' | 'offline'
+  const [lastSyncedAt, setLastSyncedAt] = useState(null);
+
+  const checkDbHealth = async () => {
+    setDbStatus((prev) => (prev === 'connected' ? 'connected' : 'checking'));
+    try {
+      const res = await fetch(`${API}/health`);
+      if (res.ok) {
+        const data = await res.json();
+        setDbStatus(data && data.dbConnected ? 'connected' : 'offline');
+        if (data && data.dbConnected) setLastSyncedAt(new Date());
+      } else {
+        setDbStatus('offline');
+      }
+    } catch {
+      setDbStatus('offline');
+    }
+  };
+
+  useEffect(() => {
+    checkDbHealth();
+    const timer = setInterval(checkDbHealth, 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   const toggleGroup = (groupId) => {
     setExpandedGroups(prev => ({
@@ -1657,11 +1702,24 @@ const Admin = () => {
             parsed = value;
           }
         }
+        setDbStatus('saving');
         fetch(`${API}/settings/${encodeURIComponent(key)}`, {
           method: 'PUT',
           headers: getAuthHeaders(),
           body: JSON.stringify({ value: parsed })
-        }).catch((err) => console.warn('MongoDB setting sync skipped:', key, err));
+        })
+          .then((res) => {
+            if (res.ok) {
+              setDbStatus('connected');
+              setLastSyncedAt(new Date());
+            } else {
+              setDbStatus('offline');
+            }
+          })
+          .catch((err) => {
+            console.warn('MongoDB setting sync failed:', key, err);
+            setDbStatus('offline');
+          });
       }
     };
 
@@ -1795,6 +1853,10 @@ const Admin = () => {
             if (map.ieee_news_items !== undefined) {
               const v = parseVal(map.ieee_news_items);
               if (Array.isArray(v)) setNewsItems(v);
+            }
+            if (map.ieee_site_chrome_v1 !== undefined) {
+              const v = parseVal(map.ieee_site_chrome_v1);
+              if (v && typeof v === 'object') setSiteChrome((prev) => ({ ...prev, ...v }));
             }
           }
         }
@@ -1983,6 +2045,29 @@ const Admin = () => {
   useEffect(() => {
     if (isLoggedIn && activeTab === 'db_inbox') {
       loadDatabaseInbox();
+    }
+  }, [isLoggedIn, activeTab]);
+
+  const loadAllSettings = async () => {
+    const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+    try {
+      const res = await fetch(`${API}/settings`, {
+        headers: token ? { Authorization: `Bearer ${token}` } : {}
+      });
+      if (res.ok) {
+        const list = await res.json();
+        if (Array.isArray(list)) {
+          setAllSettingsList(list.sort((a, b) => (a.key || '').localeCompare(b.key || '')));
+        }
+      }
+    } catch (err) {
+      console.warn('Unable to load all settings:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (isLoggedIn && activeTab === 'all_settings') {
+      loadAllSettings();
     }
   }, [isLoggedIn, activeTab]);
 
@@ -4017,8 +4102,10 @@ const Admin = () => {
       icon: <BarChart3 size={16} />,
       items: [
         { id: 'stats', label: 'Site Overview', icon: <Settings size={14} /> },
+        { id: 'site_chrome', label: 'Header, Footer & Branding', icon: <Globe size={14} /> },
         { id: 'impact_stats', label: 'Impact Numbers', icon: <BarChart3 size={14} /> },
-        { id: 'contact_page', label: 'Contact & FAQ Page', icon: <MessageSquare size={14} /> }
+        { id: 'contact_page', label: 'Contact & FAQ Page', icon: <MessageSquare size={14} /> },
+        { id: 'all_settings', label: 'All Settings (Raw CRUD)', icon: <Sliders size={14} /> }
       ]
     },
     {
@@ -4171,10 +4258,24 @@ const Admin = () => {
         </div>
 
         <div className="admin-sidebar-footer-card">
-          <div className="admin-sidebar-sync-row">
-            <span className="admin-sync-dot" />
-            <span>MongoDB Live Sync Active</span>
-          </div>
+          <button
+            type="button"
+            onClick={checkDbHealth}
+            className="admin-sidebar-sync-row"
+            style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left', width: '100%' }}
+            title="Click to re-check live MongoDB connection"
+          >
+            <span
+              className="admin-sync-dot"
+              style={{
+                backgroundColor: dbStatus === 'connected' ? '#22c55e' : dbStatus === 'saving' ? '#38bdf8' : dbStatus === 'checking' ? '#f59e0b' : '#ef4444',
+                boxShadow: dbStatus === 'connected' ? '0 0 0 3px rgba(34, 197, 94, 0.2)' : dbStatus === 'offline' ? '0 0 0 3px rgba(239, 68, 68, 0.2)' : '0 0 0 3px rgba(56, 189, 248, 0.2)'
+              }}
+            />
+            <span>
+              {dbStatus === 'connected' ? 'MongoDB Connected' : dbStatus === 'saving' ? 'Saving to MongoDB...' : dbStatus === 'checking' ? 'Checking MongoDB...' : 'MongoDB Offline (Local)'}
+            </span>
+          </button>
           <Link to="/" className="admin-sidebar-site-link">
             <span>View Public Website</span>
             <ExternalLink size={13} />
@@ -4202,10 +4303,28 @@ const Admin = () => {
           </div>
 
           <div className="admin-header-right">
-            <span className="admin-sync-badge" title="All edits save automatically to MongoDB">
-              <span className="admin-sync-dot" />
-              <span>MongoDB Synced</span>
-            </span>
+            <button
+              type="button"
+              onClick={checkDbHealth}
+              className="admin-sync-badge"
+              style={{
+                cursor: 'pointer',
+                backgroundColor: dbStatus === 'connected' ? '#f0fdf4' : dbStatus === 'offline' ? '#fef2f2' : '#eff6ff',
+                borderColor: dbStatus === 'connected' ? '#bbf7d0' : dbStatus === 'offline' ? '#fecaca' : '#bfdbfe',
+                color: dbStatus === 'connected' ? '#15803d' : dbStatus === 'offline' ? '#b91c1c' : '#1d4ed8'
+              }}
+              title={lastSyncedAt ? `Last verified: ${lastSyncedAt.toLocaleTimeString()} (Click to re-check)` : 'Click to check MongoDB connection'}
+            >
+              <span
+                className="admin-sync-dot"
+                style={{
+                  backgroundColor: dbStatus === 'connected' ? '#22c55e' : dbStatus === 'saving' ? '#0284c7' : dbStatus === 'checking' ? '#f59e0b' : '#ef4444'
+                }}
+              />
+              <span>
+                {dbStatus === 'connected' ? 'MongoDB Connected' : dbStatus === 'saving' ? 'Saving...' : dbStatus === 'checking' ? 'Checking DB...' : 'DB Offline'}
+              </span>
+            </button>
             <Link to="/" className="admin-view-site-btn">
               <span>Live Site</span>
               <ExternalLink size={13} />
@@ -4441,6 +4560,95 @@ const Admin = () => {
 
         {/* MAIN SCROLLABLE CONTENT */}
         <main className="admin-content-area">
+          {/* Universal Search Everything Bar */}
+          <div style={{ marginBottom: '18px', position: 'relative' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '8px 14px', boxShadow: '0 1px 2px rgba(15,23,42,0.03)' }}>
+              <Search size={16} style={{ color: '#64748b', flexShrink: 0 }} />
+              <input
+                type="text"
+                value={globalSearch}
+                onChange={(e) => setGlobalSearch(e.target.value)}
+                placeholder="Search anything on the website to edit or delete (events, members, gallery, newsletters, papers, committees)..."
+                style={{ border: 'none !important', boxShadow: 'none !important', padding: '4px 0 !important', width: '100%', fontSize: '13.5px', background: 'transparent' }}
+              />
+              {globalSearch && (
+                <button type="button" className="action-btn-hover-edit" onClick={() => setGlobalSearch('')} title="Clear search">
+                  <X size={14} />
+                </button>
+              )}
+            </div>
+
+            {globalSearch.trim().length > 0 && (() => {
+              const q = globalSearch.trim().toLowerCase();
+              const hits = [];
+              [...upcomingEvents, ...pastEvents].forEach((ev) => {
+                if ((ev.title || '').toLowerCase().includes(q) || (ev.venue || '').toLowerCase().includes(q) || (ev.tag || '').toLowerCase().includes(q)) {
+                  hits.push({ kind: 'Event', title: ev.title, sub: `${ev.date || ''} • ${ev.venue || ''}`, onEdit: () => { setGlobalSearch(''); openEditModal('event', ev); }, onDelete: () => handleDeleteItem('event', ev.id || ev._id) });
+                }
+              });
+              galleryItems.forEach((g) => {
+                if ((g.title || '').toLowerCase().includes(q) || (g.cat || '').toLowerCase().includes(q)) {
+                  hits.push({ kind: 'Gallery', title: g.title, sub: g.cat || 'Album', onEdit: () => { setGlobalSearch(''); openEditModal('gallery', g); }, onDelete: () => handleDeleteItem('gallery', g.id || g._id) });
+                }
+              });
+              societies.forEach((m) => {
+                if ((m.name || '').toLowerCase().includes(q) || (m.position || '').toLowerCase().includes(q) || (m.society || '').toLowerCase().includes(q)) {
+                  hits.push({ kind: 'Faculty', title: m.name, sub: `${m.position || ''} • ${m.society || ''}`, onEdit: () => { setGlobalSearch(''); openEditModal('society', m); }, onDelete: () => handleDeleteItem('society', m.id) });
+                }
+              });
+              students.forEach((m) => {
+                if ((m.name || '').toLowerCase().includes(q) || (m.position || '').toLowerCase().includes(q) || (m.society || '').toLowerCase().includes(q)) {
+                  hits.push({ kind: 'Student', title: m.name, sub: `${m.position || ''} • ${m.society || ''}`, onEdit: () => { setGlobalSearch(''); openEditModal('student', m); }, onDelete: () => handleDeleteItem('student', m.id) });
+                }
+              });
+              achievements.forEach((a) => {
+                if ((a.title || '').toLowerCase().includes(q) || (a.category || '').toLowerCase().includes(q)) {
+                  hits.push({ kind: 'Achievement', title: a.title, sub: a.category || '', onEdit: () => { setGlobalSearch(''); openEditModal('achievement', a); }, onDelete: () => handleDeleteItem('achievement', a.id || a._id) });
+                }
+              });
+              newslettersList.forEach((n) => {
+                if ((n.title || '').toLowerCase().includes(q) || (n.issue || '').toLowerCase().includes(q)) {
+                  hits.push({ kind: 'Newsletter', title: n.title, sub: n.date || n.issue || '', onEdit: () => { setGlobalSearch(''); openEditModal('newsletter', n); }, onDelete: () => handleDeleteItem('newsletter', n._id || n.id) });
+                }
+              });
+              researchPapers.forEach((p) => {
+                if ((p.title || '').toLowerCase().includes(q) || (p.authors || '').toLowerCase().includes(q)) {
+                  hits.push({ kind: 'Research', title: p.title, sub: p.authors || '', onEdit: () => { setGlobalSearch(''); openEditModal('researchpaper', p); }, onDelete: () => handleDeleteItem('researchpaper', p.id || p._id) });
+                }
+              });
+              committees.forEach((c) => {
+                if ((c.name || '').toLowerCase().includes(q) || (c.lead || '').toLowerCase().includes(q)) {
+                  hits.push({ kind: 'Committee', title: c.name, sub: c.lead || '', onEdit: () => { setGlobalSearch(''); openEditModal('committee', c); }, onDelete: () => handleDeleteItem('committee', c.id) });
+                }
+              });
+              return (
+                <div style={{ marginTop: '8px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '12px', boxShadow: '0 12px 28px rgba(15,23,42,0.12)', maxHeight: '320px', overflowY: 'auto' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
+                    <span>{hits.length} matching website item(s)</span>
+                    <button type="button" className="action-btn-hover-edit" onClick={() => { setActiveTab('all_settings'); setSettingsFilter(globalSearch); setGlobalSearch(''); }}>
+                      Search Raw Database Settings Instead
+                    </button>
+                  </div>
+                  {hits.length === 0 ? (
+                    <div style={{ padding: '12px', color: '#64748b', fontSize: '13px' }}>No matching items found. Try searching in All Settings (Raw CRUD) for small page text or keys.</div>
+                  ) : hits.slice(0, 20).map((h, idx) => (
+                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '8px 10px', borderBottom: '1px solid #f1f5f9' }}>
+                      <div style={{ minWidth: 0 }}>
+                        <span style={{ fontSize: '10.5px', fontWeight: 700, textTransform: 'uppercase', color: '#0284c7', background: '#eff6ff', padding: '2px 7px', borderRadius: '999px', marginRight: '8px' }}>{h.kind}</span>
+                        <span style={{ fontSize: '13.5px', fontWeight: 600, color: '#0f172a' }}>{h.title}</span>
+                        {h.sub && <div style={{ fontSize: '11.5px', color: '#64748b', marginTop: '2px' }}>{h.sub}</div>}
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
+                        <button type="button" className="action-btn-hover-edit" onClick={h.onEdit}>Edit</button>
+                        <button type="button" className="action-btn-hover-delete" onClick={h.onDelete}>Delete</button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
+          </div>
+
           {/* Breadcrumb Navigation */}
           <div className="admin-breadcrumbs">
             <span className="crumb-root" onClick={() => setActiveTab('stats')}>Admin Dashboard</span>
@@ -12090,6 +12298,264 @@ const Admin = () => {
                   )}
                 </>
               )}
+            </div>
+          </div>
+        )}
+        {/* Tab: Header, Footer & Branding Editor */}
+        {activeTab === 'site_chrome' && (
+          <div className="animate-fade-in">
+            <div className="card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
+                <div>
+                  <h2 style={{ fontSize: '19px', margin: 0 }}>Header, Footer &amp; Global Branding</h2>
+                  <p style={{ fontSize: '13px', color: '#64748b', margin: '4px 0 0' }}>
+                    Edit every global detail shown in the website footer, contact bar, and social links.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  className="admin-save-btn"
+                  onClick={() => {
+                    localStorage.setItem('ieee_site_chrome_v1', JSON.stringify(siteChrome));
+                    setChromeSaved(true);
+                    setTimeout(() => setChromeSaved(false), 2500);
+                  }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                >
+                  <Save size={15} />
+                  <span>Save Footer &amp; Branding</span>
+                </button>
+              </div>
+
+              {chromeSaved && (
+                <div style={{ padding: '10px 14px', background: '#dcfce7', color: '#15803d', borderRadius: '8px', marginBottom: '16px', fontSize: '13px', fontWeight: 600 }}>
+                  Footer &amp; branding details saved to MongoDB.
+                </div>
+              )}
+
+              <div className="admin-form-row-2col" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px' }}>
+                <div>
+                  <label>Student Branch Title</label>
+                  <input type="text" value={siteChrome.brandName} onChange={(e) => setSiteChrome({ ...siteChrome, brandName: e.target.value })} style={{ width: '100%', marginTop: '6px' }} />
+                </div>
+                <div>
+                  <label>Student Branch Code</label>
+                  <input type="text" value={siteChrome.branchCode} onChange={(e) => setSiteChrome({ ...siteChrome, branchCode: e.target.value })} style={{ width: '100%', marginTop: '6px' }} />
+                </div>
+                <div>
+                  <label>Official Contact Email</label>
+                  <input type="email" value={siteChrome.email} onChange={(e) => setSiteChrome({ ...siteChrome, email: e.target.value })} style={{ width: '100%', marginTop: '6px' }} />
+                </div>
+                <div>
+                  <label>Contact Phone Number</label>
+                  <input type="text" value={siteChrome.phone} onChange={(e) => setSiteChrome({ ...siteChrome, phone: e.target.value })} style={{ width: '100%', marginTop: '6px' }} />
+                </div>
+                <div>
+                  <label>Instagram URL</label>
+                  <input type="text" value={siteChrome.instagramUrl} onChange={(e) => setSiteChrome({ ...siteChrome, instagramUrl: e.target.value })} style={{ width: '100%', marginTop: '6px' }} />
+                </div>
+                <div>
+                  <label>LinkedIn URL</label>
+                  <input type="text" value={siteChrome.linkedinUrl} onChange={(e) => setSiteChrome({ ...siteChrome, linkedinUrl: e.target.value })} style={{ width: '100%', marginTop: '6px' }} />
+                </div>
+                <div>
+                  <label>YouTube URL</label>
+                  <input type="text" value={siteChrome.youtubeUrl} onChange={(e) => setSiteChrome({ ...siteChrome, youtubeUrl: e.target.value })} style={{ width: '100%', marginTop: '6px' }} />
+                </div>
+                <div>
+                  <label>Footer Logo URL or Upload</label>
+                  <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+                    <input type="text" value={siteChrome.logoUrl} onChange={(e) => setSiteChrome({ ...siteChrome, logoUrl: e.target.value })} style={{ flex: 1 }} />
+                    <label className="action-btn-hover-edit" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', margin: 0 }}>
+                      <UploadCloud size={14} />
+                      <span>Upload</span>
+                      <input type="file" accept="image/*" style={{ display: 'none' }} onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        if (!f) return;
+                        const b64 = await compressImage(f);
+                        setSiteChrome((prev) => ({ ...prev, logoUrl: b64 }));
+                      }} />
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ marginTop: '16px', display: 'grid', gap: '14px' }}>
+                <div>
+                  <label>Footer Tagline</label>
+                  <textarea rows={2} value={siteChrome.tagline} onChange={(e) => setSiteChrome({ ...siteChrome, tagline: e.target.value })} style={{ width: '100%', marginTop: '6px' }} />
+                </div>
+                <div>
+                  <label>Campus Address</label>
+                  <textarea rows={3} value={siteChrome.address} onChange={(e) => setSiteChrome({ ...siteChrome, address: e.target.value })} style={{ width: '100%', marginTop: '6px' }} />
+                </div>
+                <div>
+                  <label>Custom Copyright Text (leave blank for automatic year)</label>
+                  <input type="text" value={siteChrome.copyright} onChange={(e) => setSiteChrome({ ...siteChrome, copyright: e.target.value })} placeholder="© 2026 KEC IEEE Student Branch..." style={{ width: '100%', marginTop: '6px' }} />
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Tab: All Database Settings (Raw & Small Details CRUD) */}
+        {activeTab === 'all_settings' && (
+          <div className="animate-fade-in">
+            <div className="card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '18px' }}>
+                <div>
+                  <h2 style={{ fontSize: '19px', margin: 0 }}>All Website Settings (Direct MongoDB CRUD)</h2>
+                  <p style={{ fontSize: '13px', color: '#64748b', margin: '4px 0 0' }}>
+                    Create, edit, or delete any setting key stored in MongoDB without opening the database console.
+                  </p>
+                </div>
+                <button type="button" className="admin-add-btn" onClick={loadAllSettings} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <RefreshCw size={14} />
+                  <span>Reload All Keys ({allSettingsList.length})</span>
+                </button>
+              </div>
+
+              {/* Add / Upsert New Setting Key */}
+              <div style={{ padding: '14px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', marginBottom: '18px' }}>
+                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0f172a', marginBottom: '10px' }}>Create or Overwrite a Setting Key</div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr auto', gap: '10px', alignItems: 'start' }}>
+                  <input type="text" value={newSettingKey} onChange={(e) => setNewSettingKey(e.target.value)} placeholder="Key (e.g. ieee_custom_banner)" />
+                  <input type="text" value={newSettingVal} onChange={(e) => setNewSettingVal(e.target.value)} placeholder="Text, number, URL, or JSON value" />
+                  <button
+                    type="button"
+                    className="admin-add-btn"
+                    onClick={async () => {
+                      const k = newSettingKey.trim();
+                      if (!k) return;
+                      let parsed = newSettingVal;
+                      try { parsed = JSON.parse(newSettingVal); } catch {}
+                      const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+                      const res = await fetch(`${API}/settings/${encodeURIComponent(k)}`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+                        body: JSON.stringify({ value: parsed })
+                      });
+                      if (res.ok) {
+                        setNewSettingKey('');
+                        setNewSettingVal('');
+                        loadAllSettings();
+                      }
+                    }}
+                  >
+                    Save Key
+                  </button>
+                </div>
+              </div>
+
+              <div style={{ marginBottom: '14px' }}>
+                <input
+                  type="text"
+                  value={settingsFilter}
+                  onChange={(e) => setSettingsFilter(e.target.value)}
+                  placeholder="Filter settings by key name or value..."
+                  style={{ width: '100%' }}
+                />
+              </div>
+
+              <div style={{ overflowX: 'auto' }}>
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Setting Key</th>
+                      <th>Value Preview</th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allSettingsList
+                      .filter((s) => {
+                        const q = settingsFilter.trim().toLowerCase();
+                        if (!q) return true;
+                        const valStr = typeof s.value === 'string' ? s.value : JSON.stringify(s.value || '');
+                        return (s.key || '').toLowerCase().includes(q) || valStr.toLowerCase().includes(q);
+                      })
+                      .map((s) => {
+                        const valStr = typeof s.value === 'string' ? s.value : JSON.stringify(s.value, null, 2);
+                        const isEditing = editingSettingKey === s.key;
+                        return (
+                          <tr key={s.key}>
+                            <td style={{ fontWeight: 600, fontFamily: 'monospace', fontSize: '12.5px', verticalAlign: 'top' }}>{s.key}</td>
+                            <td style={{ maxWidth: '520px' }}>
+                              {isEditing ? (
+                                <textarea
+                                  rows={6}
+                                  value={editingSettingVal}
+                                  onChange={(e) => setEditingSettingVal(e.target.value)}
+                                  style={{ width: '100%', fontFamily: 'monospace', fontSize: '12px' }}
+                                />
+                              ) : (
+                                <div style={{ fontSize: '12.5px', color: '#475569', maxHeight: '72px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+                                  {valStr?.slice(0, 260)}{valStr && valStr.length > 260 ? '...' : ''}
+                                </div>
+                              )}
+                            </td>
+                            <td style={{ verticalAlign: 'top', whiteSpace: 'nowrap' }}>
+                              {isEditing ? (
+                                <div style={{ display: 'flex', gap: '6px' }}>
+                                  <button
+                                    type="button"
+                                    className="admin-save-btn"
+                                    style={{ padding: '6px 12px' }}
+                                    onClick={async () => {
+                                      let parsed = editingSettingVal;
+                                      try { parsed = JSON.parse(editingSettingVal); } catch {}
+                                      const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+                                      const res = await fetch(`${API}/settings/${encodeURIComponent(s.key)}`, {
+                                        method: 'PUT',
+                                        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+                                        body: JSON.stringify({ value: parsed })
+                                      });
+                                      if (res.ok) {
+                                        setEditingSettingKey(null);
+                                        loadAllSettings();
+                                      }
+                                    }}
+                                  >
+                                    Save
+                                  </button>
+                                  <button type="button" className="action-btn-hover-edit" onClick={() => setEditingSettingKey(null)}>Cancel</button>
+                                </div>
+                              ) : (
+                                <div style={{ display: 'flex', gap: '6px' }}>
+                                  <button
+                                    type="button"
+                                    className="action-btn-hover-edit"
+                                    onClick={() => {
+                                      setEditingSettingKey(s.key);
+                                      setEditingSettingVal(valStr || '');
+                                    }}
+                                  >
+                                    Edit
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="action-btn-hover-delete"
+                                    onClick={async () => {
+                                      if (!window.confirm(`Delete setting "${s.key}" from MongoDB?`)) return;
+                                      const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+                                      const res = await fetch(`${API}/settings/${encodeURIComponent(s.key)}`, {
+                                        method: 'DELETE',
+                                        headers: token ? { Authorization: `Bearer ${token}` } : {}
+                                      });
+                                      if (res.ok) setAllSettingsList((prev) => prev.filter((item) => item.key !== s.key));
+                                    }}
+                                  >
+                                    Delete
+                                  </button>
+                                </div>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         )}

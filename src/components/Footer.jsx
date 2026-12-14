@@ -3,9 +3,9 @@ import { Mail, Phone, MapPin } from 'lucide-react';
 import API from '../services/api';
 
 const defaultChrome = {
-  brandName: 'KEC IEEE SB',
+  brandName: 'IEEE KEC SB',
   branchCode: '30041',
-  logoUrl: '/assets/ieee_kec_logo.svg',
+  logoUrl: '/assets/kec_ieee_emblem.jpg',
   tagline: 'Fostering innovation, developing technical skillsets, and establishing professional leadership amongst the students of Kongu Engineering College.',
   linkedinUrl: 'https://www.linkedin.com/company/ieee-kec-sb/',
   instagramUrl: 'https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp',
@@ -58,27 +58,27 @@ const Footer = () => {
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '14px', marginBottom: '20px' }}>
               <div style={{
-                height: '48px',
-                padding: '4px',
-                borderRadius: '10px',
-                background: 'rgba(255, 255, 255, 0.05)',
+                width: '46px',
+                height: '46px',
+                borderRadius: '50%',
+                overflow: 'hidden',
+                padding: '2px',
+                background: 'rgba(255, 255, 255, 0.92)',
+                boxShadow: '0 2px 10px rgba(0, 0, 0, 0.25)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                overflow: 'hidden'
+                flexShrink: 0
               }}>
                 <img 
-                  src={chrome.logoUrl || "/assets/ieee_kec_logo.svg"} 
-                  alt="KEC IEEE SB Logo" 
-                  onError={(e) => { e.target.onerror = null; e.target.src = '/assets/ieee_kec_logo.png'; }}
-                  style={{ height: '38px', maxWidth: '100%', objectFit: 'contain' }} 
+                  src={chrome.logoUrl || "/assets/kec_ieee_emblem.jpg"} 
+                  alt="IEEE KEC SB" 
+                  onError={(e) => { e.target.onerror = null; e.target.src = '/assets/ieee_kec_logo.svg'; }}
+                  style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', transform: 'scale(1.06)' }} 
                 />
               </div>
               <div>
-                <h3 style={{ color: '#fff', fontSize: '19px', fontWeight: '800', lineHeight: '1.2' }}>{chrome.brandName}</h3>
-                <span style={{ fontSize: '11px', color: '#38bdf8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                  Student Branch Code: {chrome.branchCode}
-                </span>
+                <h3 style={{ color: '#ffffff', fontSize: '19px', fontWeight: '800', lineHeight: '1.2', margin: 0 }}>{chrome.brandName}</h3>
               </div>
             </div>
             <p style={{ fontSize: '14px', lineHeight: '1.6', marginBottom: '24px', color: '#a6bac5' }}>

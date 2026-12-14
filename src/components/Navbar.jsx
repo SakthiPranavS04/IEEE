@@ -253,14 +253,31 @@ const Navbar = () => {
 
       <div className="container" style={{ position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', padding: '0 16px' }}>
         
-        {/* Left Side: Transparent Logo Banner */}
-        <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0, gap: '8px' }}>
-          <img 
-            src="/assets/ieee_kec_logo.svg" 
-            alt="IEEE KEC SB Logo" 
-            onError={(e) => { e.target.onerror = null; e.target.src = '/assets/ieee_kec_logo.png'; }}
-            style={{ height: '42px', display: 'block', maxWidth: '100%', objectFit: 'contain' }} 
-          />
+        {/* Left Side: Official College Emblem + IEEE KEC SB */}
+        <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0, gap: '10px' }}>
+          <div style={{
+            width: '42px',
+            height: '42px',
+            borderRadius: '50%',
+            overflow: 'hidden',
+            padding: '2px',
+            background: 'rgba(255, 255, 255, 0.92)',
+            boxShadow: '0 2px 10px rgba(0, 0, 0, 0.22)',
+            flexShrink: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center'
+          }}>
+            <img 
+              src="/assets/kec_ieee_emblem.jpg" 
+              alt="IEEE KEC SB" 
+              onError={(e) => { e.target.onerror = null; e.target.src = '/assets/ieee_kec_logo.svg'; }}
+              style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', transform: 'scale(1.06)', display: 'block' }} 
+            />
+          </div>
+          <span style={{ color: '#ffffff', fontWeight: 800, fontSize: '18.5px', letterSpacing: '0.4px', whiteSpace: 'nowrap' }}>
+            IEEE KEC SB
+          </span>
         </Link>
 
         {/* Center: Navigation Menu */}

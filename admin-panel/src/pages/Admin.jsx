@@ -192,9 +192,9 @@ const Admin = () => {
   const [inboxError, setInboxError] = useState('');
   const [globalSearch, setGlobalSearch] = useState('');
   const [siteChrome, setSiteChrome] = useState({
-    brandName: 'KEC IEEE SB',
+    brandName: 'IEEE KEC SB',
     branchCode: '30041',
-    logoUrl: '/assets/ieee_kec_logo.svg',
+    logoUrl: '/assets/kec_ieee_emblem.jpg',
     tagline: 'Fostering innovation, developing technical skillsets, and establishing professional leadership amongst the students of Kongu Engineering College.',
     linkedinUrl: 'https://www.linkedin.com/company/ieee-kec-sb/',
     instagramUrl: 'https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp',
@@ -4162,16 +4162,33 @@ const Admin = () => {
       {/* LEFT SIDEBAR */}
       <aside className={`admin-sidebar ${sidebarOpen ? 'open' : 'collapsed'}`}>
         <div className="admin-sidebar-header">
-          <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', width: '100%', padding: '4px 2px' }} title="IEEE Student Branch - Kongu Engineering College">
-            <img 
-              src={resolveAsset('/assets/ieee_kec_logo.svg')} 
-              alt="IEEE Student Branch - Kongu Engineering College" 
-              onError={(e) => { 
-                e.target.onerror = null; 
-                e.target.src = resolveAsset('/assets/ieee_kec_logo.png'); 
-              }}
-              style={{ maxHeight: '40px', width: 'auto', maxWidth: '100%', objectFit: 'contain', display: 'block' }} 
-            />
+          <Link to="/" style={{ display: 'flex', alignItems: 'center', gap: '10px', textDecoration: 'none', width: '100%', padding: '2px' }} title="IEEE KEC SB">
+            <div style={{
+              width: '38px',
+              height: '38px',
+              borderRadius: '50%',
+              overflow: 'hidden',
+              padding: '2px',
+              background: 'rgba(255, 255, 255, 0.92)',
+              boxShadow: '0 2px 8px rgba(0, 0, 0, 0.25)',
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}>
+              <img 
+                src={resolveAsset('/assets/kec_ieee_emblem.jpg')} 
+                alt="IEEE KEC SB" 
+                onError={(e) => { 
+                  e.target.onerror = null; 
+                  e.target.src = resolveAsset('/assets/ieee_kec_logo.svg'); 
+                }}
+                style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover', transform: 'scale(1.06)', display: 'block' }} 
+              />
+            </div>
+            <span style={{ color: '#ffffff', fontWeight: 800, fontSize: '16.5px', letterSpacing: '0.4px', whiteSpace: 'nowrap' }}>
+              IEEE KEC SB
+            </span>
           </Link>
         </div>
 

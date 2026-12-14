@@ -194,7 +194,7 @@ const Admin = () => {
   const [siteChrome, setSiteChrome] = useState({
     brandName: 'KEC IEEE SB',
     branchCode: '30041',
-    logoUrl: '/assets/ieee_kec_logo.png',
+    logoUrl: '/assets/ieee_kec_logo.svg',
     tagline: 'Fostering innovation, developing technical skillsets, and establishing professional leadership amongst the students of Kongu Engineering College.',
     linkedinUrl: 'https://www.linkedin.com/company/ieee-kec-sb/',
     instagramUrl: 'https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp',
@@ -4164,13 +4164,13 @@ const Admin = () => {
         <div className="admin-sidebar-header">
           <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', width: '100%', padding: '4px 2px' }} title="IEEE Student Branch - Kongu Engineering College">
             <img 
-              src={resolveAsset('/assets/ieee_kec_logo.png')} 
+              src={resolveAsset('/assets/ieee_kec_logo.svg')} 
               alt="IEEE Student Branch - Kongu Engineering College" 
               onError={(e) => { 
                 e.target.onerror = null; 
-                e.target.src = resolveAsset('/assets/ieee_logo_white.png'); 
+                e.target.src = resolveAsset('/assets/ieee_kec_logo.png'); 
               }}
-              style={{ maxHeight: '48px', width: 'auto', maxWidth: '100%', objectFit: 'contain', display: 'block' }} 
+              style={{ maxHeight: '40px', width: 'auto', maxWidth: '100%', objectFit: 'contain', display: 'block' }} 
             />
           </Link>
         </div>

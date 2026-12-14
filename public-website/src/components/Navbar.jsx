@@ -256,10 +256,10 @@ const Navbar = () => {
         {/* Left Side: Transparent Logo Banner */}
         <Link to="/" style={{ display: 'flex', alignItems: 'center', textDecoration: 'none', flexShrink: 0, gap: '8px' }}>
           <img 
-            src="/assets/ieee_kec_logo.png" 
+            src="/assets/ieee_kec_logo.svg" 
             alt="IEEE KEC SB Logo" 
-            onError={(e) => { e.target.onerror = null; e.target.src = '/assets/ieee_logo_white.png'; }}
-            style={{ height: '48px', display: 'block', maxWidth: '100%', objectFit: 'contain' }} 
+            onError={(e) => { e.target.onerror = null; e.target.src = '/assets/ieee_kec_logo.png'; }}
+            style={{ height: '42px', display: 'block', maxWidth: '100%', objectFit: 'contain' }} 
           />
         </Link>
 

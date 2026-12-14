@@ -5,7 +5,7 @@ import API from '../services/api';
 const defaultChrome = {
   brandName: 'KEC IEEE SB',
   branchCode: '30041',
-  logoUrl: '/assets/ieee_kec_logo.png',
+  logoUrl: '/assets/ieee_kec_logo.svg',
   tagline: 'Fostering innovation, developing technical skillsets, and establishing professional leadership amongst the students of Kongu Engineering College.',
   linkedinUrl: 'https://www.linkedin.com/company/ieee-kec-sb/',
   instagramUrl: 'https://www.instagram.com/ieee.kec?lqvp=cXp4NWdmMnhoaGdp',
@@ -68,10 +68,10 @@ const Footer = () => {
                 overflow: 'hidden'
               }}>
                 <img 
-                  src={chrome.logoUrl || "/assets/ieee_kec_logo.png"} 
+                  src={chrome.logoUrl || "/assets/ieee_kec_logo.svg"} 
                   alt="KEC IEEE SB Logo" 
-                  onError={(e) => { e.target.onerror = null; e.target.src = '/assets/ieee-logo.png'; }}
-                  style={{ height: '100%', objectFit: 'contain' }} 
+                  onError={(e) => { e.target.onerror = null; e.target.src = '/assets/ieee_kec_logo.png'; }}
+                  style={{ height: '38px', maxWidth: '100%', objectFit: 'contain' }} 
                 />
               </div>
               <div>

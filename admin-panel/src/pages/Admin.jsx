@@ -1115,10 +1115,10 @@ const Admin = () => {
   const defaultMission = "To cultivate a culture of innovation, foster teamwork, and enhance student capability in research and design through seminars, hands-on workshops, student-led projects, and professional networking.";
   const defaultVision = "To build a world-class center of technical learning and professional excellence that empowers young minds to create engineering solutions for a sustainable and technologically advanced society.";
   const defaultTicker = [
-    "🌿 IEEE KEC Student Branch membership drive 2026 is now live! Sign up today.",
-    "🏆 KEC Student Branch recognized as one of the most active branches in the Madras Section.",
-    "🚀 Register for 'CodeSprint 2026' - National level Hackathon organized by KEC IEEE Computer Society.",
-    "📢 Guest Lecture on 'AI & Edge Computing' scheduled for June 15, 2026."
+    "IEEE KEC Student Branch membership drive 2026 is now live! Sign up today.",
+    "KEC Student Branch recognized as one of the most active branches in the Madras Section.",
+    "Register for 'CodeSprint 2026' - National level Hackathon organized by KEC IEEE Computer Society.",
+    "Guest Lecture on 'AI & Edge Computing' scheduled for June 15, 2026."
   ];
 
   useEffect(() => {
@@ -4770,7 +4770,7 @@ const Admin = () => {
                             placeholder="e.g. https://www.youtube.com/embed/S_T1VwN7Gic"
                             className="admin-form-input"
                           />
-                          <p className="admin-form-helper">💡 Embed URLs must be in the format: <code>https://www.youtube.com/embed/VIDEO_ID</code></p>
+                          <p className="admin-form-helper"><Lightbulb size={13} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '5px' }} />Embed URLs must be in the format: <code>https://www.youtube.com/embed/VIDEO_ID</code></p>
                         </div>
                       </div>
                     </div>
@@ -5424,7 +5424,7 @@ const Admin = () => {
                                             onClick={() => removeFormImage(i)}
                                             style={{ position: 'absolute', top: '1px', right: '1px', backgroundColor: 'rgba(239, 68, 68, 0.9)', color: '#ffffff', border: 'none', borderRadius: '50%', width: '12px', height: '12px', fontSize: '8px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
                                           >
-                                            ✕
+                                            <X size={14} />
                                           </button>
                                         </div>
                                       ))}
@@ -5887,8 +5887,8 @@ const Admin = () => {
                                 {item.title}
                               </td>
                               <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '13px', verticalAlign: 'middle' }}>
-                                <div>📅 {item.date}</div>
-                                <div>📍 {item.venue}</div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}><Calendar size={12} /> {item.date}</div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}><MapPin size={12} /> {item.venue}</div>
                               </td>
                               <td style={{ padding: '16px 20px', verticalAlign: 'middle', textAlign: 'center', width: '130px' }}>
                                 <div style={{ display: 'inline-flex', gap: '8px' }}>
@@ -6019,8 +6019,8 @@ const Admin = () => {
                                 {item.title}
                               </td>
                               <td style={{ padding: '16px 20px', color: '#64748b', fontSize: '13px', verticalAlign: 'middle' }}>
-                                <div>📅 {item.date}</div>
-                                <div>📍 {item.venue}</div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}><Calendar size={12} /> {item.date}</div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}><MapPin size={12} /> {item.venue}</div>
                               </td>
                               <td style={{ padding: '16px 20px', verticalAlign: 'middle', textAlign: 'center', width: '130px' }}>
                                 <div style={{ display: 'inline-flex', gap: '8px' }}>
@@ -6130,10 +6130,10 @@ const Admin = () => {
                                       {item.tag}
                                     </span>
                                     <span style={{ fontSize: '11.5px', color: '#64748b' }}>
-                                      📅 {item.date}
+                                      <Calendar size={12} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />{item.date}
                                     </span>
                                     <span style={{ fontSize: '11px', color: 'var(--secondary)', fontWeight: '700' }}>
-                                      🎨 {item.highlightImage ? 'Custom Cover Image' : `Theme: ${item.highlightTheme || 'Purple'}`}
+                                      <Palette size={12} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />{item.highlightImage ? 'Custom Cover Image' : `Theme: ${item.highlightTheme || 'Purple'}`}
                                     </span>
                                   </div>
                                 </div>
@@ -6269,7 +6269,7 @@ const Admin = () => {
                                       style={{ position: 'absolute', top: '4px', right: '4px', backgroundColor: 'rgba(239, 68, 68, 0.9)', color: '#ffffff', border: 'none', borderRadius: '50%', width: '18px', height: '18px', fontSize: '9px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
                                       title="Remove cover photo"
                                     >
-                                      ✕
+                                      <X size={14} />
                                     </button>
                                   </div>
                                 )}
@@ -6335,7 +6335,7 @@ const Admin = () => {
                               {item.title}
                             </h4>
                             <p style={{ fontSize: '11px', color: '#64748b', margin: '2px 0 0 0' }}>
-                              📅 {item.date}
+                              <Calendar size={12} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />{item.date}
                             </p>
                           </div>
 
@@ -6903,7 +6903,7 @@ const Admin = () => {
                                   {item.volume || 'Volume 1 • Issue 1'}
                                 </span>
                                 <span style={{ fontSize: '11.5px', color: '#64748b' }}>
-                                  📅 {item.date || '2026'}
+                                  <Calendar size={12} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />{item.date || '2026'}
                                 </span>
                               </div>
                             </td>
@@ -6934,7 +6934,7 @@ const Admin = () => {
                                 padding: '2px 8px',
                                 borderRadius: '10px'
                               }}>
-                                📖 {item.pages || 20} Pages
+                                <BookOpen size={12} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />{item.pages || 20} Pages
                               </span>
                             </td>
                             <td style={{ padding: '12px 14px', maxWidth: '320px' }}>
@@ -6952,7 +6952,7 @@ const Admin = () => {
                               </div>
                               {item.highlights && item.highlights.length > 0 && (
                                 <span style={{ fontSize: '11px', color: '#0284c7', fontWeight: '600' }}>
-                                  ★ {item.highlights.length} featured highlights
+                                  <Star size={12} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />{item.highlights.length} featured highlights
                                 </span>
                               )}
                             </td>
@@ -8230,7 +8230,7 @@ const Admin = () => {
                       type="button"
                       onClick={() => {
                         const signatureEvents = branchData.signatureEvents ? [...branchData.signatureEvents] : [];
-                        signatureEvents.push({ icon: '🚀', title: 'New Signature Event', description: '' });
+                        signatureEvents.push({ icon: 'Award', title: 'New Signature Event', description: '' });
                         setBranchData({ ...branchData, signatureEvents });
                       }}
                       style={{ padding: '6px 12px', fontSize: '12.2px', fontWeight: '700', cursor: 'pointer', border: 'none', borderRadius: '4px', backgroundColor: '#e2fbe8', color: '#15803d' }}
@@ -8260,7 +8260,7 @@ const Admin = () => {
                             <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: '#475569', marginBottom: '4px' }}>Icon (Emoji):</label>
                             <input
                               type="text"
-                              value={evt.icon || '🚀'}
+                              value={evt.icon || 'Award'}
                               onChange={(e) => {
                                 const signatureEvents = [...branchData.signatureEvents];
                                 signatureEvents[idx].icon = e.target.value;
@@ -9646,10 +9646,10 @@ const Admin = () => {
                                 <div style={{ fontSize: '12px', color: '#64748b', fontWeight: 'normal', marginTop: '4px' }}>{item.desc}</div>
                               </td>
                               <td style={{ padding: '16px 20px', color: '#475569', fontWeight: '550', verticalAlign: 'middle' }}>
-                                👤 {item.lead}
+                                <User size={12} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />{item.lead}
                               </td>
                               <td style={{ padding: '16px 20px', color: '#475569', fontWeight: '550', verticalAlign: 'middle' }}>
-                                👤 {item.coLead}
+                                <User size={12} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />{item.coLead}
                               </td>
                               <td style={{ padding: '16px 20px', color: 'var(--secondary)', fontWeight: '700', verticalAlign: 'middle', textAlign: 'center' }}>
                                 {item.teamCount} Volunteers
@@ -9804,14 +9804,14 @@ const Admin = () => {
                       </div>
                       <div>
                         <span style={{ fontSize: '11px', fontWeight: '700', color: 'var(--secondary)', textTransform: 'uppercase' }}>{paper.category}</span>
-                        <p style={{ fontSize: '12px', color: '#64748b', margin: '2px 0 0 0' }}>📅 {paper.year}</p>
+                        <p style={{ fontSize: '12px', color: '#64748b', margin: '2px 0 0 0' }}><Calendar size={12} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />{paper.year}</p>
                       </div>
                     </div>
                   </div>
                   
                   <h3 style={{ fontSize: '15px', color: '#0a385b', fontWeight: '700', marginBottom: '8px', lineHeight: '1.4' }}>{paper.title}</h3>
                   
-                  <p style={{ fontSize: '12px', color: '#64748b', fontWeight: '600', marginBottom: '12px', lineHeight: '1.4' }}>👥 {paper.authors}</p>
+                  <p style={{ fontSize: '12px', color: '#64748b', fontWeight: '600', marginBottom: '12px', lineHeight: '1.4' }}><Users size={12} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />{paper.authors}</p>
                   
                   <p style={{ fontSize: '13px', color: '#475569', lineHeight: '1.5', marginBottom: '16px', flex: 1 }}>{paper.desc}</p>
                   
@@ -11200,7 +11200,7 @@ const Admin = () => {
                       />
                       {formUrlInput && formUrlInput.includes('forms.gle') && (
                         <p style={{ fontSize: '11px', color: '#b45309', marginTop: '6px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          ⚠️ <strong>Note:</strong> Short URLs (forms.gle) might be blocked from embedding in iframes due to security redirect headers. It is highly recommended to use the full <code>docs.google.com/forms</code> link.
+                          <AlertCircle size={14} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '6px' }} /><strong>Note:</strong> Short URLs (forms.gle) might be blocked from embedding in iframes due to security redirect headers. It is highly recommended to use the full <code>docs.google.com/forms</code> link.
                         </p>
                       )}
                     </div>
@@ -11247,7 +11247,7 @@ const Admin = () => {
                       <div style={{ marginBottom: '20px', border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden' }}>
                         <div style={{ backgroundColor: '#f1f5f9', padding: '8px 16px', fontSize: '12px', color: '#475569', fontWeight: '700', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between' }}>
                           <span>Live Preview (Form Iframe Container)</span>
-                          <span>{formUrlInput.includes('forms.gle') ? '❌ Short URL preview disabled' : '✅ Load preview'}</span>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>{formUrlInput.includes('forms.gle') ? <><X size={13} /> Short URL preview disabled</> : <><CheckCircle2 size={13} /> Load preview</>}</span>
                         </div>
                         {!formUrlInput.includes('forms.gle') ? (
                           <iframe
@@ -11539,7 +11539,7 @@ const Admin = () => {
                           onClick={() => setIsSubModalOpen(false)}
                           style={{ background: 'transparent', border: 'none', color: '#ffffff', cursor: 'pointer', display: 'flex' }}
                         >
-                          ✕
+                          <X size={14} />
                         </button>
                       </div>
 
@@ -12217,7 +12217,7 @@ const Admin = () => {
                               onClick={() => removeFormImage(idx)}
                               style={{ position: 'absolute', top: '2px', right: '2px', backgroundColor: 'rgba(239, 68, 68, 0.9)', color: '#ffffff', border: 'none', borderRadius: '50%', width: '16px', height: '16px', fontSize: '9px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
                             >
-                              ✕
+                              <X size={14} />
                             </button>
                           </div>
                         ))}
@@ -12429,7 +12429,7 @@ const Admin = () => {
                                 style={{ position: 'absolute', top: '4px', right: '4px', backgroundColor: 'rgba(239, 68, 68, 0.9)', color: '#ffffff', border: 'none', borderRadius: '50%', width: '20px', height: '20px', fontSize: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
                                 title="Remove Cover Image"
                               >
-                                ✕
+                                <X size={14} />
                               </button>
                             </div>
                           )}
@@ -12877,7 +12877,7 @@ const Admin = () => {
                       onChange={(e) => setPaperFile(e.target.value)}
                       style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '14px' }}
                     />
-                    <p style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>📎 Provide file name or download link</p>
+                    <p style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}><Paperclip size={11} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />Provide file name or download link</p>
                   </div>
                 </>
               )}
@@ -12994,7 +12994,7 @@ const Admin = () => {
                               onClick={() => setNewsImage(null)}
                               style={{ position: 'absolute', top: '4px', right: '4px', backgroundColor: 'rgba(239, 68, 68, 0.9)', color: '#ffffff', border: 'none', borderRadius: '50%', width: '20px', height: '20px', fontSize: '10px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 0 }}
                             >
-                              ✕
+                              <X size={14} />
                             </button>
                           </div>
                         )}
@@ -13184,7 +13184,7 @@ const Admin = () => {
                       onChange={(e) => setNewsletterHighlights(e.target.value)}
                       style={{ width: '100%', padding: '10px 12px', borderRadius: '6px', border: '1px solid #cbd5e1', outline: 'none', fontSize: '13.5px', fontFamily: 'inherit' }}
                     />
-                    <p style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>💡 Enter each key article/topic on a separate line</p>
+                    <p style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}><Lightbulb size={11} style={{ display: 'inline', verticalAlign: 'middle', marginRight: '4px' }} />Enter each key article/topic on a separate line</p>
                   </div>
 
                   <div>

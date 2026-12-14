@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, Shield, Users, Compass, BookOpen, Target, Landmark, GraduationCap, CheckCircle2, Sparkles, Cpu, Heart, Globe, Calendar, ArrowRight } from 'lucide-react';
 import AnimatedHeaderDecor from '../components/AnimatedHeaderDecor';
+import API from '../services/api';
 
 
 // ─── Shared PageHeader ────────────────────────────────────────────────────────
@@ -423,6 +424,20 @@ export const IEEEKECSB = () => {
         console.error("Error parsing about kec sb data:", e);
       }
     }
+
+    fetch(`${API}/settings/ieee_about_kec_sb_v1`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((doc) => {
+        if (doc && doc.value && typeof doc.value === 'object') {
+          const parsed = doc.value;
+          if (parsed.cta && parsed.cta.btn1Link === "https://www.ieee.org/membership/join/index.html") {
+            parsed.cta.btn1Link = "/request/membership";
+          }
+          setData(parsed);
+          localStorage.setItem('ieee_about_kec_sb_v1', JSON.stringify(parsed));
+        }
+      })
+      .catch(() => {});
   }, []);
 
   return (

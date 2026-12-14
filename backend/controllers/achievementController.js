@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Achievement from '../models/Achievement.js';
 import Setting from '../models/Setting.js';
 
@@ -27,13 +28,21 @@ export const createAchievement = async (req, res) => {
 };
 
 export const updateAchievement = async (req, res) => {
-  try { const item = await Achievement.findOneAndUpdate({ id: req.params.id }, req.body, {new:true});
+  try {
+    const query = mongoose.Types.ObjectId.isValid(req.params.id)
+      ? { $or: [{ _id: req.params.id }, { id: req.params.id }] }
+      : { id: req.params.id };
+    const item = await Achievement.findOneAndUpdate(query, req.body, { new: true });
     if (item) res.json(item); else res.status(404).json({ message: 'Not found' });
   } catch (error) { res.status(400).json({ message: error.message }); }
 };
 
 export const deleteAchievement = async (req, res) => {
-  try { const item = await Achievement.findOneAndDelete({ id: req.params.id });
+  try {
+    const query = mongoose.Types.ObjectId.isValid(req.params.id)
+      ? { $or: [{ _id: req.params.id }, { id: req.params.id }] }
+      : { id: req.params.id };
+    const item = await Achievement.findOneAndDelete(query);
     if (item) res.json({ message: 'Removed' }); else res.status(404).json({ message: 'Not found' });
   } catch (error) { res.status(500).json({ message: error.message }); }
 };

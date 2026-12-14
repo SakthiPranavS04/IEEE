@@ -147,18 +147,33 @@ const RequestFormPage = () => {
       }
     }
 
-    const matched = forms.find(f => f.route_slug === activeSlug && f.is_active)
-      || fallbackForms.find(f => f.route_slug === activeSlug);
+    const applyForms = (formsList) => {
+      const matched = formsList.find(f => f.route_slug === activeSlug && f.is_active)
+        || fallbackForms.find(f => f.route_slug === activeSlug);
 
-    if (matched) {
-      setFormConfig(matched);
-      const isPinEnabled = false;
-      const isUnlocked = sessionStorage.getItem(`ieee_unlocked_form_${activeSlug}`) === 'true';
-      setIsLocked(Boolean(isPinEnabled && matched.is_confidential && !isUnlocked));
-    } else {
-      setError(true);
-    }
-    setIsLoading(false);
+      if (matched) {
+        setFormConfig(matched);
+        const isPinEnabled = false;
+        const isUnlocked = sessionStorage.getItem(`ieee_unlocked_form_${activeSlug}`) === 'true';
+        setIsLocked(Boolean(isPinEnabled && matched.is_confidential && !isUnlocked));
+        setError(false);
+      } else {
+        setError(true);
+      }
+    };
+
+    applyForms(forms);
+
+    fetch(`${API}/settings/ieee_request_forms`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((doc) => {
+        if (doc && Array.isArray(doc.value) && doc.value.length > 0) {
+          localStorage.setItem('ieee_request_forms', JSON.stringify(doc.value));
+          applyForms(doc.value);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setIsLoading(false));
   }, [activeSlug]);
 
   const handlePinSubmit = () => {

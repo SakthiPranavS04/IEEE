@@ -182,6 +182,14 @@ const Admin = () => {
     { id: 4, title: 'Site Overview Published', desc: 'Home statistics counters and marquee tickers updated.', time: '1d ago', read: true },
   ]);
   const [activeHeroIndex, setActiveHeroIndex] = useState(0);
+  const [sidebarSearch, setSidebarSearch] = useState('');
+  const [inboxSection, setInboxSection] = useState('contact'); // 'contact' | 'join' | 'feedback' | 'newsletter'
+  const [dbContacts, setDbContacts] = useState([]);
+  const [dbJoins, setDbJoins] = useState([]);
+  const [dbFeedbacks, setDbFeedbacks] = useState([]);
+  const [dbSubscribers, setDbSubscribers] = useState([]);
+  const [inboxLoading, setInboxLoading] = useState(false);
+  const [inboxError, setInboxError] = useState('');
 
   const toggleGroup = (groupId) => {
     setExpandedGroups(prev => ({
@@ -1610,10 +1618,205 @@ const Admin = () => {
     }
   }, []);
 
+  // Bidirectional MongoDB sync: intercept localStorage.setItem for ieee_* keys and hydrate on mount
+  useEffect(() => {
+    const EXCLUDED_KEYS = new Set([
+      'ieee_registered_admins',
+      'ieee_form_submissions',
+      'ieee_admin_token',
+      'ieee_admin_user',
+      'ieee_admin_auth',
+      'ieee_admin_email'
+    ]);
+    const isSyncableKey = (key) => {
+      if (!key || !key.startsWith('ieee_')) return false;
+      if (EXCLUDED_KEYS.has(key)) return false;
+      if (key.startsWith('ieee_admin_') || key.startsWith('ieee_unlocked_')) return false;
+      return true;
+    };
+
+    const getAuthHeaders = () => {
+      const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+      return {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {})
+      };
+    };
+
+    const originalSetItem = window.localStorage.setItem.bind(window.localStorage);
+    let hydrationDone = false;
+
+    window.localStorage.setItem = function (key, value) {
+      originalSetItem(key, value);
+      if (hydrationDone && isSyncableKey(key)) {
+        let parsed = value;
+        if (typeof value === 'string') {
+          try {
+            parsed = JSON.parse(value);
+          } catch {
+            parsed = value;
+          }
+        }
+        fetch(`${API}/settings/${encodeURIComponent(key)}`, {
+          method: 'PUT',
+          headers: getAuthHeaders(),
+          body: JSON.stringify({ value: parsed })
+        }).catch((err) => console.warn('MongoDB setting sync skipped:', key, err));
+      }
+    };
+
+    const parseVal = (val) => {
+      if (typeof val !== 'string') return val;
+      try {
+        return JSON.parse(val);
+      } catch {
+        return val;
+      }
+    };
+
+    const hydrateFromMongo = async () => {
+      try {
+        const res = await fetch(`${API}/settings`, { headers: getAuthHeaders() });
+        if (res.ok) {
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            const map = {};
+            list.forEach((item) => {
+              if (item && item.key) map[item.key] = item.value;
+            });
+
+            Object.entries(map).forEach(([k, v]) => {
+              if (isSyncableKey(k) && v !== undefined && v !== null) {
+                originalSetItem(k, typeof v === 'string' ? v : JSON.stringify(v));
+              }
+            });
+
+            if (map.ieee_member_count !== undefined) setMemberCount(String(map.ieee_member_count));
+            if (map.ieee_events_count !== undefined) setEventsCount(String(map.ieee_events_count));
+            if (map.ieee_awards_count !== undefined) setAwardsCount(String(map.ieee_awards_count));
+            if (map.ieee_papers_count !== undefined) setPapersCount(String(map.ieee_papers_count));
+            if (map.ieee_mission_statement !== undefined) setMission(String(map.ieee_mission_statement));
+            if (map.ieee_vision_statement !== undefined) setVision(String(map.ieee_vision_statement));
+            if (map.ieee_about_image !== undefined) setAboutImage(String(map.ieee_about_image));
+            if (map.ieee_keystones_video_url !== undefined) setKeystonesVideoUrl(String(map.ieee_keystones_video_url));
+            if (map.ieee_hero_images !== undefined) {
+              const v = parseVal(map.ieee_hero_images);
+              if (Array.isArray(v)) setHeroImages(v);
+            }
+            if (map.ieee_ticker_notices !== undefined) {
+              const v = parseVal(map.ieee_ticker_notices);
+              if (Array.isArray(v)) setTickerNoticesText(v.join('\n'));
+              else if (typeof v === 'string') setTickerNoticesText(v);
+            }
+            if (map.ieee_impact_stats !== undefined) {
+              const v = parseVal(map.ieee_impact_stats);
+              if (Array.isArray(v)) setImpactStats(v);
+            }
+            if (map.ieee_testimonials_v1 !== undefined) {
+              const v = parseVal(map.ieee_testimonials_v1);
+              if (Array.isArray(v)) setTestimonials(v);
+            }
+            if (map.ieee_gallery_items !== undefined) {
+              const v = parseVal(map.ieee_gallery_items);
+              if (Array.isArray(v)) setGalleryItems(v);
+            }
+            if (map.ieee_media_videos !== undefined) {
+              const v = parseVal(map.ieee_media_videos);
+              if (Array.isArray(v)) setMediaVideos(v);
+            }
+            if (map.ieee_events_upcoming !== undefined) {
+              const v = parseVal(map.ieee_events_upcoming);
+              if (Array.isArray(v)) setUpcomingEvents(v);
+            }
+            if (map.ieee_events_past !== undefined) {
+              const v = parseVal(map.ieee_events_past);
+              if (Array.isArray(v)) setPastEvents(v);
+            }
+            if (map.ieee_achievements !== undefined) {
+              const v = parseVal(map.ieee_achievements);
+              if (Array.isArray(v)) setAchievements(v);
+            }
+            if (map.ieee_execomm_societies_v3 !== undefined) {
+              const v = parseVal(map.ieee_execomm_societies_v3);
+              if (Array.isArray(v)) setSocieties(v);
+            }
+            if (map.ieee_execomm_students_v3 !== undefined) {
+              const v = parseVal(map.ieee_execomm_students_v3);
+              if (Array.isArray(v)) setStudents(v);
+            }
+            if (map.ieee_operational_committees !== undefined) {
+              const v = parseVal(map.ieee_operational_committees);
+              if (Array.isArray(v)) setCommittees(v);
+            }
+            if (map.ieee_about_kec_sb_v1 !== undefined) {
+              const v = parseVal(map.ieee_about_kec_sb_v1);
+              if (v && typeof v === 'object') setAboutKecSb(v);
+            }
+            if (map.ieee_contact_page_v1 !== undefined) {
+              const v = parseVal(map.ieee_contact_page_v1);
+              if (v && typeof v === 'object') setContactPage(v);
+            }
+            if (map.ieee_events_stats_v1 !== undefined) {
+              const v = parseVal(map.ieee_events_stats_v1);
+              if (Array.isArray(v)) setEventsStats(v);
+            }
+            if (map.ieee_event_philosophy_v1 !== undefined) {
+              const v = parseVal(map.ieee_event_philosophy_v1);
+              if (v && typeof v === 'object') setEventPhilosophy(v);
+            }
+            if (map.ieee_achievements_stats_v1 !== undefined) {
+              const v = parseVal(map.ieee_achievements_stats_v1);
+              if (Array.isArray(v)) setAchievementsStats(v);
+            }
+            if (map.ieee_success_stories_v1 !== undefined) {
+              const v = parseVal(map.ieee_success_stories_v1);
+              if (Array.isArray(v)) setSuccessStories(v);
+            }
+            if (map.ieee_committees_philosophy_v1 !== undefined) {
+              const v = parseVal(map.ieee_committees_philosophy_v1);
+              if (v && typeof v === 'object') setCommitteesPhilosophy(v);
+            }
+            if (map.ieee_committees_cta_v1 !== undefined) {
+              const v = parseVal(map.ieee_committees_cta_v1);
+              if (v && typeof v === 'object') setCommitteesCta(v);
+            }
+            if (map.ieee_documents_v1 !== undefined) {
+              const v = parseVal(map.ieee_documents_v1);
+              if (Array.isArray(v)) setDocuments(v);
+            }
+            if (map.ieee_request_forms !== undefined) {
+              const v = parseVal(map.ieee_request_forms);
+              if (Array.isArray(v)) setRequestForms(v);
+            }
+            if (map.ieee_research_papers !== undefined) {
+              const v = parseVal(map.ieee_research_papers);
+              if (Array.isArray(v)) setResearchPapers(v);
+            }
+            if (map.ieee_news_items !== undefined) {
+              const v = parseVal(map.ieee_news_items);
+              if (Array.isArray(v)) setNewsItems(v);
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('MongoDB settings hydration skipped:', err);
+      } finally {
+        hydrationDone = true;
+      }
+    };
+
+    hydrateFromMongo();
+
+    return () => {
+      window.localStorage.setItem = originalSetItem;
+    };
+  }, []);
+
   // Load current branch details on selected branch key changes
   useEffect(() => {
     const key = selectedBranchKey;
-    const stored = localStorage.getItem(`ieee_society_data_${key}_v5`);
+    const storageKey = `ieee_society_data_${key}_v5`;
+    const stored = localStorage.getItem(storageKey);
     if (stored) {
       try {
         setBranchData(JSON.parse(stored));
@@ -1629,14 +1832,43 @@ const Admin = () => {
       else if (key === 'pes') setBranchData(JSON.parse(JSON.stringify(pesData)));
       else if (key === 'comsoc') setBranchData(JSON.parse(JSON.stringify(comsocData)));
     }
+    let active = true;
+    fetch(`${API}/settings/${encodeURIComponent(storageKey)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((doc) => {
+        if (active && doc && doc.value && typeof doc.value === 'object') {
+          setBranchData(doc.value);
+        }
+      })
+      .catch(() => {});
     setBranchSaved(false);
+    return () => { active = false; };
   }, [selectedBranchKey]);
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
     setLoginError('');
 
-    // Fetch registered admins from localStorage
+    // Attempt real backend JWT login first so protected MongoDB routes work
+    let backendAuthed = false;
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.token) {
+          sessionStorage.setItem('ieee_admin_token', data.token);
+          localStorage.setItem('ieee_admin_token', data.token);
+          backendAuthed = true;
+        }
+      }
+    } catch (err) {
+      console.warn('Backend auth login skipped:', err);
+    }
+
     const storedAdmins = JSON.parse(localStorage.getItem('ieee_registered_admins') || '[]');
     const allAdmins = [...defaultAdmins, ...storedAdmins];
 
@@ -1644,7 +1876,7 @@ const Admin = () => {
       (admin) => admin.email.toLowerCase() === email.toLowerCase() && admin.password === password
     );
 
-    if (matchedAdmin) {
+    if (backendAuthed || matchedAdmin) {
       setIsLoggedIn(true);
       sessionStorage.setItem('ieee_admin_session', 'active');
       setLoginError('');
@@ -1701,6 +1933,8 @@ const Admin = () => {
   const handleLogout = () => {
     setIsLoggedIn(false);
     sessionStorage.removeItem('ieee_admin_session');
+    sessionStorage.removeItem('ieee_admin_token');
+    localStorage.removeItem('ieee_admin_token');
     setEmail('');
     setPassword('');
   };
@@ -1708,9 +1942,49 @@ const Admin = () => {
   const handleSwitchAccount = () => {
     setIsLoggedIn(false);
     sessionStorage.removeItem('ieee_admin_session');
+    sessionStorage.removeItem('ieee_admin_token');
+    localStorage.removeItem('ieee_admin_token');
     setPassword('');
     setLoginError('');
   };
+
+  const loadDatabaseInbox = async () => {
+    const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+    if (!token) {
+      setInboxError('Sign out and log in with a database admin account to manage protected inbox submissions.');
+      return;
+    }
+    setInboxLoading(true);
+    setInboxError('');
+    const headers = { Authorization: `Bearer ${token}` };
+    try {
+      const [cRes, jRes, fRes, nRes] = await Promise.all([
+        fetch(`${API}/contact`, { headers }),
+        fetch(`${API}/join`, { headers }),
+        fetch(`${API}/feedback`, { headers }),
+        fetch(`${API}/newsletter`, { headers })
+      ]);
+      if (cRes.status === 401 || jRes.status === 401) {
+        setInboxError('Your database session expired. Please sign out and log in again.');
+        setInboxLoading(false);
+        return;
+      }
+      if (cRes.ok) setDbContacts(await cRes.json());
+      if (jRes.ok) setDbJoins(await jRes.json());
+      if (fRes.ok) setDbFeedbacks(await fRes.json());
+      if (nRes.ok) setDbSubscribers(await nRes.json());
+    } catch (err) {
+      setInboxError('Unable to reach backend database endpoints.');
+    } finally {
+      setInboxLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isLoggedIn && activeTab === 'db_inbox') {
+      loadDatabaseInbox();
+    }
+  }, [isLoggedIn, activeTab]);
 
   const handleAddNewFormClick = () => {
     setEditingFormId('new');
@@ -2094,21 +2368,37 @@ const Admin = () => {
   const handleDeleteItem = (type, id) => {
     if (!window.confirm(`Are you sure you want to delete this ${type} item?`)) return;
 
+    const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+    const authHeaders = token ? { Authorization: `Bearer ${token}` } : {};
+
     if (type === 'gallery') {
-      const updated = galleryItems.filter(item => item.id !== id);
+      const targetItem = galleryItems.find(item => item.id === id || item._id === id);
+      const updated = galleryItems.filter(item => item.id !== id && item._id !== id);
       setGalleryItems(updated);
       localStorage.setItem('ieee_gallery_items', JSON.stringify(updated));
+      if (targetItem && targetItem._id) {
+        fetch(`${API}/gallery/${targetItem._id}`, { method: 'DELETE', headers: authHeaders }).catch(() => {});
+      }
     } else if (type === 'event') {
-      const updatedUpcoming = upcomingEvents.filter(item => item.id !== id);
-      const updatedPast = pastEvents.filter(item => item.id !== id);
+      const targetItem = upcomingEvents.find(item => item.id === id || item._id === id) || pastEvents.find(item => item.id === id || item._id === id);
+      const updatedUpcoming = upcomingEvents.filter(item => item.id !== id && item._id !== id);
+      const updatedPast = pastEvents.filter(item => item.id !== id && item._id !== id);
       setUpcomingEvents(updatedUpcoming);
       setPastEvents(updatedPast);
       localStorage.setItem('ieee_events_upcoming', JSON.stringify(updatedUpcoming));
       localStorage.setItem('ieee_events_past', JSON.stringify(updatedPast));
+      if (targetItem && targetItem._id) {
+        fetch(`${API}/events/${targetItem._id}`, { method: 'DELETE', headers: authHeaders }).catch(() => {});
+      }
     } else if (type === 'achievement') {
-      const updated = achievements.filter(item => item.id !== id);
+      const targetItem = achievements.find(item => item.id === id || item._id === id);
+      const updated = achievements.filter(item => item.id !== id && item._id !== id);
       setAchievements(updated);
       localStorage.setItem('ieee_achievements', JSON.stringify(updated));
+      if (targetItem) {
+        const delId = targetItem._id || targetItem.id;
+        fetch(`${API}/achievements/${delId}`, { method: 'DELETE', headers: authHeaders }).catch(() => {});
+      }
     } else if (type === 'society') {
       const updated = societies.filter(item => item.id !== id);
       setSocieties(updated);
@@ -2122,9 +2412,13 @@ const Admin = () => {
       setCommittees(updated);
       localStorage.setItem('ieee_operational_committees', JSON.stringify(updated));
     } else if (type === 'researchpaper') {
-      const updated = researchPapers.filter(item => item.id !== id);
+      const targetItem = researchPapers.find(item => item.id === id || item._id === id);
+      const updated = researchPapers.filter(item => item.id !== id && item._id !== id);
       setResearchPapers(updated);
       localStorage.setItem('ieee_research_papers', JSON.stringify(updated));
+      if (targetItem && targetItem._id) {
+        fetch(`${API}/research/${targetItem._id}`, { method: 'DELETE', headers: authHeaders }).catch(() => {});
+      }
       
       // Decrement papers count when a paper is deleted
       const currentCount = parseInt(papersCount) || 0;
@@ -2132,9 +2426,13 @@ const Admin = () => {
       setPapersCount(newCount.toString());
       localStorage.setItem('ieee_papers_count', newCount.toString());
     } else if (type === 'news') {
-      const updated = newsItems.filter(item => item.id !== id);
+      const targetItem = newsItems.find(item => item.id === id || item._id === id);
+      const updated = newsItems.filter(item => item.id !== id && item._id !== id);
       setNewsItems(updated);
       localStorage.setItem('ieee_news_items', JSON.stringify(updated));
+      if (targetItem && targetItem._id) {
+        fetch(`${API}/announcements/${targetItem._id}`, { method: 'DELETE', headers: authHeaders }).catch(() => {});
+      }
     } else if (type === 'newsletter') {
       const updated = newslettersList.filter(item => item.id !== id && item._id !== id);
       setNewslettersList(updated);
@@ -2146,24 +2444,42 @@ const Admin = () => {
   };
 
   // Generic Save Logic
-  const handleSaveItem = (e) => {
+  const handleSaveItem = async (e) => {
     e.preventDefault();
+
+    const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+    const apiHeaders = {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {})
+    };
 
     if (modalType === 'gallery') {
       if (!formTitle.trim() || !formText.trim()) return;
       let updated = [];
+      const payload = { title: formTitle, category: formCat, description: formText, images: formImages };
       if (modalMode === 'add') {
         const newItem = {
-          id: galleryItems.length > 0 ? Math.max(...galleryItems.map(i => i.id)) + 1 : 1,
+          id: galleryItems.length > 0 ? Math.max(...galleryItems.map(i => Number(i.id) || 0)) + 1 : 1,
           title: formTitle,
           cat: formCat,
           text: formText,
           images: formImages
         };
+        try {
+          const res = await fetch(`${API}/gallery`, { method: 'POST', headers: apiHeaders, body: JSON.stringify(payload) });
+          if (res.ok) {
+            const created = await res.json();
+            if (created && created._id) newItem._id = created._id;
+          }
+        } catch (err) { console.warn('Gallery POST skipped:', err); }
         updated = [...galleryItems, newItem];
       } else {
+        const existing = galleryItems.find(item => item.id === currentItemId || item._id === currentItemId);
+        if (existing && existing._id) {
+          fetch(`${API}/gallery/${existing._id}`, { method: 'PUT', headers: apiHeaders, body: JSON.stringify(payload) }).catch(() => {});
+        }
         updated = galleryItems.map(item =>
-          item.id === currentItemId
+          (item.id === currentItemId || item._id === currentItemId)
             ? { ...item, title: formTitle, cat: formCat, text: formText, images: formImages }
             : item
         );
@@ -2229,6 +2545,40 @@ const Admin = () => {
         updatedPast.push(newEvent);
       }
 
+      const targetEv = (eventType === 'upcoming' ? updatedUpcoming : updatedPast).find(ev => ev.id === combinedId || ev._id === combinedId);
+      if (targetEv) {
+        const evPayload = {
+          title: targetEv.title,
+          desc: targetEv.desc,
+          description: targetEv.desc,
+          date: targetEv.date,
+          time: targetEv.time,
+          venue: targetEv.venue,
+          location: targetEv.venue,
+          tag: targetEv.tag,
+          highlights: targetEv.highlights,
+          link: targetEv.link,
+          isUpcoming: eventType === 'upcoming',
+          isHighlighted: targetEv.isHighlighted,
+          highlightOrder: targetEv.highlightOrder,
+          highlightDescription: targetEv.highlightDescription,
+          highlightImage: targetEv.highlightImage,
+          highlightTheme: targetEv.highlightTheme,
+          isPublished: true
+        };
+        try {
+          if (targetEv._id) {
+            fetch(`${API}/events/${targetEv._id}`, { method: 'PUT', headers: apiHeaders, body: JSON.stringify(evPayload) }).catch(() => {});
+          } else {
+            const res = await fetch(`${API}/events`, { method: 'POST', headers: apiHeaders, body: JSON.stringify(evPayload) });
+            if (res.ok) {
+              const created = await res.json();
+              if (created && created._id) targetEv._id = created._id;
+            }
+          }
+        } catch (err) { console.warn('Event DB sync skipped:', err); }
+      }
+
       setUpcomingEvents(updatedUpcoming);
       setPastEvents(updatedPast);
       localStorage.setItem('ieee_events_upcoming', JSON.stringify(updatedUpcoming));
@@ -2237,19 +2587,29 @@ const Admin = () => {
     } else if (modalType === 'achievement') {
       if (!achTitle.trim() || !achCategory.trim() || !achDesc.trim()) return;
       let updated = [];
+      const achPayload = { title: achTitle, category: achCategory, desc: achDesc, iconType: achIconType };
       if (modalMode === 'add') {
         const newItem = {
-          id: achievements.length > 0 ? Math.max(...achievements.map(i => i.id)) + 1 : 1,
-          title: achTitle,
-          category: achCategory,
-          desc: achDesc,
-          iconType: achIconType
+          id: achievements.length > 0 ? Math.max(...achievements.map(i => Number(i.id) || 0)) + 1 : 1,
+          ...achPayload
         };
+        try {
+          const res = await fetch(`${API}/achievements`, { method: 'POST', headers: apiHeaders, body: JSON.stringify(newItem) });
+          if (res.ok) {
+            const created = await res.json();
+            if (created && created._id) newItem._id = created._id;
+          }
+        } catch (err) { console.warn('Achievement POST skipped:', err); }
         updated = [...achievements, newItem];
       } else {
+        const existing = achievements.find(item => item.id === currentItemId || item._id === currentItemId);
+        if (existing) {
+          const updId = existing._id || existing.id;
+          fetch(`${API}/achievements/${updId}`, { method: 'PUT', headers: apiHeaders, body: JSON.stringify(achPayload) }).catch(() => {});
+        }
         updated = achievements.map(item =>
-          item.id === currentItemId
-            ? { ...item, title: achTitle, category: achCategory, desc: achDesc, iconType: achIconType }
+          (item.id === currentItemId || item._id === currentItemId)
+            ? { ...item, ...achPayload }
             : item
         );
       }
@@ -2372,14 +2732,45 @@ const Admin = () => {
             : item
         );
       }
+      const targetPaper = updated.find(p => p.id === (modalMode === 'add' ? updated[updated.length - 1]?.id : currentItemId));
+      if (targetPaper) {
+        const paperPayload = {
+          title: targetPaper.title,
+          authors: targetPaper.authors,
+          category: targetPaper.category,
+          abstract: targetPaper.desc,
+          year: targetPaper.year,
+          pdfUrl: targetPaper.fileUrl
+        };
+        try {
+          if (modalMode !== 'add' && targetPaper._id) {
+            fetch(`${API}/research/${targetPaper._id}`, { method: 'PUT', headers: apiHeaders, body: JSON.stringify(paperPayload) }).catch(() => {});
+          } else {
+            const res = await fetch(`${API}/research`, { method: 'POST', headers: apiHeaders, body: JSON.stringify(paperPayload) });
+            if (res.ok) {
+              const created = await res.json();
+              if (created && created._id) targetPaper._id = created._id;
+            }
+          }
+        } catch (err) { console.warn('Research DB sync skipped:', err); }
+      }
       setResearchPapers(updated);
       localStorage.setItem('ieee_research_papers', JSON.stringify(updated));
     } else if (modalType === 'news') {
       if (!newsTitle.trim() || !newsSource.trim() || !newsDate.trim() || !newsSnippet.trim()) return;
       let updated = [];
+      const newsPayload = {
+        title: newsTitle,
+        source: newsSource,
+        date: newsDate,
+        content: newsSnippet,
+        snippet: newsSnippet,
+        color: newsColor,
+        image: newsCoverType === 'image' ? newsImage : null
+      };
       if (modalMode === 'add') {
         const newItem = {
-          id: newsItems.length > 0 ? Math.max(...newsItems.map(i => i.id)) + 1 : 1,
+          id: newsItems.length > 0 ? Math.max(...newsItems.map(i => Number(i.id) || 0)) + 1 : 1,
           title: newsTitle,
           source: newsSource,
           date: newsDate,
@@ -2387,10 +2778,21 @@ const Admin = () => {
           color: newsColor,
           image: newsCoverType === 'image' ? newsImage : null
         };
+        try {
+          const res = await fetch(`${API}/announcements`, { method: 'POST', headers: apiHeaders, body: JSON.stringify(newsPayload) });
+          if (res.ok) {
+            const created = await res.json();
+            if (created && created._id) newItem._id = created._id;
+          }
+        } catch (err) { console.warn('Announcement POST skipped:', err); }
         updated = [...newsItems, newItem];
       } else {
+        const existing = newsItems.find(item => item.id === currentItemId || item._id === currentItemId);
+        if (existing && existing._id) {
+          fetch(`${API}/announcements/${existing._id}`, { method: 'PUT', headers: apiHeaders, body: JSON.stringify(newsPayload) }).catch(() => {});
+        }
         updated = newsItems.map(item =>
-          item.id === currentItemId
+          (item.id === currentItemId || item._id === currentItemId)
             ? { ...item, title: newsTitle, source: newsSource, date: newsDate, snippet: newsSnippet, color: newsColor, image: newsCoverType === 'image' ? newsImage : null }
             : item
         );
@@ -3634,6 +4036,7 @@ const Admin = () => {
       label: 'Events & Media',
       icon: <Calendar size={16} />,
       items: [
+        { id: 'pictures_hub', label: 'All Website Pictures', icon: <ImageIcon size={14} /> },
         { id: 'events', label: 'Events List', icon: <Calendar size={14} /> },
         { id: 'highlighted_events', label: 'Highlighted Events', icon: <Flame size={14} /> },
         { id: 'gallery', label: 'Photo Gallery', icon: <ImageIcon size={14} /> },
@@ -3658,7 +4061,8 @@ const Admin = () => {
         { id: 'news', label: 'News Clippings', icon: <FileText size={14} /> },
         { id: 'researchpapers', label: 'Research Papers & Projects', icon: <FileText size={14} /> },
         { id: 'documents', label: 'Documents Repository', icon: <FileText size={14} /> },
-        { id: 'request_forms', label: 'Request Forms', icon: <LinkIcon size={14} /> }
+        { id: 'request_forms', label: 'Request Forms', icon: <LinkIcon size={14} /> },
+        { id: 'db_inbox', label: 'Database Inbox & Leads', icon: <Database size={14} /> }
       ]
     }
   ];
@@ -3684,6 +4088,17 @@ const Admin = () => {
           </Link>
         </div>
 
+        <div className="admin-sidebar-search-wrap">
+          <input
+            type="text"
+            className="admin-sidebar-search"
+            value={sidebarSearch}
+            onChange={(e) => setSidebarSearch(e.target.value)}
+            placeholder="Filter sections, pictures..."
+            aria-label="Filter admin sections"
+          />
+        </div>
+
         <div className="admin-sidebar-body">
           <button 
             type="button" 
@@ -3691,14 +4106,30 @@ const Admin = () => {
             onClick={() => setActiveTab('stats')}
           >
             <HomeIcon size={16} style={{ color: '#38bdf8' }} />
-            <span>Admin Dashboard</span>
+            <span>Website Studio Home</span>
           </button>
 
-          <div className="admin-nav-section-label">CONTENT MANAGEMENT</div>
+          <button
+            type="button"
+            className={`admin-nav-subitem ${activeTab === 'pictures_hub' ? 'active' : ''}`}
+            style={{ marginBottom: '8px', padding: '9px 12px', borderRadius: '8px', border: '1px solid rgba(56, 189, 248, 0.2)' }}
+            onClick={() => setActiveTab('pictures_hub')}
+          >
+            <ImageIcon size={15} style={{ color: activeTab === 'pictures_hub' ? '#ffffff' : '#38bdf8' }} />
+            <span>All Website Pictures</span>
+          </button>
+
+          <div className="admin-nav-section-label">WEBSITE SECTIONS</div>
 
           {categoriesList.map((cat) => {
+            const q = sidebarSearch.trim().toLowerCase();
+            const matchingItems = q
+              ? cat.items.filter((item) => item.label.toLowerCase().includes(q) || cat.label.toLowerCase().includes(q))
+              : cat.items;
+            if (q && matchingItems.length === 0) return null;
+
             const isCatActive = cat.items.some(item => item.id === activeTab);
-            const isExpanded = expandedGroups[cat.id] ?? isCatActive;
+            const isExpanded = q ? true : (expandedGroups[cat.id] ?? isCatActive);
 
             return (
               <div key={cat.id} className="admin-nav-group-container">
@@ -3718,7 +4149,7 @@ const Admin = () => {
 
                 {isExpanded && (
                   <div className="admin-nav-sublist">
-                    {cat.items.map((item) => {
+                    {matchingItems.map((item) => {
                       const isActive = activeTab === item.id;
                       return (
                         <button
@@ -3739,34 +4170,15 @@ const Admin = () => {
           })}
         </div>
 
-        {/* Glowing Blue/Violet Decorative Wave Graphic at sidebar bottom (matches reference mockup) */}
-        <div className="admin-sidebar-footer-wave">
-          <svg viewBox="0 0 265 140" fill="none" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style={{ width: '100%', height: '140px', display: 'block' }}>
-            <defs>
-              <linearGradient id="sidebarWave1" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#00629B" stopOpacity="0.9" />
-                <stop offset="50%" stopColor="#0284c7" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="#7c3aed" stopOpacity="0.85" />
-              </linearGradient>
-              <linearGradient id="sidebarWave2" x1="100%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.85" />
-                <stop offset="60%" stopColor="#2563eb" stopOpacity="0.9" />
-                <stop offset="100%" stopColor="#6366f1" stopOpacity="0.5" />
-              </linearGradient>
-              <linearGradient id="sidebarWave3" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#0B192C" stopOpacity="0.98" />
-                <stop offset="50%" stopColor="#0369a1" stopOpacity="0.85" />
-                <stop offset="100%" stopColor="#00d2ff" stopOpacity="0.75" />
-              </linearGradient>
-              <filter id="sidebarWaveGlow" x="-20%" y="-20%" width="140%" height="140%">
-                <feGaussianBlur stdDeviation="6" result="blur" />
-                <feComposite in="SourceGraphic" in2="blur" operator="over" />
-              </filter>
-            </defs>
-            <path d="M0,70 C60,110 120,35 185,80 C225,110 245,65 265,75 L265,140 L0,140 Z" fill="url(#sidebarWave1)" />
-            <path d="M0,95 C70,65 135,130 198,90 C238,65 250,105 265,95 L265,140 L0,140 Z" fill="url(#sidebarWave2)" opacity="0.9" filter="url(#sidebarWaveGlow)" />
-            <path d="M0,118 C80,90 145,140 208,110 C242,92 254,115 265,110 L265,140 L0,140 Z" fill="url(#sidebarWave3)" opacity="0.95" />
-          </svg>
+        <div className="admin-sidebar-footer-card">
+          <div className="admin-sidebar-sync-row">
+            <span className="admin-sync-dot" />
+            <span>MongoDB Live Sync Active</span>
+          </div>
+          <Link to="/" className="admin-sidebar-site-link">
+            <span>View Public Website</span>
+            <ExternalLink size={13} />
+          </Link>
         </div>
       </aside>
 
@@ -3790,6 +4202,14 @@ const Admin = () => {
           </div>
 
           <div className="admin-header-right">
+            <span className="admin-sync-badge" title="All edits save automatically to MongoDB">
+              <span className="admin-sync-dot" />
+              <span>MongoDB Synced</span>
+            </span>
+            <Link to="/" className="admin-view-site-btn">
+              <span>Live Site</span>
+              <ExternalLink size={13} />
+            </Link>
             {/* Notification Bell Dropdown */}
             <div style={{ position: 'relative' }}>
               <button
@@ -4085,6 +4505,55 @@ const Admin = () => {
                     <span className="admin-stat-label">Research Papers</span>
                     <span className="admin-stat-value">{papersCount || '3'}</span>
                   </div>
+                </div>
+              </div>
+
+              {/* Website Pages & Pictures Quick-Jump Map */}
+              <div className="admin-studio-map-card">
+                <div className="admin-studio-map-header">
+                  <div>
+                    <h3>Website Content &amp; Pictures Directory</h3>
+                    <p>Jump directly to any page section or manage all website pictures in one place.</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="admin-add-btn"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 16px' }}
+                    onClick={() => setActiveTab('pictures_hub')}
+                  >
+                    <ImageIcon size={15} />
+                    <span>Open All Pictures Hub</span>
+                  </button>
+                </div>
+                <div className="admin-studio-map-grid">
+                  {[
+                    { id: 'pictures_hub', title: 'All Website Pictures', desc: 'Hero, About, Gallery, Event posters & Member photos', count: `${heroImages.length + galleryItems.length} media`, icon: <ImageIcon size={16} /> },
+                    { id: 'events', title: 'Events & Posters', desc: 'Upcoming & past events, schedules, links', count: `${upcomingEvents.length + pastEvents.length} events`, icon: <Calendar size={16} /> },
+                    { id: 'gallery', title: 'Photo Gallery Albums', desc: 'Society albums and multi-photo uploads', count: `${galleryItems.length} albums`, icon: <ImageIcon size={16} /> },
+                    { id: 'execomm', title: 'ExeCom Leaders', desc: 'Faculty advisors & student office bearers', count: `${societies.length + students.length} members`, icon: <Users size={16} /> },
+                    { id: 'branches', title: '6 IEEE Societies', desc: 'APS, CS, WIE, RAS, PES, ComSoc content', count: '6 societies', icon: <Layers size={16} /> },
+                    { id: 'committees', title: 'Committees & CTA', desc: 'Operational teams & volunteer section', count: `${committees.length} teams`, icon: <Target size={16} /> },
+                    { id: 'achievements', title: 'Achievements & Stories', desc: 'Branch awards & student breakthroughs', count: `${achievements.length} awards`, icon: <Award size={16} /> },
+                    { id: 'newsletters', title: 'Newsletters & Bulletins', desc: 'Publications, PDFs & cover images', count: `${newslettersList.length} issues`, icon: <BookOpen size={16} /> },
+                    { id: 'about_kec_sb', title: 'About KEC SB Page', desc: 'Who we are, milestones & vision', count: 'Page editor', icon: <Compass size={16} /> },
+                    { id: 'researchpapers', title: 'Research & Projects', desc: 'Student papers, authors & PDFs', count: `${researchPapers.length} papers`, icon: <FileText size={16} /> },
+                    { id: 'documents', title: 'Documents Repository', desc: 'Bylaws, templates & downloads', count: `${documents.length} files`, icon: <Folder size={16} /> },
+                    { id: 'request_forms', title: 'Request Forms & Contact', desc: 'Dynamic forms, submissions & FAQ', count: `${requestForms.length} forms`, icon: <LinkIcon size={16} /> }
+                  ].map((tile) => (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      className="admin-studio-tile"
+                      onClick={() => setActiveTab(tile.id)}
+                    >
+                      <div className="admin-studio-tile-top">
+                        <span className="admin-studio-tile-icon">{tile.icon}</span>
+                        <span className="admin-studio-tile-count">{tile.count}</span>
+                      </div>
+                      <div className="admin-studio-tile-title">{tile.title}</div>
+                      <div className="admin-studio-tile-desc">{tile.desc}</div>
+                    </button>
+                  ))}
                 </div>
               </div>
 
@@ -4635,6 +5104,219 @@ const Admin = () => {
               </form>
             </div>
           )}
+
+        {/* Tab: All Website Pictures & Media Hub */}
+        {activeTab === 'pictures_hub' && (
+          <div className="animate-fade-in">
+            {/* 1. Home Hero Carousel Pictures */}
+            <div className="admin-pictures-section">
+              <div className="admin-pictures-section-head">
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>Home Hero Banner Slides ({heroImages.length})</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748b' }}>These wide banners rotate at the top of the public Home page.</p>
+                </div>
+                <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                  <label className="admin-add-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', cursor: 'pointer', margin: 0 }}>
+                    <UploadCloud size={15} />
+                    <span>Upload Hero Slide</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      style={{ display: 'none' }}
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        try {
+                          const base64 = await compressImage(file);
+                          const next = [...heroImages, base64];
+                          setHeroImages(next);
+                          localStorage.setItem('ieee_hero_images', JSON.stringify(next));
+                        } catch (err) { console.error(err); }
+                      }}
+                    />
+                  </label>
+                  <button type="button" className="action-btn-hover-edit" onClick={() => setActiveTab('stats')}>Edit URLs in Overview</button>
+                </div>
+              </div>
+              <div className="admin-pictures-grid">
+                {heroImages.map((img, idx) => (
+                  <div key={idx} className="admin-picture-tile">
+                    <img src={resolveAsset(img)} alt={`Hero Slide ${idx + 1}`} className="admin-picture-thumb" />
+                    <div className="admin-picture-meta">
+                      <div className="admin-picture-title">Hero Slide #{idx + 1}</div>
+                      <div className="admin-picture-sub">{img?.startsWith('data:') ? 'Uploaded Image' : img}</div>
+                      <div className="admin-picture-actions">
+                        <button type="button" className="action-btn-hover-edit" onClick={() => setSelectedPreviewImage(resolveAsset(img))}>Preview</button>
+                        <button
+                          type="button"
+                          className="action-btn-hover-delete"
+                          onClick={() => {
+                            const next = heroImages.filter((_, i) => i !== idx);
+                            setHeroImages(next);
+                            localStorage.setItem('ieee_hero_images', JSON.stringify(next));
+                          }}
+                        >Remove</button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 2. Home About Section Picture */}
+            <div className="admin-pictures-section">
+              <div className="admin-pictures-section-head">
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>Home &ldquo;About IEEE KEC&rdquo; Feature Picture</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748b' }}>Displayed beside the Mission &amp; Vision section on the Home page.</p>
+                </div>
+                <label className="admin-add-btn" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '8px 14px', cursor: 'pointer', margin: 0 }}>
+                  <UploadCloud size={15} />
+                  <span>Replace About Picture</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    style={{ display: 'none' }}
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (!file) return;
+                      try {
+                        const base64 = await compressImage(file);
+                        setAboutImage(base64);
+                        localStorage.setItem('ieee_about_image', base64);
+                      } catch (err) { console.error(err); }
+                    }}
+                  />
+                </label>
+              </div>
+              <div style={{ display: 'flex', gap: '18px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <img src={resolveAsset(aboutImage)} alt="About IEEE KEC" style={{ width: '240px', height: '150px', objectFit: 'cover', borderRadius: '10px', border: '1px solid #e2e8f0' }} />
+                <div style={{ flex: 1, minWidth: '240px' }}>
+                  <label style={{ display: 'block', marginBottom: '6px' }}>Image URL or Data URI</label>
+                  <div style={{ display: 'flex', gap: '8px' }}>
+                    <input
+                      type="text"
+                      value={aboutImage || ''}
+                      onChange={(e) => {
+                        setAboutImage(e.target.value);
+                        localStorage.setItem('ieee_about_image', e.target.value);
+                      }}
+                      placeholder="/assets/kec_itpark.jpg or https://..."
+                      style={{ flex: 1 }}
+                    />
+                    <button type="button" className="action-btn-hover-edit" onClick={() => setSelectedPreviewImage(resolveAsset(aboutImage))}>Preview</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* 3. Photo Gallery Albums */}
+            <div className="admin-pictures-section">
+              <div className="admin-pictures-section-head">
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>Photo Gallery Albums ({galleryItems.length})</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748b' }}>Click Edit on any album to add, reorder, or replace its photos.</p>
+                </div>
+                <button type="button" className="admin-add-btn" onClick={() => openAddModal('gallery')}>+ New Gallery Album</button>
+              </div>
+              <div className="admin-pictures-grid">
+                {galleryItems.map((album) => {
+                  const cover = (album.images && album.images[0]) || album.image || '';
+                  return (
+                    <div key={album.id || album._id} className="admin-picture-tile">
+                      {cover ? (
+                        <img src={resolveAsset(cover)} alt={album.title} className="admin-picture-thumb" />
+                      ) : (
+                        <div className="admin-picture-thumb" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '12px' }}>No Cover Photo</div>
+                      )}
+                      <div className="admin-picture-meta">
+                        <div className="admin-picture-title">{album.title}</div>
+                        <div className="admin-picture-sub">{album.cat || 'General'} • {(album.images && album.images.length) || (cover ? 1 : 0)} photo(s)</div>
+                        <div className="admin-picture-actions">
+                          <button type="button" className="action-btn-hover-edit" onClick={() => openEditModal('gallery', album)}>Edit Photos</button>
+                          {cover && <button type="button" className="action-btn-hover-edit" onClick={() => setSelectedPreviewImage(resolveAsset(cover))}>View</button>}
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 4. Event Posters & Highlighted Banners */}
+            <div className="admin-pictures-section">
+              <div className="admin-pictures-section-head">
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>Event Posters ({upcomingEvents.length + pastEvents.length})</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748b' }}>Update posters and highlight images for upcoming and past events.</p>
+                </div>
+                <button type="button" className="admin-add-btn" onClick={() => openAddModal('event')}>+ Add Event</button>
+              </div>
+              <div className="admin-pictures-grid">
+                {[...upcomingEvents, ...pastEvents].map((ev) => {
+                  const poster = ev.image || ev.highlightImage || '';
+                  return (
+                    <div key={ev.id || ev._id} className="admin-picture-tile">
+                      {poster ? (
+                        <img src={resolveAsset(poster)} alt={ev.title} className="admin-picture-thumb" />
+                      ) : (
+                        <div className="admin-picture-thumb" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#64748b', fontSize: '12px' }}>No Poster</div>
+                      )}
+                      <div className="admin-picture-meta">
+                        <div className="admin-picture-title">{ev.title}</div>
+                        <div className="admin-picture-sub">{ev.date || 'TBA'} • {ev.society || 'IEEE SB'}</div>
+                        <div className="admin-picture-actions">
+                          <button type="button" className="action-btn-hover-edit" onClick={() => openEditModal('event', ev)}>Edit Poster</button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 5. ExeCom Faculty & Student Portraits */}
+            <div className="admin-pictures-section">
+              <div className="admin-pictures-section-head">
+                <div>
+                  <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 700 }}>ExeCom Faculty &amp; Student Photos ({societies.length + students.length})</h3>
+                  <p style={{ margin: '2px 0 0', fontSize: '12.5px', color: '#64748b' }}>Click Edit Photo on any leader to update their portrait.</p>
+                </div>
+                <button type="button" className="action-btn-hover-edit" onClick={() => setActiveTab('execomm')}>Manage Full Roster</button>
+              </div>
+              <div className="admin-pictures-grid">
+                {societies.map((m) => (
+                  <div key={`soc-${m.id}`} className="admin-picture-tile">
+                    <div style={{ padding: '14px', display: 'flex', justifyContent: 'center', background: '#f1f5f9' }}>
+                      <AvatarThumb src={m.image} name={m.name} size={76} onClick={() => m.image && setSelectedPreviewImage(resolveAsset(m.image))} />
+                    </div>
+                    <div className="admin-picture-meta">
+                      <div className="admin-picture-title">{m.name}</div>
+                      <div className="admin-picture-sub">Faculty • {m.position || m.society}</div>
+                      <div className="admin-picture-actions">
+                        <button type="button" className="action-btn-hover-edit" onClick={() => openEditModal('society', m)}>Edit Photo</button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+                {students.map((m) => (
+                  <div key={`stu-${m.id}`} className="admin-picture-tile">
+                    <div style={{ padding: '14px', display: 'flex', justifyContent: 'center', background: '#f1f5f9' }}>
+                      <AvatarThumb src={m.image} name={m.name} size={76} onClick={() => m.image && setSelectedPreviewImage(resolveAsset(m.image))} />
+                    </div>
+                    <div className="admin-picture-meta">
+                      <div className="admin-picture-title">{m.name}</div>
+                      <div className="admin-picture-sub">Student • {m.position || m.society}</div>
+                      <div className="admin-picture-actions">
+                        <button type="button" className="action-btn-hover-edit" onClick={() => openEditModal('student', m)}>Edit Photo</button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Tab 2: Gallery CRUD Operations */}
         {activeTab === 'gallery' && (
@@ -11181,6 +11863,236 @@ const Admin = () => {
             )}
           </div>
         )}
+        {/* Tab: Database Inbox & Submissions (Contacts, Membership Joins, Feedback, Subscribers) */}
+        {activeTab === 'db_inbox' && (
+          <div className="animate-fade-in">
+            <div className="card">
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
+                <div>
+                  <h2 style={{ fontSize: '19px', margin: 0 }}>Database Submissions &amp; Inbox</h2>
+                  <p style={{ fontSize: '13px', color: '#64748b', margin: '4px 0 0' }}>
+                    View, update status, or delete MongoDB records submitted by website visitors.
+                  </p>
+                </div>
+                <button type="button" className="admin-add-btn" onClick={loadDatabaseInbox} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <RefreshCw size={14} />
+                  <span>Refresh from MongoDB</span>
+                </button>
+              </div>
+
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px' }}>
+                {[
+                  { id: 'contact', label: `Contact Messages (${dbContacts.length})` },
+                  { id: 'join', label: `Membership Joins (${dbJoins.length})` },
+                  { id: 'feedback', label: `Feedback (${dbFeedbacks.length})` },
+                  { id: 'newsletter', label: `Subscribers (${dbSubscribers.length})` }
+                ].map((sub) => (
+                  <button
+                    key={sub.id}
+                    type="button"
+                    onClick={() => setInboxSection(sub.id)}
+                    className={inboxSection === sub.id ? 'admin-add-btn' : 'action-btn-hover-edit'}
+                    style={{ padding: '8px 14px' }}
+                  >
+                    {sub.label}
+                  </button>
+                ))}
+              </div>
+
+              {inboxError && (
+                <div style={{ padding: '12px 16px', backgroundColor: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: '8px', marginBottom: '16px', fontSize: '13px' }}>
+                  {inboxError}
+                </div>
+              )}
+
+              {inboxLoading ? (
+                <p style={{ color: '#64748b', fontSize: '13.5px' }}>Loading records from MongoDB...</p>
+              ) : (
+                <>
+                  {inboxSection === 'contact' && (
+                    <div style={{ overflowX: 'auto' }}>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Name</th>
+                            <th>Email</th>
+                            <th>Subject / Dept</th>
+                            <th>Message</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {dbContacts.length === 0 ? (
+                            <tr><td colSpan={5} style={{ textAlign: 'center', color: '#64748b' }}>No contact messages found.</td></tr>
+                          ) : dbContacts.map((c) => (
+                            <tr key={c._id}>
+                              <td style={{ fontWeight: 600 }}>{c.fullName || c.name}</td>
+                              <td>{c.email}</td>
+                              <td>{c.department || c.subject || '-'}</td>
+                              <td style={{ maxWidth: '320px' }}>{c.message}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="action-btn-hover-delete"
+                                  onClick={async () => {
+                                    if (!window.confirm('Delete this contact message from MongoDB?')) return;
+                                    const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+                                    const res = await fetch(`${API}/contact/${c._id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+                                    if (res.ok) setDbContacts((prev) => prev.filter((item) => item._id !== c._id));
+                                  }}
+                                >
+                                  Delete
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {inboxSection === 'join' && (
+                    <div style={{ overflowX: 'auto' }}>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Name</th>
+                            <th>Email / Phone</th>
+                            <th>Department / Year</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {dbJoins.length === 0 ? (
+                            <tr><td colSpan={5} style={{ textAlign: 'center', color: '#64748b' }}>No membership applications found.</td></tr>
+                          ) : dbJoins.map((j) => (
+                            <tr key={j._id}>
+                              <td style={{ fontWeight: 600 }}>{j.fullName || j.name}</td>
+                              <td>{j.email}<br /><span style={{ fontSize: '12px', color: '#64748b' }}>{j.phone || ''}</span></td>
+                              <td>{j.department || '-'} {j.year ? `• ${j.year}` : ''}</td>
+                              <td>
+                                <select
+                                  value={j.status || 'Pending'}
+                                  onChange={async (e) => {
+                                    const status = e.target.value;
+                                    const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+                                    const res = await fetch(`${API}/join/${j._id}`, {
+                                      method: 'PUT',
+                                      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+                                      body: JSON.stringify({ status })
+                                    });
+                                    if (res.ok) setDbJoins((prev) => prev.map((item) => item._id === j._id ? { ...item, status } : item));
+                                  }}
+                                >
+                                  <option value="Pending">Pending</option>
+                                  <option value="Approved">Approved</option>
+                                  <option value="Rejected">Rejected</option>
+                                </select>
+                              </td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="action-btn-hover-delete"
+                                  onClick={async () => {
+                                    if (!window.confirm('Delete this membership application from MongoDB?')) return;
+                                    const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+                                    const res = await fetch(`${API}/join/${j._id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+                                    if (res.ok) setDbJoins((prev) => prev.filter((item) => item._id !== j._id));
+                                  }}
+                                >
+                                  Delete
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {inboxSection === 'feedback' && (
+                    <div style={{ overflowX: 'auto' }}>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Name / Email</th>
+                            <th>Rating</th>
+                            <th>Message</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {dbFeedbacks.length === 0 ? (
+                            <tr><td colSpan={4} style={{ textAlign: 'center', color: '#64748b' }}>No feedback submissions found.</td></tr>
+                          ) : dbFeedbacks.map((f) => (
+                            <tr key={f._id}>
+                              <td>{f.name || 'Anonymous'}<br /><span style={{ fontSize: '12px', color: '#64748b' }}>{f.email || ''}</span></td>
+                              <td>{f.rating || '-'}</td>
+                              <td>{f.message || f.comments}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="action-btn-hover-delete"
+                                  onClick={async () => {
+                                    if (!window.confirm('Delete this feedback from MongoDB?')) return;
+                                    const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+                                    const res = await fetch(`${API}/feedback/${f._id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+                                    if (res.ok) setDbFeedbacks((prev) => prev.filter((item) => item._id !== f._id));
+                                  }}
+                                >
+                                  Delete
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+
+                  {inboxSection === 'newsletter' && (
+                    <div style={{ overflowX: 'auto' }}>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Subscriber Email</th>
+                            <th>Subscribed At</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {dbSubscribers.length === 0 ? (
+                            <tr><td colSpan={3} style={{ textAlign: 'center', color: '#64748b' }}>No newsletter subscribers found.</td></tr>
+                          ) : dbSubscribers.map((s) => (
+                            <tr key={s._id}>
+                              <td style={{ fontWeight: 600 }}>{s.email}</td>
+                              <td>{s.createdAt ? new Date(s.createdAt).toLocaleDateString() : '-'}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="action-btn-hover-delete"
+                                  onClick={async () => {
+                                    if (!window.confirm('Remove this subscriber from MongoDB?')) return;
+                                    const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
+                                    const res = await fetch(`${API}/newsletter/${s._id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+                                    if (res.ok) setDbSubscribers((prev) => prev.filter((item) => item._id !== s._id));
+                                  }}
+                                >
+                                  Remove
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+        )}
         </main>
       </div>
 
@@ -12492,13 +13404,13 @@ const Admin = () => {
         .admin-shell .admin-add-btn,
         .admin-shell .admin-save-btn,
         .admin-shell button[type="submit"] {
-          background-color: #0B192C !important;
+          background: linear-gradient(135deg, #0284c7 0%, #00629B 100%) !important;
           color: #ffffff !important;
           border-radius: 8px !important;
           font-weight: 600 !important;
           font-size: 13.5px !important;
-          padding: 10px 22px !important;
-          box-shadow: 0 2px 6px rgba(11, 25, 44, 0.25) !important;
+          padding: 10px 20px !important;
+          box-shadow: 0 2px 8px rgba(2, 132, 199, 0.24) !important;
           border: 1px solid transparent !important;
           cursor: pointer !important;
           transition: all 0.15s ease !important;
@@ -12507,8 +13419,8 @@ const Admin = () => {
         .admin-shell .admin-add-btn:hover,
         .admin-shell .admin-save-btn:hover,
         .admin-shell button[type="submit"]:hover {
-          background-color: #07263e !important;
-          box-shadow: 0 4px 12px rgba(11, 25, 44, 0.35) !important;
+          background: linear-gradient(135deg, #0369a1 0%, #004e7c 100%) !important;
+          box-shadow: 0 4px 14px rgba(2, 132, 199, 0.32) !important;
           transform: translateY(-1px) !important;
         }
 

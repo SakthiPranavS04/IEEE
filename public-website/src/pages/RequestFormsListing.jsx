@@ -59,8 +59,8 @@ const RequestFormsListing = () => {
   const [targetForm, setTargetForm] = useState(null);
 
   useEffect(() => {
-    // Load request forms from localStorage
-    const loadForms = () => {
+    // Load request forms from MongoDB settings with localStorage fallback
+    const loadForms = async () => {
       setLoading(true);
       const stored = localStorage.getItem('ieee_request_forms');
       if (stored) {
@@ -71,10 +71,20 @@ const RequestFormsListing = () => {
           console.error("Error reading request forms", e);
         }
       }
-      // Add a slight delay to show premium shimmer skeletons
-      setTimeout(() => {
+      try {
+        const res = await fetch(`${API}/settings/ieee_request_forms`);
+        if (res.ok) {
+          const doc = await res.json();
+          if (doc && Array.isArray(doc.value)) {
+            setForms(doc.value);
+            localStorage.setItem('ieee_request_forms', JSON.stringify(doc.value));
+          }
+        }
+      } catch (e) {
+        console.error("Error fetching request forms from API", e);
+      } finally {
         setLoading(false);
-      }, 600);
+      }
     };
 
     loadForms();

@@ -127,6 +127,31 @@ const Committees = () => {
     } else {
       localStorage.setItem('ieee_committees_cta_v1', JSON.stringify(defaultCta));
     }
+
+    fetch(`${API}/settings`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((list) => {
+        if (!Array.isArray(list)) return;
+        const map = {};
+        list.forEach((item) => { if (item && item.key) map[item.key] = item.value; });
+        if (Array.isArray(map.ieee_operational_committees)) {
+          setOpCommittees(map.ieee_operational_committees);
+          localStorage.setItem('ieee_operational_committees', JSON.stringify(map.ieee_operational_committees));
+        }
+        if (map.ieee_committees_philosophy_v1 && typeof map.ieee_committees_philosophy_v1 === 'object') {
+          setPhilosophy(map.ieee_committees_philosophy_v1);
+          localStorage.setItem('ieee_committees_philosophy_v1', JSON.stringify(map.ieee_committees_philosophy_v1));
+        }
+        if (map.ieee_committees_cta_v1 && typeof map.ieee_committees_cta_v1 === 'object') {
+          const parsedCta = { ...map.ieee_committees_cta_v1 };
+          if (parsedCta.btnLink === "https://forms.gle/mockvolunteer") {
+            parsedCta.btnLink = "/request/forms";
+          }
+          setCta(parsedCta);
+          localStorage.setItem('ieee_committees_cta_v1', JSON.stringify(parsedCta));
+        }
+      })
+      .catch(() => {});
   }, []);
 
   return (

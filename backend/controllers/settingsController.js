@@ -142,30 +142,34 @@ const syncTeamMembers = async (key, valueStr) => {
   }
 };
 
-// @desc    Update a setting
+// @desc    Update or create (upsert) a setting
 // @route   PUT /api/settings/:key
 // @access  Private/Admin
 export const updateSetting = async (req, res) => {
   try {
     const { value, description } = req.body;
 
-    const setting = await Setting.findOne({ key: req.params.key });
+    let setting = await Setting.findOne({ key: req.params.key });
 
     if (setting) {
       setting.value = value !== undefined ? value : setting.value;
-      setting.description = description || setting.description;
-
-      const updatedSetting = await setting.save();
-      
-      // Sync to real database collections if necessary
-      if (req.params.key === 'ieee_execomm_societies_v3' || req.params.key === 'ieee_execomm_students_v3') {
-        await syncTeamMembers(req.params.key, updatedSetting.value);
-      }
-
-      res.json(updatedSetting);
+      if (description !== undefined) setting.description = description;
     } else {
-      res.status(404).json({ message: 'Setting not found' });
+      setting = new Setting({
+        key: req.params.key,
+        value,
+        description: description || '',
+      });
     }
+
+    const savedSetting = await setting.save();
+
+    // Sync to real database collections if necessary
+    if (req.params.key === 'ieee_execomm_societies_v3' || req.params.key === 'ieee_execomm_students_v3') {
+      await syncTeamMembers(req.params.key, savedSetting.value);
+    }
+
+    res.json(savedSetting);
   } catch (error) {
     res.status(400).json({ message: error.message });
   }

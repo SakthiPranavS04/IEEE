@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { Lock, Unlock, LogOut, Check, Trash2, Edit3, Plus, Image as ImageIcon, BarChart3, Database, X, Calendar, Award, Users, Target, Settings, Link as LinkIcon, AlertCircle, FileText, Compass, Layers, Save, RefreshCw, MessageSquare, ArrowUp, ArrowDown, Flame, Bell, ChevronDown, ChevronUp, ChevronRight, Menu, Home as HomeIcon, Folder, Eye, EyeOff, CheckCircle2, RotateCcw, UploadCloud, ExternalLink, BookOpen, Download } from 'lucide-react';
+import { Lock, Unlock, LogOut, Check, Trash2, Edit3, Plus, Image as ImageIcon, BarChart3, Database, X, Calendar, Award, Users, Target, Settings, Link as LinkIcon, AlertCircle, FileText, Compass, Layers, Save, RefreshCw, MessageSquare, ArrowUp, ArrowDown, Flame, Bell, ChevronDown, ChevronUp, ChevronRight, Menu, Home as HomeIcon, Folder, Eye, EyeOff, CheckCircle2, RotateCcw, UploadCloud, ExternalLink, BookOpen, Download, MapPin, Lightbulb, Palette, Star, User, Paperclip } from 'lucide-react';
 import API from '../services/api';
 import './Admin.css';
 import { apsData } from '../data/aps';
@@ -2545,7 +2545,7 @@ const Admin = () => {
         updatedPast.push(newEvent);
       }
 
-      const targetEv = (eventType === 'upcoming' ? updatedUpcoming : updatedPast).find(ev => ev.id === combinedId || ev._id === combinedId);
+      const targetEv = (eventIsUpcoming ? updatedUpcoming : updatedPast).find(ev => ev.id === combinedId || ev._id === combinedId);
       if (targetEv) {
         const evPayload = {
           title: targetEv.title,
@@ -2558,7 +2558,7 @@ const Admin = () => {
           tag: targetEv.tag,
           highlights: targetEv.highlights,
           link: targetEv.link,
-          isUpcoming: eventType === 'upcoming',
+          isUpcoming: Boolean(eventIsUpcoming),
           isHighlighted: targetEv.isHighlighted,
           highlightOrder: targetEv.highlightOrder,
           highlightDescription: targetEv.highlightDescription,

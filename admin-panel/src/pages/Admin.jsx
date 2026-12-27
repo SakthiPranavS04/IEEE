@@ -213,6 +213,14 @@ const Admin = () => {
   const [newSettingVal, setNewSettingVal] = useState('');
   const [dbStatus, setDbStatus] = useState('checking'); // 'checking' | 'connected' | 'saving' | 'offline'
   const [lastSyncedAt, setLastSyncedAt] = useState(null);
+  const [toast, setToast] = useState(null);
+
+  const showToast = (message, type = 'success') => {
+    setToast({ message, type });
+    setTimeout(() => {
+      setToast((prev) => (prev && prev.message === message ? null : prev));
+    }, 3200);
+  };
 
   const checkDbHealth = async () => {
     setDbStatus((prev) => (prev === 'connected' ? 'connected' : 'checking'));
@@ -2952,6 +2960,7 @@ const Admin = () => {
       }
     }
 
+    showToast(`${modalMode === 'add' ? 'Added' : 'Updated'} ${modalType} & synced to MongoDB`);
     setIsModalOpen(false);
   };
 
@@ -4517,53 +4526,33 @@ const Admin = () => {
                 </div>
               </div>
 
-              {/* Website Pages & Pictures Quick-Jump Map */}
-              <div className="admin-studio-map-card">
-                <div className="admin-studio-map-header">
-                  <div>
-                    <h3>Website Content &amp; Pictures Directory</h3>
-                    <p>Jump directly to any page section or manage all website pictures in one place.</p>
-                  </div>
-                  <button
-                    type="button"
-                    className="admin-add-btn"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 16px' }}
-                    onClick={() => setActiveTab('pictures_hub')}
-                  >
-                    <ImageIcon size={15} />
-                    <span>Open All Pictures Hub</span>
-                  </button>
-                </div>
-                <div className="admin-studio-map-grid">
-                  {[
-                    { id: 'pictures_hub', title: 'All Website Pictures', desc: 'Hero, About, Gallery, Event posters & Member photos', count: `${heroImages.length + galleryItems.length} media`, icon: <ImageIcon size={16} /> },
-                    { id: 'events', title: 'Events & Posters', desc: 'Upcoming & past events, schedules, links', count: `${upcomingEvents.length + pastEvents.length} events`, icon: <Calendar size={16} /> },
-                    { id: 'gallery', title: 'Photo Gallery Albums', desc: 'Society albums and multi-photo uploads', count: `${galleryItems.length} albums`, icon: <ImageIcon size={16} /> },
-                    { id: 'execomm', title: 'ExeCom Leaders', desc: 'Faculty advisors & student office bearers', count: `${societies.length + students.length} members`, icon: <Users size={16} /> },
-                    { id: 'branches', title: '6 IEEE Societies', desc: 'APS, CS, WIE, RAS, PES, ComSoc content', count: '6 societies', icon: <Layers size={16} /> },
-                    { id: 'committees', title: 'Committees & CTA', desc: 'Operational teams & volunteer section', count: `${committees.length} teams`, icon: <Target size={16} /> },
-                    { id: 'achievements', title: 'Achievements & Stories', desc: 'Branch awards & student breakthroughs', count: `${achievements.length} awards`, icon: <Award size={16} /> },
-                    { id: 'newsletters', title: 'Newsletters & Bulletins', desc: 'Publications, PDFs & cover images', count: `${newslettersList.length} issues`, icon: <BookOpen size={16} /> },
-                    { id: 'about_kec_sb', title: 'About KEC SB Page', desc: 'Who we are, milestones & vision', count: 'Page editor', icon: <Compass size={16} /> },
-                    { id: 'researchpapers', title: 'Research & Projects', desc: 'Student papers, authors & PDFs', count: `${researchPapers.length} papers`, icon: <FileText size={16} /> },
-                    { id: 'documents', title: 'Documents Repository', desc: 'Bylaws, templates & downloads', count: `${documents.length} files`, icon: <Folder size={16} /> },
-                    { id: 'request_forms', title: 'Request Forms & Contact', desc: 'Dynamic forms, submissions & FAQ', count: `${requestForms.length} forms`, icon: <LinkIcon size={16} /> }
-                  ].map((tile) => (
-                    <button
-                      key={tile.id}
-                      type="button"
-                      className="admin-studio-tile"
-                      onClick={() => setActiveTab(tile.id)}
-                    >
-                      <div className="admin-studio-tile-top">
-                        <span className="admin-studio-tile-icon">{tile.icon}</span>
-                        <span className="admin-studio-tile-count">{tile.count}</span>
-                      </div>
-                      <div className="admin-studio-tile-title">{tile.title}</div>
-                      <div className="admin-studio-tile-desc">{tile.desc}</div>
-                    </button>
-                  ))}
-                </div>
+              {/* Streamlined Quick Actions & Shortcuts Strip */}
+              <div className="admin-quick-strip">
+                <span className="admin-quick-strip-label">Quick Actions:</span>
+                <button type="button" className="admin-quick-pill primary" onClick={() => setActiveTab('pictures_hub')}>
+                  <ImageIcon size={14} /> All Pictures ({heroImages.length + galleryItems.length})
+                </button>
+                <button type="button" className="admin-quick-pill" onClick={() => openAddModal('event')}>
+                  <Plus size={14} /> Add Event
+                </button>
+                <button type="button" className="admin-quick-pill" onClick={() => openAddModal('gallery')}>
+                  <Plus size={14} /> New Album
+                </button>
+                <button type="button" className="admin-quick-pill" onClick={() => openAddModal('student')}>
+                  <Plus size={14} /> Add Member
+                </button>
+                <button type="button" className="admin-quick-pill" onClick={() => setActiveTab('branches')}>
+                  <Layers size={14} /> 6 Societies
+                </button>
+                <button type="button" className="admin-quick-pill" onClick={() => setActiveTab('site_chrome')}>
+                  <Globe size={14} /> Header &amp; Footer
+                </button>
+                <button type="button" className="admin-quick-pill" onClick={() => setActiveTab('all_settings')}>
+                  <Sliders size={14} /> All Settings
+                </button>
+                <button type="button" className="admin-quick-pill" onClick={() => setActiveTab('db_inbox')}>
+                  <Database size={14} /> DB Inbox
+                </button>
               </div>
 
               {statsSaved && (
@@ -13777,6 +13766,12 @@ const Admin = () => {
           border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
         }
       `}</style>
+      {toast && (
+        <div className={`admin-toast ${toast.type || 'success'}`} role="status">
+          <CheckCircle2 size={16} style={{ color: toast.type === 'error' ? '#dc2626' : '#22c55e', flexShrink: 0 }} />
+          <span>{toast.message}</span>
+        </div>
+      )}
     </div>
   );
 };

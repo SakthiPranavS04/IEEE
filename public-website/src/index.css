@@ -1900,19 +1900,25 @@ main.has-animated-bg > div {
   }
 }
 
-/* Brand-Color Hover States for Call, Email, LinkedIn & YouTube */
-a[href^="tel:"],
-a[href^="mailto:"],
-a[href*="linkedin.com"],
-a[href*="youtube.com"],
-a[href*="youtu.be"] {
+/* Brand-Color Hover States for Icon / Floating / Button Links Only (not plain text) */
+a[href^="tel:"].btn,
+a[href^="tel:"][style*="border"],
+a[href^="mailto:"].btn,
+a[href^="mailto:"][style*="border"],
+a[href*="linkedin.com"].btn,
+a[href*="linkedin.com"].social-icon-btn,
+a[href*="linkedin.com"][style*="border"],
+a[href*="youtube.com"].btn,
+a[href*="youtube.com"].social-icon-btn,
+a[href*="youtube.com"][style*="border"],
+a[href*="youtu.be"].btn,
+a[href*="youtu.be"].social-icon-btn,
+a[href*="instagram.com"].btn,
+a[href*="instagram.com"].social-icon-btn {
   transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
 }
 
-/* Call / Phone -> Green hover */
-a[href^="tel:"]:hover {
-  color: #16a34a !important;
-}
+/* Call / Phone button -> Green hover */
 a[href^="tel:"].btn:hover,
 a[href^="tel:"][style*="border"]:hover {
   background-color: #16a34a !important;
@@ -1920,10 +1926,7 @@ a[href^="tel:"][style*="border"]:hover {
   color: #ffffff !important;
 }
 
-/* Email / Mail -> Red hover */
-a[href^="mailto:"]:hover {
-  color: #dc2626 !important;
-}
+/* Email / Mail button -> Red hover */
 a[href^="mailto:"].btn:hover,
 a[href^="mailto:"][style*="border"]:hover {
   background-color: #dc2626 !important;
@@ -1931,10 +1934,7 @@ a[href^="mailto:"][style*="border"]:hover {
   color: #ffffff !important;
 }
 
-/* LinkedIn -> Blue hover */
-a[href*="linkedin.com"]:hover {
-  color: #0a66c2 !important;
-}
+/* LinkedIn button/icon -> Blue hover */
 a[href*="linkedin.com"].btn:hover,
 a[href*="linkedin.com"].social-icon-btn:hover,
 a[href*="linkedin.com"][style*="border"]:hover {
@@ -1943,16 +1943,22 @@ a[href*="linkedin.com"][style*="border"]:hover {
   color: #ffffff !important;
 }
 
-/* YouTube -> Red hover */
-a[href*="youtube.com"]:hover,
-a[href*="youtu.be"]:hover {
-  color: #ff0000 !important;
-}
+/* YouTube button/icon -> Red hover */
 a[href*="youtube.com"].btn:hover,
 a[href*="youtube.com"].social-icon-btn:hover,
-a[href*="youtube.com"][style*="border"]:hover {
+a[href*="youtube.com"][style*="border"]:hover,
+a[href*="youtu.be"].btn:hover,
+a[href*="youtu.be"].social-icon-btn:hover {
   background-color: #ff0000 !important;
   border-color: #ff0000 !important;
+  color: #ffffff !important;
+}
+
+/* Instagram button/icon -> Brand gradient hover */
+a[href*="instagram.com"].btn:hover,
+a[href*="instagram.com"].social-icon-btn:hover {
+  background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af) !important;
+  border-color: #dd2a7b !important;
   color: #ffffff !important;
 }
 

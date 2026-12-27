@@ -187,12 +187,6 @@ const Footer = () => {
           color: #ffffff !important;
           box-shadow: 0 4px 14px rgba(221, 42, 123, 0.4) !important;
         }
-        footer a[href^="tel:"]:hover {
-          color: #22c55e !important;
-        }
-        footer a[href^="mailto:"]:hover {
-          color: #ef4444 !important;
-        }
         .footer-link-hover:hover {
           color: #fff !important;
           padding-left: 4px;

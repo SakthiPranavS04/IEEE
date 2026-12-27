@@ -1,6 +1,19 @@
 import jwt from 'jsonwebtoken';
 import Admin from '../models/Admin.js';
 
+const getAllowedAdminEmails = () => {
+  const raw = process.env.ADMIN_ALLOWED_EMAILS || 'sakthipranavs.24cse@kongu.edu,ieeekec24@gmail.com';
+  return raw
+    .split(',')
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean);
+};
+
+const isAllowedAdminEmail = (email) => {
+  if (!email) return false;
+  return getAllowedAdminEmails().includes(String(email).trim().toLowerCase());
+};
+
 // Generate JWT
 const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || 'secret123', {
@@ -13,8 +26,12 @@ const generateToken = (id) => {
 // @access  Public
 export const authAdmin = async (req, res) => {
   const { email, password } = req.body;
-  
-  console.log("Email:", email);
+
+  if (!isAllowedAdminEmail(email)) {
+    return res.status(403).json({
+      message: 'Access denied: this email is not authorized for admin access'
+    });
+  }
 
   try {
     const admin = await Admin.findOne({ email });
@@ -54,6 +71,12 @@ export const authAdmin = async (req, res) => {
 // @access  Private (should be restricted in prod)
 export const registerAdmin = async (req, res) => {
   const { name, email, password } = req.body;
+
+  if (!isAllowedAdminEmail(email)) {
+    return res.status(403).json({
+      message: 'Registration denied: only authorized office-bearer emails are permitted'
+    });
+  }
 
   try {
     const adminExists = await Admin.findOne({ email });

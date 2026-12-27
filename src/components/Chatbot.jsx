@@ -50,9 +50,9 @@ I can answer questions about **every section of our portal** with live database 
 • Technical Societies (CS, APS, WIE, RAS, PES, ComSoc)
 • Upcoming & past events, achievements & newsletters
 • ExeCom faculty advisors, student leaders & committees
-• Research papers, KEC SRC funding, documents & request forms`,
+• Research papers, KEC SRC funding & branch documents`,
     actions: [
-      { label: 'Join IEEE KEC SB', path: '/request/membership' },
+      { label: 'About IEEE KEC SB', path: '/about/ieee-kec-sb' },
       { label: 'Upcoming Events', path: '/events/upcoming' }
     ],
     time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
@@ -199,7 +199,7 @@ I can answer questions about **every section of our portal** with live database 
     { text: 'ExeCom Team', query: 'execomm' },
     { text: 'Research & SRC', query: 'research' },
     { text: 'Newsletters & Gallery', query: 'newsletters and gallery' },
-    { text: 'Forms & Documents', query: 'documents and forms' },
+    { text: 'Documents', query: 'documents' },
     { text: 'Contact Details', query: 'contact' }
   ];
 
@@ -345,7 +345,7 @@ I can answer questions about **every section of our portal** with live database 
           text: `### ${soc.title}\n\n${soc.desc}\n\n• **Portal Page:** [${soc.title}](${soc.path})`,
           actions: [
             { label: `Open ${soc.title.split('(')[0].trim()}`, path: soc.path },
-            { label: 'Join Membership', path: '/request/membership' }
+            { label: 'Contact Team', path: '/contact' }
           ]
         };
       }
@@ -369,16 +369,15 @@ I can answer questions about **every section of our portal** with live database 
       };
     }
 
-    // 4. How to Join / Membership / Fees / UPI
+    // 4. How to Join / Membership / Benefits
     if (q.includes('join') || q.includes('register') || q.includes('membership') || q.includes('admission') || q.includes('enroll') || q.includes('fee') || q.includes('payment') || q.includes('upi')) {
       return {
         text: `### Joining IEEE KEC SB (Branch Code: 30041)
 
-**Steps to Register:**
-1. Open the [IEEE Membership Form](/request/membership)
-2. Enter your student details, department, roll number & IEEE society preference
-3. Complete the membership fee via the **UPI QR Code / ID** shown on the form
-4. Upload your payment screenshot (JPG/PNG/PDF) for verification
+**How to Enroll:**
+1. Reach out to our Student Branch office bearers via the [Contact Page](/contact) or email [${liveData.contact.email}](mailto:${liveData.contact.email})
+2. Share your name, department, year, and preferred IEEE technical society
+3. Our team will guide you through official IEEE membership enrollment and branch onboarding
 
 **Member Benefits:**
 • Access to **IEEE Xplore Digital Library** & technical journals
@@ -386,7 +385,8 @@ I can answer questions about **every section of our portal** with live database 
 • Leadership roles in Student Chapters & Operational Committees
 • Seed funding & patent support via **KEC SRC**`,
         actions: [
-          { label: 'Open Membership Form', path: '/request/membership' }
+          { label: 'Contact Branch Team', path: '/contact' },
+          { label: 'About IEEE KEC SB', path: '/about/ieee-kec-sb' }
         ]
       };
     }
@@ -451,10 +451,10 @@ I can answer questions about **every section of our portal** with live database 
     // 9. Operational Committees & Volunteering
     if (q.includes('committee') || q.includes('volunteer') || q.includes('team') || q.includes('operational')) {
       return {
-        text: `### Operational Committees\n\nOur operational teams manage **Technical Workshops**, **Editorial & Design**, **Public Relations**, **Event Management**, and **Web & Media**.\n\nInterested in volunteering? Submit a request or reach out through our forms portal.`,
+        text: `### Operational Committees\n\nOur operational teams manage **Technical Workshops**, **Editorial & Design**, **Public Relations**, **Event Management**, and **Web & Media**.\n\nInterested in volunteering? Reach out to our team on the Contact page or meet our student leads.`,
         actions: [
           { label: 'View Committees', path: '/committees' },
-          { label: 'Request Forms', path: '/request/forms' }
+          { label: 'Contact Us', path: '/contact' }
         ]
       };
     }
@@ -470,13 +470,12 @@ I can answer questions about **every section of our portal** with live database 
       };
     }
 
-    // 11. Documents & Request Forms
-    if (q.includes('document') || q.includes('bylaw') || q.includes('template') || q.includes('form') || q.includes('proposal') || q.includes('bill') || q.includes('settlement') || q.includes('download')) {
+    // 11. Documents Repository
+    if (q.includes('document') || q.includes('bylaw') || q.includes('template') || q.includes('download')) {
       return {
-        text: `### Documents & Request Forms\n\n1. **Documents Repository:** Bylaws, templates, and official branch files at [/documents](/documents)\n2. **Request Forms Hub:** Access **Event Pre-Proposal**, **Bill Settlement**, and **IEEE Membership** forms at [/request/forms](/request/forms)`,
+        text: `### Documents Repository\n\nBrowse official branch bylaws, templates, and downloadable resources at [/documents](/documents).`,
         actions: [
-          { label: 'Documents Repository', path: '/documents' },
-          { label: 'Request Forms', path: '/request/forms' }
+          { label: 'Documents Repository', path: '/documents' }
         ]
       };
     }
@@ -508,7 +507,7 @@ I can answer questions about **every section of our portal** with live database 
         text: `### Hello! Welcome to IEEE KEC SB\n\nAsk me anything about **membership**, **our 6 societies**, **upcoming events**, **achievements**, **ExeCom leaders**, **documents**, or **contact details**.`,
         actions: [
           { label: 'Upcoming Events', path: '/events/upcoming' },
-          { label: 'Join Membership', path: '/request/membership' }
+          { label: 'About IEEE KEC SB', path: '/about/ieee-kec-sb' }
         ]
       };
     }
@@ -521,7 +520,7 @@ I can answer questions about **every section of our portal** with live database 
 
     // Smart Fallback
     return {
-      text: `### How Can I Help?\n\nI didn't find an exact match for *"${query}"*, but I can answer questions on any of these topics:\n\n1. **Membership & Fees** — *"how to join"* or *"membership fee"*\n2. **6 Technical Societies** — *"CS"*, *"APS"*, *"WIE"*, *"RAS"*, *"PES"*, or *"ComSoc"*\n3. **Events & Notices** — *"upcoming events"* or *"past events"*\n4. **ExeCom & Committees** — *"execomm"*, *"committees"*, or type a leader's name\n5. **Achievements, Gallery & Newsletters** — *"achievements"* or *"newsletters"*\n6. **Research, Forms & Contact** — *"KEC SRC"*, *"documents"*, or *"contact"*`,
+      text: `### How Can I Help?\n\nI didn't find an exact match for *"${query}"*, but I can answer questions on any of these topics:\n\n1. **Membership & Fees** — *"how to join"* or *"membership fee"*\n2. **6 Technical Societies** — *"CS"*, *"APS"*, *"WIE"*, *"RAS"*, *"PES"*, or *"ComSoc"*\n3. **Events & Notices** — *"upcoming events"* or *"past events"*\n4. **ExeCom & Committees** — *"execomm"*, *"committees"*, or type a leader's name\n5. **Achievements, Gallery & Newsletters** — *"achievements"* or *"newsletters"*\n6. **Research, Documents & Contact** — *"KEC SRC"*, *"documents"*, or *"contact"*`,
       actions: [
         { label: 'Explore Events', path: '/events/upcoming' },
         { label: 'Contact Us', path: '/contact' }

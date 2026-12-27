@@ -488,11 +488,10 @@ const Admin = () => {
   const [newsletterFilter, setNewsletterFilter] = useState('All');
   const [newsletterSearch, setNewsletterSearch] = useState('');
 
-  // Predefined defaults
+  // Predefined authorized office-bearer accounts (2 permitted accounts)
   const defaultAdmins = [
     { email: 'sakthipranavs.24cse@kongu.edu', password: '123456' },
-    { email: 'ieeekec24@gmail.com', password: 'admin123' },
-    { email: 'ieee@kongu.edu', password: 'admin123' }
+    { email: 'ieeekec24@gmail.com', password: 'admin123' }
   ];
 
   const defaultGallery = [
@@ -1911,13 +1910,20 @@ const Admin = () => {
     e.preventDefault();
     setLoginError('');
 
+    const normalizedEmail = email.trim().toLowerCase();
+    const isAllowedEmail = defaultAdmins.some((admin) => admin.email.toLowerCase() === normalizedEmail);
+    if (!isAllowedEmail) {
+      setLoginError('Access denied: This email is not authorized for admin access.');
+      return;
+    }
+
     // Attempt real backend JWT login first so protected MongoDB routes work
     let backendAuthed = false;
     try {
       const res = await fetch(`${API}/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password })
+        body: JSON.stringify({ email: normalizedEmail, password })
       });
       if (res.ok) {
         const data = await res.json();
@@ -1931,11 +1937,8 @@ const Admin = () => {
       console.warn('Backend auth login skipped:', err);
     }
 
-    const storedAdmins = JSON.parse(localStorage.getItem('ieee_registered_admins') || '[]');
-    const allAdmins = [...defaultAdmins, ...storedAdmins];
-
-    const matchedAdmin = allAdmins.find(
-      (admin) => admin.email.toLowerCase() === email.toLowerCase() && admin.password === password
+    const matchedAdmin = defaultAdmins.find(
+      (admin) => admin.email.toLowerCase() === normalizedEmail && admin.password === password
     );
 
     if (backendAuthed || matchedAdmin) {
@@ -3622,59 +3625,7 @@ const Admin = () => {
             background: 'var(--gradient-cyber)'
           }} />
 
-          {/* Navigation Toggle for Login/Register */}
-          <div style={{ 
-            display: 'flex', 
-            justifyContent: 'center', 
-            gap: '20px', 
-            marginBottom: '32px', 
-            borderBottom: '1px solid var(--border-subtle)', 
-            paddingBottom: '12px' 
-          }}>
-            <button
-              onClick={() => {
-                setIsRegistering(false);
-                setLoginError('');
-                setRegError('');
-                setRegSuccess('');
-              }}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                fontSize: '15px',
-                fontWeight: '700',
-                color: !isRegistering ? 'var(--secondary)' : 'var(--text-muted)',
-                cursor: 'pointer',
-                borderBottom: !isRegistering ? '3px solid var(--secondary)' : '3px solid transparent',
-                paddingBottom: '9px',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              Sign In
-            </button>
-            <button
-              onClick={() => {
-                setIsRegistering(true);
-                setLoginError('');
-                setRegError('');
-                setRegSuccess('');
-              }}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                fontSize: '15px',
-                fontWeight: '700',
-                color: isRegistering ? 'var(--secondary)' : 'var(--text-muted)',
-                cursor: 'pointer',
-                borderBottom: isRegistering ? '3px solid var(--secondary)' : '3px solid transparent',
-                paddingBottom: '9px',
-                transition: 'all 0.2s ease'
-              }}
-            >
-              Register
-            </button>
-          </div>
-
+          {/* Sign In Header (Public registration disabled) */}
           <div style={{ textAlign: 'center', marginBottom: '28px' }}>
             <div style={{
               width: '64px',
@@ -3691,15 +3642,15 @@ const Admin = () => {
               <Lock size={26} />
             </div>
             <h2 style={{ fontSize: '24px', fontWeight: '800', color: 'var(--primary)', marginBottom: '8px', letterSpacing: '-0.5px' }}>
-              {isRegistering ? 'Register Admin' : 'Admin Login'}
+              Admin Login
             </h2>
             <p style={{ fontSize: '13.5px', color: 'var(--text-muted)' }}>
-              {isRegistering ? 'Create a new admin credential' : 'Authorize to manage branch portal database'}
+              Restricted to authorized IEEE KEC SB office bearers
             </p>
           </div>
 
-          {/* Error & Success Messages */}
-          {!isRegistering && loginError && (
+          {/* Error Message */}
+          {loginError && (
             <div style={{
               padding: '12px 16px',
               backgroundColor: 'rgba(239, 68, 68, 0.08)',
@@ -3717,45 +3668,7 @@ const Admin = () => {
             </div>
           )}
 
-          {isRegistering && regError && (
-            <div style={{
-              padding: '12px 16px',
-              backgroundColor: 'rgba(239, 68, 68, 0.08)',
-              color: '#dc2626',
-              borderRadius: '10px',
-              fontSize: '13.5px',
-              fontWeight: '600',
-              marginBottom: '20px',
-              border: '1px solid rgba(220, 38, 38, 0.2)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}>
-              <AlertCircle size={16} /> {regError}
-            </div>
-          )}
-
-          {isRegistering && regSuccess && (
-            <div style={{
-              padding: '12px 16px',
-              backgroundColor: 'rgba(21, 128, 61, 0.08)',
-              color: '#15803d',
-              borderRadius: '10px',
-              fontSize: '13.5px',
-              fontWeight: '600',
-              marginBottom: '20px',
-              border: '1px solid rgba(21, 128, 61, 0.2)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px'
-            }}>
-              <Check size={16} /> {regSuccess}
-            </div>
-          )}
-
-          {/* Conditional Form Render */}
-          {!isRegistering ? (
-            <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+          <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--primary)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.75px' }}>Email Address</label>
                 <input
@@ -3839,135 +3752,6 @@ const Admin = () => {
                 Sign In
               </button>
             </form>
-          ) : (
-            <form onSubmit={handleRegister} style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--primary)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.75px' }}>Email Address</label>
-                <input
-                  type="email"
-                  required
-                  value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
-                  placeholder="e.g. name@kongu.edu"
-                  className="admin-input"
-                  style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    borderRadius: '10px',
-                    border: '1px solid var(--border-subtle)',
-                    fontSize: '14px',
-                    outline: 'none',
-                    backgroundColor: 'rgba(255, 255, 255, 0.6)',
-                    color: 'var(--text-dark)'
-                  }}
-                />
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--primary)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.75px' }}>Password</label>
-                <div style={{ position: 'relative' }}>
-                  <input
-                    type={showRegPassword ? "text" : "password"}
-                    required
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                    placeholder="Min 6 characters"
-                    className="admin-input"
-                    style={{
-                      width: '100%',
-                      padding: '12px 44px 12px 16px',
-                      borderRadius: '10px',
-                      border: '1px solid var(--border-subtle)',
-                      fontSize: '14px',
-                      outline: 'none',
-                      backgroundColor: 'rgba(255, 255, 255, 0.6)',
-                      color: 'var(--text-dark)'
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowRegPassword(!showRegPassword)}
-                    style={{
-                      position: 'absolute',
-                      right: '12px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'transparent',
-                      border: 'none',
-                      cursor: 'pointer',
-                      color: 'var(--text-muted)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      padding: '4px'
-                    }}
-                    title={showRegPassword ? "Hide password" : "Show password"}
-                  >
-                    {showRegPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-              </div>
-              <div>
-                <label style={{ display: 'block', fontSize: '11px', fontWeight: '700', color: 'var(--primary)', marginBottom: '8px', textTransform: 'uppercase', letterSpacing: '0.75px' }}>Confirm Password</label>
-                <div style={{ position: 'relative' }}>
-                  <input
-                    type={showRegConfirmPassword ? "text" : "password"}
-                    required
-                    value={regConfirmPassword}
-                    onChange={(e) => setRegConfirmPassword(e.target.value)}
-                    placeholder="Confirm password"
-                    className="admin-input"
-                    style={{
-                      width: '100%',
-                      padding: '12px 44px 12px 16px',
-                      borderRadius: '10px',
-                      border: '1px solid var(--border-subtle)',
-                      fontSize: '14px',
-                      outline: 'none',
-                      backgroundColor: 'rgba(255, 255, 255, 0.6)',
-                      color: 'var(--text-dark)'
-                    }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowRegConfirmPassword(!showRegConfirmPassword)}
-                    style={{
-                      position: 'absolute',
-                      right: '12px',
-                      top: '50%',
-                      transform: 'translateY(-50%)',
-                      background: 'transparent',
-                      border: 'none',
-                      cursor: 'pointer',
-                      color: 'var(--text-muted)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      padding: '4px'
-                    }}
-                    title={showRegConfirmPassword ? "Hide password" : "Show password"}
-                  >
-                    {showRegConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-              </div>
-              <button
-                type="submit"
-                style={{
-                  background: 'var(--gradient-cyber)',
-                  color: '#ffffff',
-                  border: 'none',
-                  borderRadius: '10px',
-                  padding: '14px',
-                  fontSize: '14px',
-                  fontWeight: '700',
-                  cursor: 'pointer',
-                  marginTop: '10px',
-                  boxShadow: 'var(--shadow-md)'
-                }}
-                className="admin-login-btn"
-              >
-                Register Admin
-              </button>
-            </form>
-          )}
         </div>
       </div>
     );

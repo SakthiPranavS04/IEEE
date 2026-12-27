@@ -3897,8 +3897,7 @@ const Admin = () => {
         { id: 'stats', label: 'Site Overview', icon: <Settings size={14} /> },
         { id: 'site_chrome', label: 'Header, Footer & Branding', icon: <Globe size={14} /> },
         { id: 'impact_stats', label: 'Impact Numbers', icon: <BarChart3 size={14} /> },
-        { id: 'contact_page', label: 'Contact & FAQ Page', icon: <MessageSquare size={14} /> },
-        { id: 'all_settings', label: 'All Settings (Raw CRUD)', icon: <Sliders size={14} /> }
+        { id: 'contact_page', label: 'Contact & FAQ Page', icon: <MessageSquare size={14} /> }
       ]
     },
     {
@@ -4435,12 +4434,9 @@ const Admin = () => {
                 <div style={{ marginTop: '8px', background: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '10px', padding: '12px', boxShadow: '0 12px 28px rgba(15,23,42,0.12)', maxHeight: '320px', overflowY: 'auto' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', fontSize: '12px', color: '#64748b', fontWeight: 600 }}>
                     <span>{hits.length} matching website item(s)</span>
-                    <button type="button" className="action-btn-hover-edit" onClick={() => { setActiveTab('all_settings'); setSettingsFilter(globalSearch); setGlobalSearch(''); }}>
-                      Search Raw Database Settings Instead
-                    </button>
                   </div>
                   {hits.length === 0 ? (
-                    <div style={{ padding: '12px', color: '#64748b', fontSize: '13px' }}>No matching items found. Try searching in All Settings (Raw CRUD) for small page text or keys.</div>
+                    <div style={{ padding: '12px', color: '#64748b', fontSize: '13px' }}>No matching items found.</div>
                   ) : hits.slice(0, 20).map((h, idx) => (
                     <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', padding: '8px 10px', borderBottom: '1px solid #f1f5f9' }}>
                       <div style={{ minWidth: 0 }}>
@@ -4526,33 +4522,53 @@ const Admin = () => {
                 </div>
               </div>
 
-              {/* Streamlined Quick Actions & Shortcuts Strip */}
-              <div className="admin-quick-strip">
-                <span className="admin-quick-strip-label">Quick Actions:</span>
-                <button type="button" className="admin-quick-pill primary" onClick={() => setActiveTab('pictures_hub')}>
-                  <ImageIcon size={14} /> All Pictures ({heroImages.length + galleryItems.length})
-                </button>
-                <button type="button" className="admin-quick-pill" onClick={() => openAddModal('event')}>
-                  <Plus size={14} /> Add Event
-                </button>
-                <button type="button" className="admin-quick-pill" onClick={() => openAddModal('gallery')}>
-                  <Plus size={14} /> New Album
-                </button>
-                <button type="button" className="admin-quick-pill" onClick={() => openAddModal('student')}>
-                  <Plus size={14} /> Add Member
-                </button>
-                <button type="button" className="admin-quick-pill" onClick={() => setActiveTab('branches')}>
-                  <Layers size={14} /> 6 Societies
-                </button>
-                <button type="button" className="admin-quick-pill" onClick={() => setActiveTab('site_chrome')}>
-                  <Globe size={14} /> Header &amp; Footer
-                </button>
-                <button type="button" className="admin-quick-pill" onClick={() => setActiveTab('all_settings')}>
-                  <Sliders size={14} /> All Settings
-                </button>
-                <button type="button" className="admin-quick-pill" onClick={() => setActiveTab('db_inbox')}>
-                  <Database size={14} /> DB Inbox
-                </button>
+              {/* Website Pages & Pictures Quick-Jump Map */}
+              <div className="admin-studio-map-card">
+                <div className="admin-studio-map-header">
+                  <div>
+                    <h3>Website Content &amp; Pictures Directory</h3>
+                    <p>Jump directly to any page section or manage all website pictures in one place.</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="admin-add-btn"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 16px' }}
+                    onClick={() => setActiveTab('pictures_hub')}
+                  >
+                    <ImageIcon size={15} />
+                    <span>Open All Pictures Hub</span>
+                  </button>
+                </div>
+                <div className="admin-studio-map-grid">
+                  {[
+                    { id: 'pictures_hub', title: 'All Website Pictures', desc: 'Hero, About, Gallery, Event posters & Member photos', count: `${heroImages.length + galleryItems.length} media`, icon: <ImageIcon size={16} /> },
+                    { id: 'events', title: 'Events & Posters', desc: 'Upcoming & past events, schedules, links', count: `${upcomingEvents.length + pastEvents.length} events`, icon: <Calendar size={16} /> },
+                    { id: 'gallery', title: 'Photo Gallery Albums', desc: 'Society albums and multi-photo uploads', count: `${galleryItems.length} albums`, icon: <ImageIcon size={16} /> },
+                    { id: 'execomm', title: 'ExeCom Leaders', desc: 'Faculty advisors & student office bearers', count: `${societies.length + students.length} members`, icon: <Users size={16} /> },
+                    { id: 'branches', title: '6 IEEE Societies', desc: 'APS, CS, WIE, RAS, PES, ComSoc content', count: '6 societies', icon: <Layers size={16} /> },
+                    { id: 'committees', title: 'Committees & CTA', desc: 'Operational teams & volunteer section', count: `${committees.length} teams`, icon: <Target size={16} /> },
+                    { id: 'achievements', title: 'Achievements & Stories', desc: 'Branch awards & student breakthroughs', count: `${achievements.length} awards`, icon: <Award size={16} /> },
+                    { id: 'newsletters', title: 'Newsletters & Bulletins', desc: 'Publications, PDFs & cover images', count: `${newslettersList.length} issues`, icon: <BookOpen size={16} /> },
+                    { id: 'about_kec_sb', title: 'About KEC SB Page', desc: 'Who we are, milestones & vision', count: 'Page editor', icon: <Compass size={16} /> },
+                    { id: 'researchpapers', title: 'Research & Projects', desc: 'Student papers, authors & PDFs', count: `${researchPapers.length} papers`, icon: <FileText size={16} /> },
+                    { id: 'documents', title: 'Documents Repository', desc: 'Bylaws, templates & downloads', count: `${documents.length} files`, icon: <Folder size={16} /> },
+                    { id: 'request_forms', title: 'Request Forms & Contact', desc: 'Dynamic forms, submissions & FAQ', count: `${requestForms.length} forms`, icon: <LinkIcon size={16} /> }
+                  ].map((tile) => (
+                    <button
+                      key={tile.id}
+                      type="button"
+                      className="admin-studio-tile"
+                      onClick={() => setActiveTab(tile.id)}
+                    >
+                      <div className="admin-studio-tile-top">
+                        <span className="admin-studio-tile-icon">{tile.icon}</span>
+                        <span className="admin-studio-tile-count">{tile.count}</span>
+                      </div>
+                      <div className="admin-studio-tile-title">{tile.title}</div>
+                      <div className="admin-studio-tile-desc">{tile.desc}</div>
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {statsSaved && (
@@ -12188,167 +12204,6 @@ const Admin = () => {
           </div>
         )}
 
-        {/* Tab: All Database Settings (Raw & Small Details CRUD) */}
-        {activeTab === 'all_settings' && (
-          <div className="animate-fade-in">
-            <div className="card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginBottom: '18px' }}>
-                <div>
-                  <h2 style={{ fontSize: '19px', margin: 0 }}>All Website Settings (Direct MongoDB CRUD)</h2>
-                  <p style={{ fontSize: '13px', color: '#64748b', margin: '4px 0 0' }}>
-                    Create, edit, or delete any setting key stored in MongoDB without opening the database console.
-                  </p>
-                </div>
-                <button type="button" className="admin-add-btn" onClick={loadAllSettings} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                  <RefreshCw size={14} />
-                  <span>Reload All Keys ({allSettingsList.length})</span>
-                </button>
-              </div>
-
-              {/* Add / Upsert New Setting Key */}
-              <div style={{ padding: '14px', background: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '10px', marginBottom: '18px' }}>
-                <div style={{ fontSize: '12.5px', fontWeight: 700, color: '#0f172a', marginBottom: '10px' }}>Create or Overwrite a Setting Key</div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr auto', gap: '10px', alignItems: 'start' }}>
-                  <input type="text" value={newSettingKey} onChange={(e) => setNewSettingKey(e.target.value)} placeholder="Key (e.g. ieee_custom_banner)" />
-                  <input type="text" value={newSettingVal} onChange={(e) => setNewSettingVal(e.target.value)} placeholder="Text, number, URL, or JSON value" />
-                  <button
-                    type="button"
-                    className="admin-add-btn"
-                    onClick={async () => {
-                      const k = newSettingKey.trim();
-                      if (!k) return;
-                      let parsed = newSettingVal;
-                      try { parsed = JSON.parse(newSettingVal); } catch {}
-                      const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
-                      const res = await fetch(`${API}/settings/${encodeURIComponent(k)}`, {
-                        method: 'PUT',
-                        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-                        body: JSON.stringify({ value: parsed })
-                      });
-                      if (res.ok) {
-                        setNewSettingKey('');
-                        setNewSettingVal('');
-                        loadAllSettings();
-                      }
-                    }}
-                  >
-                    Save Key
-                  </button>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '14px' }}>
-                <input
-                  type="text"
-                  value={settingsFilter}
-                  onChange={(e) => setSettingsFilter(e.target.value)}
-                  placeholder="Filter settings by key name or value..."
-                  style={{ width: '100%' }}
-                />
-              </div>
-
-              <div style={{ overflowX: 'auto' }}>
-                <table>
-                  <thead>
-                    <tr>
-                      <th>Setting Key</th>
-                      <th>Value Preview</th>
-                      <th>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {allSettingsList
-                      .filter((s) => {
-                        const q = settingsFilter.trim().toLowerCase();
-                        if (!q) return true;
-                        const valStr = typeof s.value === 'string' ? s.value : JSON.stringify(s.value || '');
-                        return (s.key || '').toLowerCase().includes(q) || valStr.toLowerCase().includes(q);
-                      })
-                      .map((s) => {
-                        const valStr = typeof s.value === 'string' ? s.value : JSON.stringify(s.value, null, 2);
-                        const isEditing = editingSettingKey === s.key;
-                        return (
-                          <tr key={s.key}>
-                            <td style={{ fontWeight: 600, fontFamily: 'monospace', fontSize: '12.5px', verticalAlign: 'top' }}>{s.key}</td>
-                            <td style={{ maxWidth: '520px' }}>
-                              {isEditing ? (
-                                <textarea
-                                  rows={6}
-                                  value={editingSettingVal}
-                                  onChange={(e) => setEditingSettingVal(e.target.value)}
-                                  style={{ width: '100%', fontFamily: 'monospace', fontSize: '12px' }}
-                                />
-                              ) : (
-                                <div style={{ fontSize: '12.5px', color: '#475569', maxHeight: '72px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
-                                  {valStr?.slice(0, 260)}{valStr && valStr.length > 260 ? '...' : ''}
-                                </div>
-                              )}
-                            </td>
-                            <td style={{ verticalAlign: 'top', whiteSpace: 'nowrap' }}>
-                              {isEditing ? (
-                                <div style={{ display: 'flex', gap: '6px' }}>
-                                  <button
-                                    type="button"
-                                    className="admin-save-btn"
-                                    style={{ padding: '6px 12px' }}
-                                    onClick={async () => {
-                                      let parsed = editingSettingVal;
-                                      try { parsed = JSON.parse(editingSettingVal); } catch {}
-                                      const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
-                                      const res = await fetch(`${API}/settings/${encodeURIComponent(s.key)}`, {
-                                        method: 'PUT',
-                                        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-                                        body: JSON.stringify({ value: parsed })
-                                      });
-                                      if (res.ok) {
-                                        setEditingSettingKey(null);
-                                        loadAllSettings();
-                                      }
-                                    }}
-                                  >
-                                    Save
-                                  </button>
-                                  <button type="button" className="action-btn-hover-edit" onClick={() => setEditingSettingKey(null)}>Cancel</button>
-                                </div>
-                              ) : (
-                                <div style={{ display: 'flex', gap: '6px' }}>
-                                  <button
-                                    type="button"
-                                    className="action-btn-hover-edit"
-                                    onClick={() => {
-                                      setEditingSettingKey(s.key);
-                                      setEditingSettingVal(valStr || '');
-                                    }}
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    type="button"
-                                    className="action-btn-hover-delete"
-                                    onClick={async () => {
-                                      if (!window.confirm(`Delete setting "${s.key}" from MongoDB?`)) return;
-                                      const token = sessionStorage.getItem('ieee_admin_token') || localStorage.getItem('ieee_admin_token');
-                                      const res = await fetch(`${API}/settings/${encodeURIComponent(s.key)}`, {
-                                        method: 'DELETE',
-                                        headers: token ? { Authorization: `Bearer ${token}` } : {}
-                                      });
-                                      if (res.ok) setAllSettingsList((prev) => prev.filter((item) => item.key !== s.key));
-                                    }}
-                                  >
-                                    Delete
-                                  </button>
-                                </div>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                  </tbody>
-                </table>
-              </div>
-            </div>
-          </div>
-        )}
         </main>
       </div>
 

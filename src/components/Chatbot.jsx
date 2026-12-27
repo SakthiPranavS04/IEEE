@@ -4,63 +4,71 @@ import { Send, X, User, Sparkles, RotateCcw, ArrowRight } from 'lucide-react';
 import API from '../services/api';
 import { isValidDatabaseEvent, isEventCompleted, isAnnouncementActive } from '../utils/dbHelpers';
 
-const SparkBotEmblem = ({ size = 24 }) => (
+const SparkBotEmblem = ({ size = 28 }) => (
   <svg width={size} height={size} viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <defs>
       <linearGradient id="sparkCoreGrad" x1="4" y1="4" x2="36" y2="36" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#38bdf8" />
-        <stop offset="55%" stopColor="#0284c7" />
+        <stop offset="50%" stopColor="#6366f1" />
         <stop offset="100%" stopColor="#0f172a" />
       </linearGradient>
       <linearGradient id="sparkRingGrad" x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#7dd3fc" />
-        <stop offset="100%" stopColor="#2dd4bf" />
+        <stop offset="0%" stopColor="#67e8f9" />
+        <stop offset="100%" stopColor="#a78bfa" />
       </linearGradient>
     </defs>
-    {/* Hexagonal Tech Frame */}
     <polygon points="20,2 35,10.5 35,29.5 20,38 5,29.5 5,10.5" fill="url(#sparkCoreGrad)" stroke="url(#sparkRingGrad)" strokeWidth="2" strokeLinejoin="round" />
-    {/* Top Antenna Spark */}
-    <line x1="20" y1="5" x2="20" y2="9.5" stroke="#7dd3fc" strokeWidth="1.8" strokeLinecap="round" />
+    <line x1="20" y1="5" x2="20" y2="9.5" stroke="#67e8f9" strokeWidth="1.8" strokeLinecap="round" />
     <circle cx="20" cy="4.5" r="2" fill="#2dd4bf" />
-    {/* Visor Screen */}
     <rect x="10.5" y="13.5" width="19" height="12" rx="5" fill="#0f172a" stroke="#38bdf8" strokeWidth="1.4" />
-    {/* Expressive Glowing Eyes */}
     <circle cx="15.8" cy="19.5" r="2.1" fill="#38bdf8" />
-    <circle cx="24.2" cy="19.5" r="2.1" fill="#38bdf8" />
+    <circle cx="24.2" cy="19.5" r="2.1" fill="#a78bfa" />
     <circle cx="16.4" cy="18.9" r="0.7" fill="#ffffff" />
     <circle cx="24.8" cy="18.9" r="0.7" fill="#ffffff" />
-    {/* Circuit Smile / Signal */}
-    <path d="M15.5 29.5H24.5" stroke="#7dd3fc" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M15.5 29.5H24.5" stroke="#67e8f9" strokeWidth="1.8" strokeLinecap="round" />
     <circle cx="12" cy="29.5" r="1.2" fill="#2dd4bf" />
-    <circle cx="28" cy="29.5" r="1.2" fill="#2dd4bf" />
+    <circle cx="28" cy="29.5" r="1.2" fill="#a78bfa" />
   </svg>
 );
+
+const getTimeGreeting = () => {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good Morning!';
+  if (hour < 17) return 'Good Afternoon!';
+  return 'Good Evening!';
+};
 
 const Chatbot = () => {
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
 
-  const initialBotMessage = {
-    id: 1,
-    sender: 'bot',
-    text: `### Hi! I'm SPARK — Your KEC IEEE Smart Guide
-
-I can answer questions about **every section of our portal** with live database info:
-• Membership registration, fees & benefits
-• Technical Societies (CS, APS, WIE, RAS, PES, ComSoc)
-• Upcoming & past events, achievements & newsletters
-• ExeCom faculty advisors, student leaders & committees
-• Research papers, KEC SRC funding & branch documents`,
-    actions: [
-      { label: 'About IEEE KEC SB', path: '/about/ieee-kec-sb' },
-      { label: 'Upcoming Events', path: '/events/upcoming' }
-    ],
-    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  const buildInitialMessages = () => {
+    const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return [
+      {
+        id: 1,
+        sender: 'bot',
+        text: `### ${getTimeGreeting()} Welcome to IEEE KEC Student Branch\n\nI am **SPARK**, your IEEE KEC Student Branch assistant. How can I help you today?`,
+        time: now
+      },
+      {
+        id: 2,
+        sender: 'bot',
+        text: `You can type any question below or tap a quick topic:\n\n• **Membership & Benefits** — How to join IEEE KEC SB\n• **6 Technical Societies** — CS, APS, WIE, RAS, PES, ComSoc\n• **Events & Achievements** — Upcoming events, past highlights & awards\n• **People & Research** — ExeCom leaders, committees, KEC SRC & documents`,
+        actions: [
+          { label: 'About IEEE KEC SB', path: '/about/ieee-kec-sb' },
+          { label: 'Upcoming Events', path: '/events/upcoming' }
+        ],
+        time: now
+      }
+    ];
   };
 
-  const [messages, setMessages] = useState([initialBotMessage]);
+  const [messages, setMessages] = useState(buildInitialMessages);
+  const messagesContainerRef = useRef(null);
   const [inputValue, setInputValue] = useState('');
   const [isTyping, setIsTyping] = useState(false);
+
   const [liveData, setLiveData] = useState({
     loaded: false,
     events: [],
@@ -192,36 +200,37 @@ I can answer questions about **every section of our portal** with live database 
   }, []);
 
   const quickReplies = [
-    { text: 'How to Join', query: 'how to join' },
-    { text: '6 Societies', query: 'societies' },
-    { text: 'Upcoming Events', query: 'events' },
-    { text: 'Achievements', query: 'achievements' },
-    { text: 'ExeCom Team', query: 'execomm' },
-    { text: 'Research & SRC', query: 'research' },
-    { text: 'Newsletters & Gallery', query: 'newsletters and gallery' },
-    { text: 'Documents', query: 'documents' },
-    { text: 'Contact Details', query: 'contact' }
+    { text: 'How to Join', query: 'how to join', tint: '#0284c7', bg: '#eff6ff', border: '#bae6fd' },
+    { text: '6 Societies', query: 'societies', tint: '#7c3aed', bg: '#f5f3ff', border: '#ddd6fe' },
+    { text: 'Upcoming Events', query: 'events', tint: '#0d9488', bg: '#f0fdfa', border: '#99f6e4' },
+    { text: 'Achievements', query: 'achievements', tint: '#d97706', bg: '#fffbeb', border: '#fde68a' },
+    { text: 'ExeCom Team', query: 'execomm', tint: '#2563eb', bg: '#eff6ff', border: '#bfdbfe' },
+    { text: 'Research & SRC', query: 'research', tint: '#059669', bg: '#ecfdf5', border: '#a7f3d0' },
+    { text: 'Newsletters & Gallery', query: 'newsletters and gallery', tint: '#db2777', bg: '#fdf2f8', border: '#fbcfe8' },
+    { text: 'Documents', query: 'documents', tint: '#4f46e5', bg: '#eef2ff', border: '#c7d2fe' },
+    { text: 'Contact Details', query: 'contact', tint: '#0369a1', bg: '#f0f9ff', border: '#bae6fd' }
   ];
 
   const clearChat = () => {
-    setMessages([{ ...initialBotMessage, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) }]);
+    setMessages(buildInitialMessages());
   };
 
-  // Render inline **bold** and [label](url) cleanly as JSX
+  // Clean inline formatter supporting **bold**, *italic*, and [label](url) with zero stray stars
   const renderInline = (line) => {
     const tokens = [];
-    let rest = line;
     let keyIdx = 0;
-    const regex = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/g;
+    const regex = /(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\))/g;
     let lastIndex = 0;
     let match;
-    while ((match = regex.exec(rest)) !== null) {
+    while ((match = regex.exec(line)) !== null) {
       if (match.index > lastIndex) {
-        tokens.push(rest.slice(lastIndex, match.index));
+        tokens.push(line.slice(lastIndex, match.index));
       }
       const part = match[0];
       if (part.startsWith('**') && part.endsWith('**')) {
         tokens.push(<strong key={keyIdx++} style={{ fontWeight: 700, color: 'inherit' }}>{part.slice(2, -2)}</strong>);
+      } else if (part.startsWith('*') && part.endsWith('*')) {
+        tokens.push(<em key={keyIdx++} style={{ fontStyle: 'italic' }}>{part.slice(1, -1)}</em>);
       } else if (part.startsWith('[')) {
         const linkMatch = part.match(/^\[([^\]]+)\]\(([^)]+)\)$/);
         if (linkMatch) {
@@ -264,8 +273,8 @@ I can answer questions about **every section of our portal** with live database 
       }
       lastIndex = regex.lastIndex;
     }
-    if (lastIndex < rest.length) {
-      tokens.push(rest.slice(lastIndex));
+    if (lastIndex < line.length) {
+      tokens.push(line.slice(lastIndex));
     }
     return tokens;
   };
@@ -282,7 +291,7 @@ I can answer questions about **every section of our portal** with live database 
             fontWeight: 700,
             color: isUser ? '#ffffff' : '#0f172a',
             marginBottom: '6px',
-            paddingBottom: '4px',
+            paddingBottom: '5px',
             borderBottom: isUser ? 'none' : '1px solid #e2e8f0'
           }}>
             {renderInline(trimmed.slice(4))}
@@ -292,7 +301,7 @@ I can answer questions about **every section of our portal** with live database 
       if (/^(\d+\.|•|-)\s+/.test(trimmed)) {
         const bulletMatch = trimmed.match(/^(\d+\.|•|-)\s+(.*)$/);
         return (
-          <div key={i} style={{ display: 'flex', gap: '7px', alignItems: 'flex-start', marginBottom: '3px', paddingLeft: '2px' }}>
+          <div key={i} style={{ display: 'flex', gap: '7px', alignItems: 'flex-start', marginBottom: '4px', paddingLeft: '2px' }}>
             <span style={{ color: isUser ? '#bae6fd' : '#0284c7', fontWeight: 700, flexShrink: 0 }}>
               {bulletMatch[1] === '-' ? '•' : bulletMatch[1]}
             </span>
@@ -502,9 +511,9 @@ I can answer questions about **every section of our portal** with live database 
     }
 
     // 14. Greetings / Thanks
-    if (q.includes('hello') || q.includes('hi') || q.includes('hey') || q.includes('vanakkam') || q.includes('good morning') || q.includes('good evening')) {
+    if (q.includes('hello') || q.includes('hi') || q.includes('hey') || q.includes('vanakkam') || q.includes('good morning') || q.includes('good afternoon') || q.includes('good evening')) {
       return {
-        text: `### Hello! Welcome to IEEE KEC SB\n\nAsk me anything about **membership**, **our 6 societies**, **upcoming events**, **achievements**, **ExeCom leaders**, **documents**, or **contact details**.`,
+        text: `### ${getTimeGreeting()} Welcome to IEEE KEC SB\n\nI'm **SPARK** — ask me anything about **membership**, **our 6 societies**, **upcoming events**, **achievements**, **ExeCom leaders**, **documents**, or **contact details**.`,
         actions: [
           { label: 'Upcoming Events', path: '/events/upcoming' },
           { label: 'About IEEE KEC SB', path: '/about/ieee-kec-sb' }
@@ -514,13 +523,13 @@ I can answer questions about **every section of our portal** with live database 
 
     if (q.includes('thank')) {
       return {
-        text: `You're welcome! Let me know if you need help finding any event, form, society, or contact detail.`
+        text: `You're welcome! Let me know if you need help finding any event, society, document, or contact detail.`
       };
     }
 
-    // Smart Fallback
+    // Clean Fallback (no stray stars/apostrophes)
     return {
-      text: `### How Can I Help?\n\nI didn't find an exact match for *"${query}"*, but I can answer questions on any of these topics:\n\n1. **Membership & Fees** — *"how to join"* or *"membership fee"*\n2. **6 Technical Societies** — *"CS"*, *"APS"*, *"WIE"*, *"RAS"*, *"PES"*, or *"ComSoc"*\n3. **Events & Notices** — *"upcoming events"* or *"past events"*\n4. **ExeCom & Committees** — *"execomm"*, *"committees"*, or type a leader's name\n5. **Achievements, Gallery & Newsletters** — *"achievements"* or *"newsletters"*\n6. **Research, Documents & Contact** — *"KEC SRC"*, *"documents"*, or *"contact"*`,
+      text: `### How Can I Help?\n\nI didn't find an exact match for "${query}", but here are topics I can answer right away:\n\n1. **Membership & Benefits** — Ask how to join\n2. **6 Technical Societies** — Ask about CS, APS, WIE, RAS, PES, or ComSoc\n3. **Events & Notices** — Ask for upcoming or past events\n4. **ExeCom & Committees** — Ask about leaders or type a name\n5. **Achievements, Gallery & Newsletters** — Ask for awards or media\n6. **Research, Documents & Contact** — Ask about KEC SRC, documents, or contact`,
       actions: [
         { label: 'Explore Events', path: '/events/upcoming' },
         { label: 'Contact Us', path: '/contact' }
@@ -553,56 +562,59 @@ I can answer questions about **every section of our portal** with live database 
       };
       setMessages((prev) => [...prev, botMessage]);
       setIsTyping(false);
-    }, 350);
+    }, 320);
   };
 
   useEffect(() => {
+    if (!isOpen) return;
+    if (messages.length <= 2 && !isTyping) {
+      if (messagesContainerRef.current) {
+        messagesContainerRef.current.scrollTop = 0;
+      }
+      return;
+    }
     if (messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
-  }, [messages, isTyping]);
+  }, [messages, isTyping, isOpen]);
 
   return (
     <div style={{ zIndex: 9999, position: 'relative' }}>
-      {/* Floating Trigger Button */}
+      {/* Fixed Floating Trigger Button — "SPARK" below scroll-to-top arrow */}
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        aria-label={isOpen ? 'Close SPARK Assistant' : 'Open SPARK Assistant'}
+        aria-label={isOpen ? 'Close SPARK' : 'Open SPARK'}
         style={{
           position: 'fixed',
           bottom: '24px',
           right: '24px',
-          height: '54px',
-          padding: isOpen ? '0' : '0 18px 0 10px',
-          width: isOpen ? '54px' : 'auto',
+          height: '52px',
+          padding: isOpen ? '0' : '0 16px 0 10px',
+          width: isOpen ? '52px' : 'auto',
           borderRadius: '999px',
-          background: 'linear-gradient(135deg, #0f172a 0%, #0F4C5C 55%, #0284c7 100%)',
+          background: 'linear-gradient(135deg, #0f172a 0%, #0369a1 50%, #4f46e5 100%)',
           color: '#ffffff',
-          border: '1.5px solid rgba(125, 211, 252, 0.55)',
+          border: '1.5px solid rgba(125, 211, 252, 0.65)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: '9px',
+          gap: '8px',
           cursor: 'pointer',
-          boxShadow: '0 10px 28px rgba(15, 76, 92, 0.45)',
+          boxShadow: '0 10px 28px rgba(2, 132, 199, 0.42)',
           transition: 'all 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
         }}
         className={`chatbot-trigger ${isOpen ? 'active' : ''}`}
-        title="Ask SPARK — KEC IEEE Smart Guide"
+        title="SPARK"
       >
         {isOpen ? (
           <X size={22} />
         ) : (
           <>
             <SparkBotEmblem size={32} />
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', lineHeight: 1.1 }}>
-              <span style={{ fontSize: '13.5px', fontWeight: 800, letterSpacing: '0.4px', whiteSpace: 'nowrap' }}>
-                Ask SPARK
-              </span>
-              <span style={{ fontSize: '9.5px', color: '#bae6fd', fontWeight: 600, whiteSpace: 'nowrap' }}>
-                IEEE Smart Guide
-              </span>
-            </div>
+            <span style={{ fontSize: '14px', fontWeight: 800, letterSpacing: '0.7px', whiteSpace: 'nowrap' }}>
+              SPARK
+            </span>
           </>
         )}
       </button>
@@ -615,12 +627,12 @@ I can answer questions about **every section of our portal** with live database 
             bottom: '88px',
             right: '24px',
             width: '420px',
-            height: '620px',
-            maxHeight: 'calc(100vh - 108px)',
-            maxWidth: 'calc(100vw - 28px)',
+            height: '580px',
+            maxHeight: 'calc(100vh - 110px)',
+            maxWidth: 'calc(100vw - 24px)',
             backgroundColor: '#ffffff',
-            borderRadius: '18px',
-            boxShadow: '0 22px 50px rgba(15, 23, 42, 0.26)',
+            borderRadius: '20px',
+            boxShadow: '0 24px 54px rgba(15, 23, 42, 0.28)',
             border: '1px solid #cbd5e1',
             display: 'flex',
             flexDirection: 'column',
@@ -629,15 +641,15 @@ I can answer questions about **every section of our portal** with live database 
           }}
           className="chatbot-window"
         >
-          {/* Header Panel */}
+          {/* Vibrant Colorful Header Panel */}
           <div style={{
             padding: '13px 16px',
-            background: 'linear-gradient(135deg, #0f172a 0%, #0F4C5C 60%, #0284c7 100%)',
+            background: 'linear-gradient(135deg, #0f172a 0%, #0369a1 45%, #0284c7 75%, #4f46e5 100%)',
             color: '#ffffff',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderBottom: '1px solid rgba(255, 255, 255, 0.12)',
+            borderBottom: '1px solid rgba(255, 255, 255, 0.14)',
             flexShrink: 0
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -648,7 +660,7 @@ I can answer questions about **every section of our portal** with live database 
                 justifyContent: 'center',
                 flexShrink: 0
               }}>
-                <SparkBotEmblem size={38} />
+                <SparkBotEmblem size={36} />
                 <span style={{
                   position: 'absolute',
                   bottom: '0px',
@@ -661,23 +673,23 @@ I can answer questions about **every section of our portal** with live database 
                 }} />
               </div>
               <div>
-                <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: '#ffffff', lineHeight: 1.2, letterSpacing: '0.3px' }}>
+                <h4 style={{ margin: 0, fontSize: '15.5px', fontWeight: 800, color: '#ffffff', lineHeight: 1.2, letterSpacing: '0.6px' }}>
                   SPARK
                 </h4>
-                <span style={{ fontSize: '11px', color: '#bae6fd', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
-                  <Sparkles size={10} style={{ color: '#38bdf8' }} />
-                  {liveData.loaded ? 'KEC IEEE Smart Guide • Live' : 'KEC IEEE Smart Guide'}
+                <span style={{ fontSize: '11px', color: '#e0f2fe', display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
+                  <Sparkles size={10} style={{ color: '#67e8f9' }} />
+                  {liveData.loaded ? 'Online • Live Portal Sync' : 'Online & Ready'}
                 </span>
               </div>
             </div>
 
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
               <button
                 type="button"
                 onClick={clearChat}
                 title="Reset conversation"
                 style={{
-                  background: 'rgba(255,255,255,0.08)',
+                  background: 'rgba(255,255,255,0.12)',
                   border: 'none',
                   color: '#ffffff',
                   cursor: 'pointer',
@@ -695,7 +707,7 @@ I can answer questions about **every section of our portal** with live database 
                 onClick={() => setIsOpen(false)}
                 title="Close chat"
                 style={{
-                  background: 'rgba(255,255,255,0.08)',
+                  background: 'rgba(255,255,255,0.12)',
                   border: 'none',
                   color: '#ffffff',
                   cursor: 'pointer',
@@ -712,7 +724,9 @@ I can answer questions about **every section of our portal** with live database 
           </div>
 
           {/* Messages Listing Box */}
-          <div style={{
+          <div
+            ref={messagesContainerRef}
+            style={{
             flex: '1 1 0',
             minHeight: 0,
             overflowY: 'auto',
@@ -720,7 +734,7 @@ I can answer questions about **every section of our portal** with live database 
             display: 'flex',
             flexDirection: 'column',
             gap: '14px',
-            backgroundColor: '#f8fafc'
+            background: 'linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%)'
           }} className="chat-messages-container">
             {messages.map((msg) => {
               const isUser = msg.sender === 'user';
@@ -743,12 +757,13 @@ I can answer questions about **every section of our portal** with live database 
                     <div style={{
                       padding: '11px 14px',
                       borderRadius: isUser ? '16px 16px 3px 16px' : '16px 16px 16px 3px',
-                      background: isUser ? 'linear-gradient(135deg, #0284c7, #0F4C5C)' : '#ffffff',
+                      background: isUser ? 'linear-gradient(135deg, #0284c7 0%, #4f46e5 100%)' : '#ffffff',
                       color: isUser ? '#ffffff' : '#1e293b',
                       fontSize: '13px',
                       lineHeight: '1.55',
-                      boxShadow: '0 2px 8px rgba(15, 23, 42, 0.05)',
+                      boxShadow: isUser ? '0 4px 12px rgba(79, 70, 229, 0.25)' : '0 2px 10px rgba(15, 23, 42, 0.06)',
                       border: isUser ? 'none' : '1px solid #e2e8f0',
+                      borderLeft: isUser ? 'none' : '3px solid #0284c7',
                       textAlign: 'left',
                       hyphens: 'none'
                     }}>
@@ -784,7 +799,7 @@ I can answer questions about **every section of our portal** with live database 
                     </div>
                     <span style={{
                       fontSize: '10px',
-                      color: '#94a3b8',
+                      color: '#64748b',
                       marginTop: '4px',
                       display: 'block',
                       textAlign: isUser ? 'right' : 'left'
@@ -797,11 +812,11 @@ I can answer questions about **every section of our portal** with live database 
                       width: '28px',
                       height: '28px',
                       borderRadius: '50%',
-                      backgroundColor: '#e0f2fe',
+                      background: 'linear-gradient(135deg, #e0e7ff, #dbeafe)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: '#0284c7',
+                      color: '#4f46e5',
                       flexShrink: 0,
                       marginTop: '2px'
                     }}>
@@ -833,7 +848,7 @@ I can answer questions about **every section of our portal** with live database 
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Quick Suggestion Chips — 100% visible wrapped grid */}
+          {/* Colorful Quick Suggestion Chips — 100% visible wrapped grid */}
           <div style={{
             padding: '10px 12px',
             backgroundColor: '#ffffff',
@@ -851,9 +866,9 @@ I can answer questions about **every section of our portal** with live database 
                 style={{
                   padding: '5px 10px',
                   borderRadius: '999px',
-                  backgroundColor: '#f8fafc',
-                  border: '1px solid #cbd5e1',
-                  color: '#0f172a',
+                  backgroundColor: reply.bg,
+                  border: `1px solid ${reply.border}`,
+                  color: reply.tint,
                   fontSize: '11.5px',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -878,12 +893,13 @@ I can answer questions about **every section of our portal** with live database 
               borderTop: '1px solid #f1f5f9',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px'
+              gap: '8px',
+              flexShrink: 0
             }}
           >
             <input
               type="text"
-              placeholder="Ask about events, societies, membership..."
+              placeholder="Ask SPARK anything..."
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value)}
               style={{
@@ -906,7 +922,7 @@ I can answer questions about **every section of our portal** with live database 
                 width: '38px',
                 height: '38px',
                 borderRadius: '50%',
-                background: inputValue.trim() ? 'linear-gradient(135deg, #0284c7, #0F4C5C)' : '#cbd5e1',
+                background: inputValue.trim() ? 'linear-gradient(135deg, #0284c7, #4f46e5)' : '#cbd5e1',
                 color: '#ffffff',
                 border: 'none',
                 display: 'flex',
@@ -926,10 +942,10 @@ I can answer questions about **every section of our portal** with live database 
       <style>{`
         .chatbot-trigger:hover {
           transform: translateY(-2px) scale(1.03);
-          box-shadow: 0 12px 32px rgba(2, 132, 199, 0.5) !important;
+          box-shadow: 0 14px 34px rgba(79, 70, 229, 0.48) !important;
         }
         .chat-header-btn:hover {
-          background-color: rgba(255, 255, 255, 0.2) !important;
+          background-color: rgba(255, 255, 255, 0.22) !important;
         }
         .chat-action-pill:hover {
           background-color: #0284c7 !important;
@@ -937,20 +953,14 @@ I can answer questions about **every section of our portal** with live database 
           color: #ffffff !important;
         }
         .quick-chip-btn:hover {
-          background-color: #0284c7 !important;
+          background: linear-gradient(135deg, #0284c7, #4f46e5) !important;
           color: #ffffff !important;
-          border-color: #0284c7 !important;
+          border-color: transparent !important;
+          transform: translateY(-1px);
         }
         .chat-input-focus:focus {
           border-color: #0284c7 !important;
           background-color: #ffffff !important;
-        }
-        .quick-replies-bar::-webkit-scrollbar {
-          height: 4px;
-        }
-        .quick-replies-bar::-webkit-scrollbar-thumb {
-          background: #cbd5e1;
-          border-radius: 4px;
         }
         .typing-dot {
           width: 6px;

@@ -166,6 +166,33 @@ const Footer = () => {
           transform: translateY(-3px);
           box-shadow: 0 4px 12px rgba(var(--secondary-rgb), 0.3);
         }
+        .social-icon-btn[title="LinkedIn"]:hover,
+        .social-icon-btn[href*="linkedin"]:hover {
+          background: #0a66c2 !important;
+          border-color: #0a66c2 !important;
+          color: #ffffff !important;
+          box-shadow: 0 4px 14px rgba(10, 102, 194, 0.45) !important;
+        }
+        .social-icon-btn[title="YouTube"]:hover,
+        .social-icon-btn[href*="youtube"]:hover {
+          background: #ff0000 !important;
+          border-color: #ff0000 !important;
+          color: #ffffff !important;
+          box-shadow: 0 4px 14px rgba(255, 0, 0, 0.4) !important;
+        }
+        .social-icon-btn[title="Instagram"]:hover,
+        .social-icon-btn[href*="instagram"]:hover {
+          background: linear-gradient(135deg, #f58529, #dd2a7b, #8134af) !important;
+          border-color: #dd2a7b !important;
+          color: #ffffff !important;
+          box-shadow: 0 4px 14px rgba(221, 42, 123, 0.4) !important;
+        }
+        footer a[href^="tel:"]:hover {
+          color: #22c55e !important;
+        }
+        footer a[href^="mailto:"]:hover {
+          color: #ef4444 !important;
+        }
         .footer-link-hover:hover {
           color: #fff !important;
           padding-left: 4px;

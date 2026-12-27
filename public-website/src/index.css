@@ -77,11 +77,14 @@ h1, h2, h3, h4, h5, h6 {
   font-weight: 700;
   line-height: 1.25;
   color: var(--primary);
+  hyphens: none;
+  -webkit-hyphens: none;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
-/* Justify all non-centered body content cleanly on tablet/desktop,
-   and switch gracefully to left-aligned on narrow mobile viewports
-   so there are never awkward word gaps or horizontal overflow. */
+/* Justify all non-centered body content cleanly on tablet/desktop without splitting words,
+   and switch gracefully to left-aligned on narrow mobile viewports. */
 p,
 .about-section li,
 .card li {
@@ -90,8 +93,8 @@ p,
   text-align-last: left;
   overflow-wrap: break-word;
   word-break: normal;
-  hyphens: auto;
-  -webkit-hyphens: auto;
+  hyphens: none !important;
+  -webkit-hyphens: none !important;
 }
 
 [style*="text-align: center"] p,
@@ -102,7 +105,29 @@ p,
 .hero-content p {
   text-align: center;
   text-align-last: center;
-  hyphens: none;
+  hyphens: none !important;
+  -webkit-hyphens: none !important;
+}
+
+/* Prevent any grid or flex child from overflowing its container */
+.container,
+.card,
+section {
+  min-width: 0;
+  max-width: 100%;
+}
+
+[style*="display: grid"] > *,
+[style*="display:grid"] > * {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  [style*="1.2fr"],
+  [style*="1fr 1fr"],
+  [style*="repeat(2,"] {
+    grid-template-columns: 1fr !important;
+  }
 }
 
 @media (max-width: 768px) {
@@ -111,8 +136,8 @@ p,
   .card li {
     text-align: left;
     text-align-last: auto;
-    hyphens: none;
-    -webkit-hyphens: none;
+    hyphens: none !important;
+    -webkit-hyphens: none !important;
   }
 
   [style*="text-align: center"] p,
@@ -128,85 +153,52 @@ p,
   [style*="minmax(320px"],
   [style*="minmax(340px"],
   [style*="minmax(300px"],
-  [style*="minmax(280px"] {
+  [style*="minmax(280px"],
+  [style*="minmax(260px"] {
     grid-template-columns: 1fr !important;
   }
 }
 
+/* Fluid responsive typography that scales smoothly with display width */
 h1 {
-  font-size: 48px;
+  font-size: clamp(1.75rem, 3.2vw, 3rem);
 }
 
 h2 {
-  font-size: 36px;
+  font-size: clamp(1.4rem, 2.5vw, 2.25rem);
 }
 
 h3 {
-  font-size: 28px;
+  font-size: clamp(1.15rem, 2vw, 1.75rem);
 }
 
 h4 {
-  font-size: 20px;
+  font-size: clamp(1.05rem, 1.4vw, 1.25rem);
 }
 
 h5 {
-  font-size: 18px;
+  font-size: clamp(1rem, 1.2vw, 1.125rem);
 }
 
 h6 {
-  font-size: 16px;
-}
-
-@media (max-width: 1024px) {
-  h1 {
-    font-size: 40px;
-  }
-  h2 {
-    font-size: 32px;
-  }
-  h3 {
-    font-size: 24px;
-  }
-  h4 {
-    font-size: 18px;
-  }
-}
-
-@media (max-width: 768px) {
-  h1 {
-    font-size: 32px;
-  }
-  h2 {
-    font-size: 26px;
-  }
-  h3 {
-    font-size: 20px;
-  }
-  h4 {
-    font-size: 16px;
-  }
-}
-
-@media (max-width: 480px) {
-  h1 {
-    font-size: 24px;
-  }
-  h2 {
-    font-size: 20px;
-  }
-  h3 {
-    font-size: 18px;
-  }
-  h4 {
-    font-size: 14px;
-  }
-  body {
-    font-size: 14px;
-  }
+  font-size: 1rem;
 }
 
 .font-serif {
   font-family: var(--font-serif);
+}
+
+@media (max-width: 768px) {
+  .font-serif {
+    font-size: clamp(1.5rem, 5.5vw, 2.25rem) !important;
+  }
+  .container {
+    padding-left: 16px !important;
+    padding-right: 16px !important;
+  }
+  .card {
+    padding: 20px !important;
+  }
 }
 
 /* Layout Utilities */
@@ -1906,6 +1898,62 @@ main.has-animated-bg > div {
   .ieee-header-sub-anim {
     animation: none !important;
   }
+}
+
+/* Brand-Color Hover States for Call, Email, LinkedIn & YouTube */
+a[href^="tel:"],
+a[href^="mailto:"],
+a[href*="linkedin.com"],
+a[href*="youtube.com"],
+a[href*="youtu.be"] {
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* Call / Phone -> Green hover */
+a[href^="tel:"]:hover {
+  color: #16a34a !important;
+}
+a[href^="tel:"].btn:hover,
+a[href^="tel:"][style*="border"]:hover {
+  background-color: #16a34a !important;
+  border-color: #16a34a !important;
+  color: #ffffff !important;
+}
+
+/* Email / Mail -> Red hover */
+a[href^="mailto:"]:hover {
+  color: #dc2626 !important;
+}
+a[href^="mailto:"].btn:hover,
+a[href^="mailto:"][style*="border"]:hover {
+  background-color: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+
+/* LinkedIn -> Blue hover */
+a[href*="linkedin.com"]:hover {
+  color: #0a66c2 !important;
+}
+a[href*="linkedin.com"].btn:hover,
+a[href*="linkedin.com"].social-icon-btn:hover,
+a[href*="linkedin.com"][style*="border"]:hover {
+  background-color: #0a66c2 !important;
+  border-color: #0a66c2 !important;
+  color: #ffffff !important;
+}
+
+/* YouTube -> Red hover */
+a[href*="youtube.com"]:hover,
+a[href*="youtu.be"]:hover {
+  color: #ff0000 !important;
+}
+a[href*="youtube.com"].btn:hover,
+a[href*="youtube.com"].social-icon-btn:hover,
+a[href*="youtube.com"][style*="border"]:hover {
+  background-color: #ff0000 !important;
+  border-color: #ff0000 !important;
+  color: #ffffff !important;
 }
 
 

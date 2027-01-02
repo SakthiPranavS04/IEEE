@@ -450,7 +450,7 @@ const Navbar = () => {
           })}
         </nav>
 
-        {/* Right Side: Portal & KEC College Logo */}
+        {/* Right Side: Portal Button */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexShrink: 0 }} className="header-right">
           {/* Portal Button */}
           <a 
@@ -478,26 +478,6 @@ const Navbar = () => {
           >
             Portal ↗
           </a>
-
-          {/* KEC logo */}
-          <div style={{ display: 'flex', alignItems: 'center' }}>
-            <a 
-              href="https://kongu.ac.in/aboutkec" 
-              target="_blank" 
-              rel="noopener noreferrer"
-              style={{ display: 'block' }}
-            >
-              <img 
-                src="/assets/kec_logo.png" 
-                alt="Kongu Engineering College Logo" 
-                style={{ 
-                  height: '34px', 
-                  display: 'block',
-                  cursor: 'pointer'
-                }} 
-              />
-            </a>
-          </div>
         </div>
 
         {/* Mobile Hamburger menu */}
